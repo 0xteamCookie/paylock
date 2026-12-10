@@ -3,7 +3,8 @@
 // Adapted from the earlier project's server manager (Apache-2.0, same team).
 
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import * as path from 'node:path';
 import { REPO_ROOT } from './env.js';
 
@@ -11,6 +12,18 @@ export const TRUEFORGE_VERSION = '0.189.0';
 export const TRUEFORGE_PORT = 8790;
 export const TRUEFORGE_URL = `http://127.0.0.1:${TRUEFORGE_PORT}`;
 export const TRUEFORGE_DATA_DIR = path.join(REPO_ROOT, '.trueforge');
+
+const TRUEFORGE_PACKAGE = '@truefoundry/trueforge';
+
+/** Locate the installed TrueForge: its package root, installed version and CLI entry. Throws when it is not installed. */
+export function resolveTrueForge(): { root: string; version: string; entry: string } {
+  const pkgJson = createRequire(import.meta.url).resolve(`${TRUEFORGE_PACKAGE}/package.json`);
+  const root = path.dirname(pkgJson);
+  const pkg = JSON.parse(readFileSync(pkgJson, 'utf8')) as { version: string; bin?: string | Record<string, string> };
+  const bin = typeof pkg.bin === 'string' ? pkg.bin : (pkg.bin?.trueforge ?? Object.values(pkg.bin ?? {})[0]);
+  if (!bin) throw new Error(`${TRUEFORGE_PACKAGE} has no bin entry`);
+  return { root, version: pkg.version, entry: path.join(root, bin) };
+}
 
 export type ServerState = 'idle' | 'starting' | 'running' | 'external' | 'failed';
 
@@ -56,12 +69,18 @@ async function doStart(opts: StartOptions): Promise<ServerState> {
   if (!proc) {
     mkdirSync(dir, { recursive: true });
     const win = process.platform === 'win32';
-    const args = ['-y', `@truefoundry/trueforge@${TRUEFORGE_VERSION}`, '--port', String(port)];
-    log(`starting TrueForge ${TRUEFORGE_VERSION} on 127.0.0.1:${port} (data: ${dir}); the first start takes about a minute`);
+    let entry: string;
+    try {
+      entry = resolveTrueForge().entry;
+    } catch (e) {
+      log(`TrueForge ${TRUEFORGE_VERSION} is not installed (run npm ci): ${(e as Error).message}`);
+      state = 'failed';
+      return state;
+    }
+    log(`starting TrueForge ${TRUEFORGE_VERSION} on 127.0.0.1:${port} (data: ${dir})`);
     state = 'starting';
-    // npx is a .cmd shim on Windows, which Node only runs through a shell.
-    const [file, argv] = win ? [['npx.cmd', ...args].join(' '), []] : ['npx', args];
-    const child = spawn(file, argv, {
+    // Run the installed CLI with this Node, so there is no npx, no download and no .cmd shim on any platform.
+    const child = spawn(process.execPath, [entry, '--port', String(port)], {
       cwd: dir,
       env: {
         ...process.env,
@@ -69,7 +88,6 @@ async function doStart(opts: StartOptions): Promise<ServerState> {
         OUTBOUND_URL_ALLOWED_HOSTS: '["127.0.0.1"]',
         SQLITE_PATH: path.join(dir, 'trueforge.db'),
       },
-      shell: win,
       windowsHide: true,
       detached: !win,
     });
@@ -116,20 +134,25 @@ export function stopTrueForge(): void {
   if (!child?.pid) return;
   try {
     if (process.platform === 'win32') spawnSync('taskkill', ['/pid', String(child.pid), '/T', '/F'], { windowsHide: true });
-    else process.kill(-child.pid, 'SIGTERM');
+    else process.kill(-child.pid, 'SIGTERM'); // detached made the child a process-group leader
   } catch {
     child.kill();
   }
 }
+
+// Clean up on exit and on signals, so a Ctrl+C or kill of the parent never leaves TrueForge running.
+process.on('exit', stopTrueForge);
 
 // `npm run trueforge` starts it and keeps running until Ctrl+C.
 if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(import.meta.filename)) {
   const s = await startTrueForge();
   console.log(`TrueForge: ${s} at ${TRUEFORGE_URL}`);
   if (s === 'failed') process.exit(1);
-  process.on('SIGINT', () => {
-    stopTrueForge();
-    process.exit(0);
-  });
+  for (const sig of ['SIGINT', 'SIGTERM'] as const) {
+    process.on(sig, () => {
+      stopTrueForge();
+      process.exit(0);
+    });
+  }
   await new Promise(() => {});
 }
