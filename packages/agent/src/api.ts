@@ -2,15 +2,21 @@
 //   POST /runs {caseDir}                 start a run, returns {runId}
 //   GET  /runs/:id/events                SSE relay of the run's events (replays from the start)
 //   POST /runs/:id/approvals {toolCallId, decision: 'allow'|'deny', reason?}
-//   GET  /runs/:id/result                decisions.json written by the MCP server, plus run status and cost
+//   GET  /runs/:id/result                run status and cost, plus decisions.json (result, overrides,
+//                                        rejectedFindings), payouts, outbox, payments and vendors
+//   GET  /runs/:id/files/<name>          download bank_upload.csv or audit.json
 //   GET  /cases                          sample and case folders
+//   GET  /cases/inspect?dir=             counts, mapping notes, input problems, documents and a preview
 // Approval answers wait for the person: the run stays paused until one arrives.
 
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import * as path from 'node:path';
+import { loadCase } from '../../core/src/index.js';
+import type { CaseInput } from '../../core/src/types.js';
+import { Store } from '../../mcp/src/store.js';
 import { loadEnv, REPO_ROOT } from './env.js';
-import { newRunId, readDecisions, runCase, type ApprovalRequest, type RunOutcome } from './runCase.js';
+import { newRunId, runCase, type ApprovalRequest, type RunOutcome } from './runCase.js';
 import { setupAll } from './setup.js';
 import { startTrueForge } from './startTrueForge.js';
 import { TrueForgeClient, type ApprovalDecision } from './trueforgeClient.js';
@@ -28,6 +34,21 @@ interface Run {
   outcome?: RunOutcome;
   error?: string;
 }
+
+export interface ApiOptions {
+  /** Folder that holds samples/, cases/ and uploads/. Defaults to the repo root. */
+  repoRoot?: string;
+  /** Folder that holds one sub-folder per run. Defaults to PAYLOCK_RUNS_DIR or <repo>/.runs. */
+  runsDir?: string;
+}
+
+const INSPECT_ROOTS = ['samples', 'cases', 'uploads'];
+const RUN_ID_RE = /^[A-Za-z0-9_-]{6,64}$/;
+const DOWNLOADS: Record<string, string> = {
+  'bank_upload.csv': 'text/csv; charset=utf-8',
+  'audit.json': 'application/json; charset=utf-8',
+};
+const PREVIEW_ROWS = 50;
 
 const runs = new Map<string, Run>();
 let ready: Promise<void> | undefined;
@@ -74,6 +95,140 @@ function listCases(): { name: string; group: string; path: string }[] {
   return out;
 }
 
+function isInside(parent: string, child: string): boolean {
+  const rel = path.relative(parent, child);
+  return rel !== '' && !rel.startsWith('..') && !path.isAbsolute(rel);
+}
+
+/** A case folder under samples/, cases/ or uploads/ (symlinks resolved), or undefined. */
+function resolveInspectDir(repoRoot: string, input: string): string | undefined {
+  if (!input || input.includes('\0')) return undefined;
+  try {
+    const abs = path.resolve(repoRoot, input);
+    const real = realpathSync(abs);
+    if (!statSync(real).isDirectory()) return undefined;
+    for (const g of INSPECT_ROOTS) {
+      const root = path.join(repoRoot, g);
+      if (existsSync(root) && isInside(realpathSync(root), real)) return real;
+    }
+  } catch {
+    /* missing path */
+  }
+  return undefined;
+}
+
+async function inspectCase(dir: string) {
+  const c = await loadCase(dir);
+  return {
+    dir,
+    counts: { payments: c.payments.length, vendors: c.vendors.length, ledger: c.ledger.length, inbox: c.inbox.length, documents: c.documents.length },
+    mappingNotes: c.mappingNotes,
+    inputProblems: c.inputProblems,
+    documents: c.documents,
+    payments: c.payments.slice(0, PREVIEW_ROWS).map((p) => ({ rowId: p.rowId, vendorId: p.vendorId, invoiceRefs: p.invoiceRefs, amount: p.amount, currency: p.currency, mode: p.mode })),
+    vendors: c.vendors.slice(0, PREVIEW_ROWS).map((v) => ({ vendorId: v.vendorId, name: v.name, status: v.status })),
+  };
+}
+
+/** The run's folder: the one named after the run id, else the newest one with decisions written since the run began. */
+function findRunDir(runsDir: string, runId: string, since?: number): string | undefined {
+  if (!RUN_ID_RE.test(runId)) return undefined;
+  const direct = path.join(runsDir, runId);
+  if (existsSync(direct)) return direct;
+  if (since === undefined || !existsSync(runsDir)) return undefined;
+  return readdirSync(runsDir, { withFileTypes: true })
+    .filter((d) => d.isDirectory())
+    .map((d) => path.join(runsDir, d.name))
+    .filter((d) => existsSync(path.join(d, 'decisions.json')) && statSync(path.join(d, 'decisions.json')).mtimeMs >= since)
+    .sort((a, b) => statSync(path.join(b, 'decisions.json')).mtimeMs - statSync(path.join(a, 'decisions.json')).mtimeMs)[0];
+}
+
+function readJson(file: string): Record<string, unknown> | undefined {
+  try {
+    return JSON.parse(readFileSync(file, 'utf8')) as Record<string, unknown>;
+  } catch {
+    return undefined;
+  }
+}
+
+function payoutStatus(s: string): 'processed' | 'pending' | 'failed' | 'reversed' {
+  return s === 'SUCCESS' ? 'processed' : s === 'FAILED' ? 'failed' : s === 'REVERSED' ? 'reversed' : 'pending';
+}
+
+function readOutbox(runDir: string) {
+  const dir = path.join(runDir, 'outbox');
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir).filter((f) => f.endsWith('.eml')).sort().map((f) => {
+    const raw = readFileSync(path.join(dir, f), 'utf8').replace(/\r\n/g, '\n');
+    const [head = '', ...rest] = raw.split('\n\n');
+    const h = (n: string) => new RegExp(`^${n}:\\s*(.*)$`, 'im').exec(head)?.[1]?.trim() ?? '';
+    return { id: f, kind: 'supplier-query', to: h('To'), subject: h('Subject'), body: rest.join('\n\n').trim(), sentAt: h('Date') || undefined, vendorId: h('X-Paylock-Vendor') || undefined };
+  });
+}
+
+/** Payments and vendors of the run's case, from the MCP run state, else from the case folder. */
+async function caseOf(runDir: string | undefined, run: Run | undefined, runId: string, runsDir: string): Promise<CaseInput | undefined> {
+  try {
+    const id = runDir ? path.basename(runDir) : runId;
+    if (Store.exists(id, runsDir)) {
+      const store = new Store(id, runsDir);
+      try {
+        return store.getCase();
+      } finally {
+        store.db.close();
+      }
+    }
+  } catch {
+    /* no case saved yet */
+  }
+  try {
+    return run ? await loadCase(run.caseDir) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+async function runResult(runsDir: string, runId: string, run: Run | undefined) {
+  const runDir = findRunDir(runsDir, runId, run?.startedAt);
+  const o = run?.outcome;
+  const dec = runDir ? readJson(path.join(runDir, 'decisions.json')) : undefined;
+  const c = dec ? await caseOf(runDir, run, runId, runsDir) : undefined;
+  const byRow = new Map((c?.payments ?? []).map((p) => [p.rowId, p]));
+  let payouts: unknown[] = [];
+  if (runDir && Store.exists(path.basename(runDir), runsDir)) {
+    const store = new Store(path.basename(runDir), runsDir);
+    try {
+      payouts = store.allPayouts().map((p) => {
+        const row = byRow.get(p.rowId);
+        return {
+          rowId: p.rowId, vendorId: p.vendorId, amount: p.amount, currency: p.currency, status: payoutStatus(p.status),
+          reference: p.payoutId, account: row?.account, ifsc: row?.ifscOrIban, at: p.at, note: p.detail,
+        };
+      });
+    } finally {
+      store.db.close();
+    }
+  }
+  return {
+    runId,
+    finished: !!(o || run?.error),
+    status: o?.status ?? (run?.error ? 'error' : 'running'),
+    message: o?.message ?? run?.error,
+    sessionId: o?.sessionId,
+    sessionUrl: o?.sessionUrl,
+    costUsd: o?.costUsd,
+    summary: o?.summary,
+    waitingForApproval: [...(run?.pending.values() ?? [])].map((p) => p.req),
+    result: dec?.result,
+    overrides: dec?.overrides ?? [],
+    rejectedFindings: dec?.rejectedFindings ?? [],
+    payouts,
+    outbox: runDir ? readOutbox(runDir) : [],
+    payments: c?.payments,
+    vendors: c?.vendors.map((v) => ({ vendorId: v.vendorId, name: v.name })),
+  };
+}
+
 function ensureReady(): Promise<void> {
   ready ??= (async () => {
     if ((await startTrueForge()) === 'failed') throw new Error('TrueForge did not start.');
@@ -113,7 +268,7 @@ function startRun(caseDir: string): Run {
   return run;
 }
 
-async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
+async function handle(req: IncomingMessage, res: ServerResponse, repoRoot: string, runsDir: string): Promise<void> {
   res.setHeader('access-control-allow-origin', '*');
   res.setHeader('access-control-allow-headers', 'content-type');
   res.setHeader('access-control-allow-methods', 'GET,POST,OPTIONS');
@@ -122,6 +277,22 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
   const parts = url.pathname.split('/').filter(Boolean);
 
   if (req.method === 'GET' && url.pathname === '/cases') return json(res, 200, listCases());
+
+  if (req.method === 'GET' && url.pathname === '/cases/inspect') {
+    const dir = resolveInspectDir(repoRoot, url.searchParams.get('dir') ?? '');
+    if (!dir) return json(res, 400, { error: 'dir must be an existing folder under samples/, cases/ or uploads/.' });
+    return json(res, 200, await inspectCase(dir));
+  }
+
+  if (req.method === 'GET' && parts[0] === 'runs' && parts[1] && parts[2] === 'files' && parts.length === 4) {
+    const name = parts[3]!;
+    const type = Object.hasOwn(DOWNLOADS, name) ? DOWNLOADS[name] : undefined;
+    const runDir = findRunDir(runsDir, parts[1], runs.get(parts[1])?.startedAt);
+    const file = type && runDir ? path.join(runDir, name) : undefined;
+    if (!type || !file || !existsSync(file)) return json(res, 404, { error: 'No such file for this run.' });
+    res.writeHead(200, { 'content-type': type, 'content-disposition': `attachment; filename="${name}"`, 'x-content-type-options': 'nosniff' });
+    return void res.end(readFileSync(file));
+  }
 
   if (req.method === 'POST' && url.pathname === '/runs') {
     const body = await readBody(req);
@@ -133,9 +304,9 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
 
   if (parts[0] === 'runs' && parts[1]) {
     const run = runs.get(parts[1]);
-    if (!run) return json(res, 404, { error: 'Unknown run.' });
+    if (!run && !(req.method === 'GET' && parts[2] === 'result' && findRunDir(runsDir, parts[1]))) return json(res, 404, { error: 'Unknown run.' });
 
-    if (req.method === 'GET' && parts[2] === 'events') {
+    if (run && req.method === 'GET' && parts[2] === 'events') {
       res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache', connection: 'keep-alive' });
       for (const ev of run.events) send(res, ev);
       const finished = run.events.some((e) => e.kind === 'done');
@@ -145,7 +316,7 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
       return;
     }
 
-    if (req.method === 'POST' && parts[2] === 'approvals') {
+    if (run && req.method === 'POST' && parts[2] === 'approvals') {
       const body = await readBody(req);
       const id = String(body.toolCallId ?? '');
       const slot = run.pending.get(id);
@@ -159,28 +330,16 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
       return json(res, 200, { ok: true });
     }
 
-    if (req.method === 'GET' && parts[2] === 'result') {
-      const o = run.outcome;
-      return json(res, 200, {
-        runId: run.id,
-        finished: !!(o || run.error),
-        status: o?.status ?? (run.error ? 'error' : 'running'),
-        message: o?.message ?? run.error,
-        sessionId: o?.sessionId,
-        sessionUrl: o?.sessionUrl,
-        costUsd: o?.costUsd,
-        summary: o?.summary,
-        waitingForApproval: [...run.pending.values()].map((p) => p.req),
-        decisions: readDecisions(REPO_ROOT, run.id, run.startedAt) ?? null,
-      });
-    }
+    if (req.method === 'GET' && parts[2] === 'result') return json(res, 200, await runResult(runsDir, parts[1], run));
   }
   json(res, 404, { error: 'Not found.' });
 }
 
-export function startApi(port = API_PORT) {
+export function startApi(port = API_PORT, opts: ApiOptions = {}) {
+  const repoRoot = opts.repoRoot ?? REPO_ROOT;
+  const runsDir = opts.runsDir ?? process.env.PAYLOCK_RUNS_DIR ?? path.join(repoRoot, '.runs');
   const server = createServer((req, res) => {
-    handle(req, res).catch((e) => {
+    handle(req, res, repoRoot, runsDir).catch((e) => {
       if (!res.headersSent) json(res, 500, { error: e instanceof Error ? e.message : String(e) });
       else res.end();
     });

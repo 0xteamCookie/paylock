@@ -1,19 +1,19 @@
 import { useEffect, useState } from 'react';
 import { api } from '../lib/api';
-import { bytes } from '../lib/format';
+import { money } from '../lib/format';
 import { useRun } from '../lib/store';
-import type { CaseEntry, InventoryFile } from '../lib/types';
+import type { CaseEntry, CaseInspection } from '../lib/types';
 import { Empty, Page } from './ui';
 
-const KIND_LABEL: Record<InventoryFile['kind'], string> = {
-  payments: 'Payment run', vendors: 'Vendor master', ledger: 'Ledger', policy: 'Policy', inbox: 'Emails', invoice: 'Invoices', statement: 'Statements', other: 'Other',
+const COUNT_LABEL: Record<keyof CaseInspection['counts'], string> = {
+  payments: 'Payments', vendors: 'Vendors', ledger: 'Ledger rows', inbox: 'Emails', documents: 'Invoices and statements',
 };
 
 export function NewRun({ go }: { go: (s: string) => void }) {
   const { run, start } = useRun();
   const [cases, setCases] = useState<CaseEntry[]>([]);
   const [path, setPath] = useState('');
-  const [files, setFiles] = useState<InventoryFile[] | null>(null);
+  const [files, setFiles] = useState<CaseInspection | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -26,8 +26,6 @@ export function NewRun({ go }: { go: (s: string) => void }) {
     setLoading(false);
   }
 
-  const groups = new Map<InventoryFile['kind'], InventoryFile[]>();
-  for (const f of files ?? []) groups.set(f.kind, [...(groups.get(f.kind) ?? []), f]);
   const busy = run.status === 'starting' || run.status === 'running' || run.status === 'waiting';
 
   return (
@@ -52,18 +50,45 @@ export function NewRun({ go }: { go: (s: string) => void }) {
 
       {files ? (
         <div className="card">
-          <h2>Files found ({files.length})</h2>
+          <h2>Folder summary</h2>
           <div className="inventory">
-            {[...groups.entries()].map(([kind, list]) => (
-              <div key={kind} className="inv-group">
-                <h3>{KIND_LABEL[kind]} <span className="muted">{list.length}</span></h3>
-                <ul>
-                  {list.map((f) => (
-                    <li key={f.path}><span className="mono">{f.path}</span><span className="muted num">{f.rows !== undefined ? `${f.rows} rows` : bytes(f.size)}</span></li>
-                  ))}
-                </ul>
+            <div className="inv-group">
+              <ul>
+                {(Object.keys(COUNT_LABEL) as (keyof CaseInspection['counts'])[]).map((k) => (
+                  <li key={k}><span>{COUNT_LABEL[k]}</span><span className="muted num">{files.counts[k]}</span></li>
+                ))}
+              </ul>
+            </div>
+            {files.inputProblems.length > 0 && (
+              <div className="inv-group">
+                <h3>Problems reading the files <span className="muted">{files.inputProblems.length}</span></h3>
+                <ul>{files.inputProblems.map((p, i) => <li key={i}>{p.message}</li>)}</ul>
               </div>
-            ))}
+            )}
+            {files.mappingNotes.length > 0 && (
+              <div className="inv-group">
+                <h3>Columns Paylock matched <span className="muted">{files.mappingNotes.length}</span></h3>
+                <ul>{files.mappingNotes.map((n, i) => <li key={i}>{n}</li>)}</ul>
+              </div>
+            )}
+            <div className="inv-group">
+              <h3>Payments {files.counts.payments > files.payments.length && <span className="muted">first {files.payments.length}</span>}</h3>
+              <ul>
+                {files.payments.map((p) => (
+                  <li key={p.rowId}><span className="mono">{p.rowId} {p.vendorId} {p.invoiceRefs.join(', ')}</span><span className="muted num">{money(p.amount, p.currency)}</span></li>
+                ))}
+              </ul>
+            </div>
+            <div className="inv-group">
+              <h3>Vendors {files.counts.vendors > files.vendors.length && <span className="muted">first {files.vendors.length}</span>}</h3>
+              <ul>{files.vendors.map((v) => <li key={v.vendorId}><span>{v.name}</span><span className="muted mono">{v.vendorId}</span></li>)}</ul>
+            </div>
+            {files.documents.length > 0 && (
+              <div className="inv-group">
+                <h3>Documents <span className="muted">{files.documents.length}</span></h3>
+                <ul>{files.documents.map((d) => <li key={d}><span className="mono">{d}</span></li>)}</ul>
+              </div>
+            )}
           </div>
           <div className="row end">
             <button className="btn btn-primary btn-large" disabled={busy} onClick={() => { void start(path.trim()); go('live'); }}>Start run</button>

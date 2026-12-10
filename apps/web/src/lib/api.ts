@@ -1,4 +1,4 @@
-import type { Api, CaseEntry, InventoryFile, ResultPayload, SessionEvent, StartedRun } from './types';
+import type { Api, CaseEntry, CaseInspection, ResultPayload, RunEvent, StartedRun } from './types';
 import { mockApi } from './mock';
 
 export const MOCK = new URLSearchParams(window.location.search).get('mock') === '1';
@@ -9,8 +9,8 @@ async function j<T>(res: Response): Promise<T> {
   return (await res.json()) as T;
 }
 
-/** Reads an SSE response. The event name is used as `type` when the data has none. */
-async function readSse(res: Response, onEvent: (e: SessionEvent) => void, signal: AbortSignal): Promise<void> {
+/** Reads an SSE response. Each frame is one RunEvent as JSON. */
+async function readSse(res: Response, onEvent: (e: RunEvent) => void, signal: AbortSignal): Promise<void> {
   if (!res.ok || !res.body) throw new Error(`Event stream failed: ${res.status}`);
   const reader = res.body.getReader();
   const dec = new TextDecoder();
@@ -24,25 +24,23 @@ async function readSse(res: Response, onEvent: (e: SessionEvent) => void, signal
     while ((idx = buf.search(/\r?\n\r?\n/)) >= 0) {
       const frame = buf.slice(0, idx);
       buf = buf.slice(idx).replace(/^\r?\n\r?\n/, '');
-      let name = '';
       const data: string[] = [];
       for (const line of frame.split(/\r?\n/)) {
-        if (line.startsWith('event:')) name = line.slice(6).trim();
-        else if (line.startsWith('data:')) data.push(line.slice(5).trimStart());
+        if (line.startsWith('data:')) data.push(line.slice(5).trimStart());
       }
       if (!data.length) continue;
       try {
-        const parsed = JSON.parse(data.join('\n')) as SessionEvent;
-        if (typeof parsed.type !== 'string') parsed.type = name || 'message';
-        onEvent(parsed);
+        const parsed = JSON.parse(data.join('\n')) as RunEvent;
+        if (typeof parsed.kind === 'string') onEvent(parsed);
       } catch { /* ignore keep-alives and non-JSON frames */ }
     }
   }
 }
 
 const realApi: Api = {
-  listCases: async () => j<CaseEntry[]>(await fetch(`${BASE}/cases`)),
-  inspectCase: async (dir) => j<InventoryFile[]>(await fetch(`${BASE}/cases/inspect?dir=${encodeURIComponent(dir)}`)),
+  listCases: async () => (await j<{ name: string; group: string; path: string }[]>(await fetch(`${BASE}/cases`)))
+    .map((c): CaseEntry => ({ id: c.name, path: c.path, kind: c.group === 'samples' ? 'sample' : 'case' })),
+  inspectCase: async (dir) => j<CaseInspection>(await fetch(`${BASE}/cases/inspect?dir=${encodeURIComponent(dir)}`)),
   startRun: async (caseDir) =>
     j<StartedRun>(await fetch(`${BASE}/runs`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ caseDir }) })),
   openEvents: async (runId, onEvent, signal) =>
@@ -55,7 +53,8 @@ const realApi: Api = {
   getResult: async (runId) => {
     const res = await fetch(`${BASE}/runs/${runId}/result`);
     if (res.status === 404 || res.status === 409) return null;
-    return j<ResultPayload>(res);
+    const body = await j<Partial<ResultPayload>>(res);
+    return body.result ? (body as ResultPayload) : null; // null until the gate has written decisions
   },
   fileUrl: (runId, name) => `${BASE}/runs/${runId}/files/${name}`,
 };
