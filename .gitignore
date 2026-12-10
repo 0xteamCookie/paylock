@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.env
+*.db
+*.db-*
+.runs/
+.trueforge/
+coverage/
+*.log
+.DS_Store
