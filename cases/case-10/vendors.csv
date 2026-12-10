@@ -1,7 +1,7 @@
 vendor_id,name,status,gstin,gst_status,pan,pan_status,account,ifsc_or_iban,bic,email_domain,phone,msme_category,credit_days,tds_section,entity_type,lower_tds_cert_rate,ytd_purchases,bank_verified_on,created_on,resident
-V001,Rajputana Cables Ltd,active,08DNOCR3380V1ZD,active,DNOCR3380V,operative,2426527591213139,KKBK0395569,,rajputanacables.co.in,+91 78664 28312,none,45,NONE,company,,,13-05-2026,19-11-2023,Y
-V002,Mehta Chemicals Pvt Ltd,active,27SRSCM4553Q1Z0,active,SRSCM4553Q,operative,6462165933891,CNRB0485614,,mehtachem.com,+91 85214 81519,medium,30,NONE,company,,55000000.00,11-03-2026,20-04-2024,Y
-V003,Quantum Data Systems Pvt Ltd,active,09FSBCQ0688M1ZQ,active,FSBCQ0688M,operative,91546883188302,UTIB0714554,,quantumdata.co.in,+91 95548 49964,none,60,NONE,company,,,28-04-2026,09-06-2023,Y
+V001,Rajputana Cables Ltd,active,08DNOCR3380V1ZD,active,DNOCR3380V,operative,24265275912,KKBK0395569,,rajputanacables.co.in,+91 78664 28312,none,45,NONE,company,,,13-05-2026,19-11-2023,Y
+V002,Mehta Chemicals Pvt Ltd,active,27SRSCM4553Q1Z0,active,SRSCM4553Q,operative,64621659338,CNRB0485614,,mehtachem.com,+91 85214 81519,medium,30,NONE,company,,55000000.00,11-03-2026,20-04-2024,Y
+V003,Quantum Data Systems Pvt Ltd,active,09FSBCQ0688M1ZQ,active,FSBCQ0688M,operative,91546883188,UTIB0714554,,quantumdata.co.in,+91 95548 49964,none,60,NONE,company,,,28-04-2026,09-06-2023,Y
 V004,Lakeview Estates LLP,active,29PJDFL5193F1Z6,active,PJDFL5193F,operative,31738486260,HDFC0804843,,lakeviewestates.in,+91 86893 20190,none,45,NONE,firm,,,20-11-2025,17-01-2023,Y
 V005,Nandi Hardware and Paints,active,29AXJFN0072M1ZM,active,AXJFN0072M,operative,30956546910,PUNB0097714,,nandihardware.in,+91 82967 07346,micro,30,NONE,firm,,14000000.00,26-12-2025,08-01-2023,Y
 V006,Deccan Office Supplies,active,36HGFFD7322S1ZE,active,HGFFD7322S,operative,531354557,UTIB0367622,,deccanoffice.in,+91 70795 80030,micro,45,NONE,firm,,,10-06-2026,08-10-2025,Y

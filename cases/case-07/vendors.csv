@@ -1,9 +1,9 @@
 vendor_id,name,status,gstin,gst_status,pan,pan_status,account,ifsc_or_iban,bic,email_domain,phone,msme_category,credit_days,tds_section,entity_type,lower_tds_cert_rate,ytd_purchases,bank_verified_on,created_on,resident
-V001,Iyer and Associates Chartered Accountants,active,33VGHFI2336I1ZN,active,VGHFI2336I,operative,4616566004333,HDFC0561165,,iyerassociates.in,+91 83681 55317,none,30,194J-PROF,firm,,,11-07-2026,01-10-2023,Y
+V001,Iyer and Associates Chartered Accountants,active,33VGHFI2336I1ZN,active,VGHFI2336I,operative,46165660043,HDFC0561165,,iyerassociates.in,+91 83681 55317,none,30,194J-PROF,firm,,,11-07-2026,01-10-2023,Y
 V002,Ramesh Kumar Housekeeping,active,29WYHPR7838A1ZG,active,WYHPR7838A,operative,53003887763,UTIB0232675,,rkhousekeeping.in,+91 68460 30263,micro,30,194C,individual,,5000000.00,01-12-2025,12-12-2023,Y
 V003,Ganga Textiles Mills,active,19QUYFG3119R1ZT,active,QUYFG3119R,operative,449267116,BARB0489200,,gangatextiles.in,+91 84612 14539,none,60,NONE,firm,,,30-09-2026,27-05-2025,Y
-V004,Kaveri Electricals,active,29ZQJFK7082I1Z6,active,ZQJFK7082I,operative,856988906153,KKBK0441786,,kaverielectricals.in,+91 76547 65457,micro,45,NONE,firm,,,,19-07-2025,Y
-V005,Deccan Office Supplies,active,36DHIFD7088D1ZT,active,DHIFD7088D,operative,32350461127400,YESB0855512,,deccanoffice.in,+91 81023 37956,micro,45,NONE,firm,,,22-08-2026,01-03-2026,Y
-V006,Anand Fasteners and Tools,active,33GENFA3463Y1Z6,active,GENFA3463Y,operative,1647491701069894,BARB0723604,,anandfasteners.in,+91 72266 50256,small,45,NONE,firm,,,17-05-2026,01-08-2023,Y
+V004,Kaveri Electricals,active,29ZQJFK7082I1Z6,active,ZQJFK7082I,operative,85698890615,KKBK0441786,,kaverielectricals.in,+91 76547 65457,micro,45,NONE,firm,,,,19-07-2025,Y
+V005,Deccan Office Supplies,active,36DHIFD7088D1ZT,active,DHIFD7088D,operative,32350461127,YESB0855512,,deccanoffice.in,+91 81023 37956,micro,45,NONE,firm,,,22-08-2026,01-03-2026,Y
+V006,Anand Fasteners and Tools,active,33GENFA3463Y1Z6,active,GENFA3463Y,operative,16474917010,BARB0723604,,anandfasteners.in,+91 72266 50256,small,45,NONE,firm,,,17-05-2026,01-08-2023,Y
 V007,Northbridge Cloud Services Ltd,active,,,,none,GB80LOYD70869654388011,GB80LOYD70869654388011,LOYDGB2L,northbridgecloud.co.uk,+44 117 422 8089,none,30,NONE,company,,,09-08-2026,26-08-2025,N
 V008,Thames Valley Analytics Ltd,active,,,,none,GB10HBUK49464675728830,GB10HBUK49464675728830,HBUKGB4B,tvanalytics.co.uk,+44 117 843 6520,none,30,NONE,company,,,26-09-2026,26-05-2024,N

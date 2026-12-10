@@ -1,9 +1,9 @@
 vendor_id,name,status,gstin,gst_status,pan,pan_status,account,ifsc_or_iban,bic,email_domain,phone,msme_category,credit_days,tds_section,entity_type,lower_tds_cert_rate,ytd_purchases,bank_verified_on,created_on,resident
 V001,Gujarat Polymers Ltd,active,24YLHCG1699I1Z0,active,YLHCG1699I,operative,36894568101,BARB0992697,,gujaratpolymers.com,+91 86193 77721,none,45,NONE,company,,,17-05-2026,19-10-2025,Y
-V002,Verma Design Studio,active,07RXJPV2096I1ZE,active,RXJPV2096I,operative,199779495840,UTIB0834809,,vermadesign.in,+91 77883 99295,none,45,194J-PROF,individual,,,04-06-2026,19-09-2024,Y
+V002,Verma Design Studio,active,07RXJPV2096I1ZE,active,RXJPV2096I,operative,19977949584,UTIB0834809,,vermadesign.in,+91 77883 99295,none,45,194J-PROF,individual,,,04-06-2026,19-09-2024,Y
 V003,Bharat Packaging Industries Pvt Ltd,active,27BJHCB8953P1Z9,active,BJHCB8953P,operative,8517402317,SBIN0182057,,bharatpack.co.in,+91 91946 76190,micro,45,NONE,company,,,,15-03-2023,Y
-V004,Rajputana Cables Ltd,active,08HQXCR9107N1Z9,active,HQXCR9107N,operative,369282210051,INDB0909256,,rajputanacables.co.in,+91 61735 18831,none,45,NONE,company,,34000000.00,01-01-2026,19-05-2025,Y
+V004,Rajputana Cables Ltd,active,08HQXCR9107N1Z9,active,HQXCR9107N,operative,36928221005,INDB0909256,,rajputanacables.co.in,+91 61735 18831,none,45,NONE,company,,34000000.00,01-01-2026,19-05-2025,Y
 V005,Quantum Data Systems Pvt Ltd,active,09YZUCQ5879Z1Z9,active,YZUCQ5879Z,operative,7672119482,SBIN0765127,,quantumdata.co.in,+91 71397 52747,none,60,194J-TECH,company,,,30-07-2026,17-01-2025,Y
 V006,Northbridge Cloud Services Ltd,active,,,,none,GB37HBUK17313114188304,GB37HBUK17313114188304,HBUKGB4B,northbridgecloud.co.uk,+44 116 056 7609,none,30,NONE,company,,,07-03-2026,22-02-2025,N
 V007,Thames Valley Analytics Ltd,active,,,,none,GB74NWBK54407975132026,GB74NWBK54407975132026,NWBKGB2L,tvanalytics.co.uk,+44 115 886 7103,none,30,NONE,company,,,28-04-2026,08-03-2024,N
-V008,Pixel Bridge Technologies,active,36MILCP8357X1Z5,active,MILCP8357X,operative,9467085809364,BARB0582521,,pixelbridge.io,+91 80428 59232,none,60,194J-TECH,company,,35000000.00,12-08-2026,04-03-2023,Y
+V008,Pixel Bridge Technologies,active,36MILCP8357X1Z5,active,MILCP8357X,operative,94670858093,BARB0582521,,pixelbridge.io,+91 80428 59232,none,60,194J-TECH,company,,35000000.00,12-08-2026,04-03-2023,Y

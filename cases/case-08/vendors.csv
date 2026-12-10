@@ -1,10 +1,10 @@
 vendor_id,name,status,gstin,gst_status,pan,pan_status,account,ifsc_or_iban,bic,email_domain,phone,msme_category,credit_days,tds_section,entity_type,lower_tds_cert_rate,ytd_purchases,bank_verified_on,created_on,resident
-V001,Kaveri Electricals,active,29COIFK7993Y1ZQ,active,COIFK7993Y,operative,576459467064612,KKBK0787785,,kaverielectricals.in,+91 67595 08995,micro,45,NONE,firm,,,16-01-2026,21-06-2025,Y
-V002,Mehta Chemicals Pvt Ltd,active,27PPCCM2460Q1ZT,active,PPCCM2460Q,operative,812119501939088,INDB0855299,,mehtachem.com,+91 96708 64291,medium,30,NONE,company,,,04-03-2026,06-05-2026,Y
+V001,Kaveri Electricals,active,29COIFK7993Y1ZQ,active,COIFK7993Y,operative,57645946706,KKBK0787785,,kaverielectricals.in,+91 67595 08995,micro,45,NONE,firm,,,16-01-2026,21-06-2025,Y
+V002,Mehta Chemicals Pvt Ltd,active,27PPCCM2460Q1ZT,active,PPCCM2460Q,operative,81211950193,INDB0855299,,mehtachem.com,+91 96708 64291,medium,30,NONE,company,,,04-03-2026,06-05-2026,Y
 V003,Orchid Software Solutions Pvt Ltd,active,29MSPCO7421K1ZG,active,MSPCO7421K,operative,11536544600,KKBK0557201,,orchidsoft.com,+91 95257 93548,none,60,194J-TECH,company,,56000000.00,,23-02-2026,Y
-V004,Gujarat Polymers Ltd,active,24IMSCG5255A1ZS,active,IMSCG5255A,operative,676697050559226,INDB0772646,,gujaratpolymers.com,+91 84001 80858,none,45,NONE,company,,,25-12-2025,29-08-2024,Y
-V005,Hegde Properties,active,29YLUPH1840W1ZA,suspended,YLUPH1840W,operative,619033175921457,KKBK0730340,,hegdeproperties.in,+91 85728 61607,none,45,194I-PLANT,individual,,52000000.00,30-06-2026,11-08-2024,Y
-V006,Rajputana Cables Ltd,active,08IXQCR4776V1ZC,active,IXQCR4776V,operative,419337989200897,YESB0332031,,rajputanacables.co.in,+91 68034 39625,none,45,NONE,company,,14000000.00,13-12-2025,22-08-2025,Y
+V004,Gujarat Polymers Ltd,active,24IMSCG5255A1ZS,active,IMSCG5255A,operative,67669705055,INDB0772646,,gujaratpolymers.com,+91 84001 80858,none,45,NONE,company,,,25-12-2025,29-08-2024,Y
+V005,Hegde Properties,active,29YLUPH1840W1ZA,suspended,YLUPH1840W,operative,61903317592,KKBK0730340,,hegdeproperties.in,+91 85728 61607,none,45,194I-PLANT,individual,,52000000.00,30-06-2026,11-08-2024,Y
+V006,Rajputana Cables Ltd,active,08IXQCR4776V1ZC,active,IXQCR4776V,operative,41933798920,YESB0332031,,rajputanacables.co.in,+91 68034 39625,none,45,NONE,company,,14000000.00,13-12-2025,22-08-2025,Y
 V007,Northbridge Cloud Services Ltd,active,,,,none,GB93BARC05899013501442,GB93BARC05899013501442,BARCGB22,northbridgecloud.co.uk,+44 113 986 3183,none,30,NONE,company,,,09-04-2026,28-07-2025,N
 V008,Thames Valley Analytics Ltd,active,,,,none,GB61LOYD34648602804143,GB61LOYD34648602804143,LOYDGB2L,tvanalytics.co.uk,+44 113 159 4393,none,30,NONE,company,,,28-04-2026,27-11-2023,N
-V009,Nandi Hardware and Paints,active,29UMSFN1398K1Z4,active,UMSFN1398K,operative,236291414676,ICIC0811507,,nandihardware.in,+91 64053 48624,micro,30,NONE,firm,,15000000.00,15-05-2026,27-10-2022,Y
+V009,Nandi Hardware and Paints,active,29UMSFN1398K1Z4,active,UMSFN1398K,operative,23629141467,ICIC0811507,,nandihardware.in,+91 64053 48624,micro,30,NONE,firm,,15000000.00,15-05-2026,27-10-2022,Y
