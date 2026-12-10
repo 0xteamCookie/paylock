@@ -7,7 +7,10 @@ import { TrueForgeClient } from './trueforgeClient.js';
 
 export const AGENT_NAME = 'paylock-agent';
 export const MCP_NAME = 'paylock';
-export const MCP_URL = 'http://127.0.0.1:8787/mcp';
+export function mcpUrl(): string {
+  loadEnv();
+  return `http://127.0.0.1:${process.env.PAYLOCK_MCP_PORT || 8787}/mcp`;
+}
 export const PROVIDER_NAME = 'tfgateway';
 
 const MODELS = [
@@ -32,7 +35,7 @@ export async function registerProvider(tf: TrueForgeClient): Promise<void> {
 }
 
 /** Register an MCP server (by default the Paylock one). TrueForge replaces a server of the same name. */
-export async function registerMcp(tf: TrueForgeClient, name = MCP_NAME, url = MCP_URL, description = 'Paylock payment-run tools'): Promise<void> {
+export async function registerMcp(tf: TrueForgeClient, name = MCP_NAME, url = mcpUrl(), description = 'Paylock payment-run tools'): Promise<void> {
   await tf.putSetting('/api/v1/settings/mcp-servers', `Register MCP server '${name}'`, { type: 'remote', name, url, description });
 }
 
