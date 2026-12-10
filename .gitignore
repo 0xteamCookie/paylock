@@ -11,3 +11,5 @@ coverage/
 
 # Private planning context (not published)
 notes/
+.work/
+eval-results/
