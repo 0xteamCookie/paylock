@@ -14,7 +14,7 @@
 //  A5  Unknown vendor: only C01 is reported (no invoice or document checks).
 //  A6  INPUT_UNCLEAR (unmappable required column) holds every row; payable is still computed as usual.
 //  A7  Control total = sum of all row amounts and row count; the generator only writes it for INR-only runs.
-//  A8  TDS threshold is compared to the TDS base (after a referencing credit note), per bill, base < threshold
+//  A8  TDS threshold is compared to the TDS base (after a referencing credit note), per bill, base <= threshold
 //      gives 0. 194I monthly threshold is applied per bill as well.
 //  A9  Foreign (IBAN) payments: the 9-18 digit account rule applies to non-IBAN payments only.
 //  A10 C13 also covers an email dispute that names the invoice.
@@ -236,7 +236,7 @@ function computeTds(v: OVendor, inv: OLedger, ledger: OLedger[], cnTaxable: numb
   }
   const row = TDS_TABLE[sec];
   if (!row) return { tds: 0, unknown: true, section: sec };
-  if (base < row.thresholdPaise) return { tds: 0, unknown: false, section: sec };
+  if (base <= row.thresholdPaise) return { tds: 0, unknown: false, section: sec };
   let bp = row.byEntity[v.entityType] ?? row.byEntity.default ?? 0;
   if (v.lowerTdsCertRate !== undefined) bp = Math.round(v.lowerTdsCertRate * 100);
   else if (noPan) bp = Math.max(bp, 2000);

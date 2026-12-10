@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { readDocText, resolveCaseFile } from '../src/docs.js';
+import { parseStatementCsv, parseStatementDate, readDocText, resolveCaseFile } from '../src/docs.js';
 
 function caseDir(): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'paylock-deny-'));
@@ -30,5 +30,24 @@ describe('answer key deny-list', () => {
 
   it('still refuses paths outside the case', () => {
     expect(() => resolveCaseFile(dir, '../etc/passwd')).toThrow(/outside the case folder/);
+  });
+});
+
+describe('statement date', () => {
+  const body = 'date,doc_no,type,amount\n05-10-2026,OP-101,INV,"2,36,000.00"\n';
+  it('reads a leading statement_date line and still parses the lines', () => {
+    const t = 'statement_date,31-10-2026\n' + body;
+    expect(parseStatementDate(t)).toBe('2026-10-31');
+    expect(parseStatementCsv(t, 's.csv')).toHaveLength(1);
+  });
+  it('reads a # Statement date comment', () => {
+    expect(parseStatementDate('# Statement date: 31-10-2026\n' + body)).toBe('2026-10-31');
+  });
+  it('reads a statement_date column', () => {
+    expect(parseStatementDate('date,doc_no,type,amount,statement_date\n05-10-2026,OP-101,INV,100,31-10-2026\n')).toBe('2026-10-31');
+  });
+  it('is undefined when absent', () => {
+    expect(parseStatementDate(body)).toBeUndefined();
+    expect(parseStatementCsv(body, 's.csv')).toHaveLength(1);
   });
 });

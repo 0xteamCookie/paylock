@@ -102,8 +102,29 @@ function splitCsv(line: string): string[] {
   return out.map((s) => s.trim());
 }
 
+// Optional statement date: a first line such as `statement_date,31-10-2026` or `# Statement date: 31-10-2026`,
+// or a `statement_date` column in the header (first non-empty value). Informational only.
+const META_LINE = /^\s*#?\s*statement[\s_-]*date\s*[:,=]\s*(.+?)\s*,*\s*$/i;
+
+export function parseStatementDate(text: string): string | undefined {
+  const lines = text.split(/\r?\n/).filter((l) => l.trim());
+  const first = lines[0];
+  if (!first) return undefined;
+  const meta = META_LINE.exec(first);
+  if (meta) return parseDate(meta[1]!.replace(/^"|"$/g, ''));
+  const head = splitCsv(first).map((h) => h.toLowerCase().replace(/[^a-z]/g, ''));
+  const i = head.indexOf('statementdate');
+  if (i < 0) return undefined;
+  for (const l of lines.slice(1)) {
+    const d = parseDate(splitCsv(l)[i] ?? '');
+    if (d) return d;
+  }
+  return undefined;
+}
+
 export function parseStatementCsv(text: string, file: string): StatementLineIn[] {
   const lines = text.split(/\r?\n/).filter((l) => l.trim());
+  if (lines.length > 0 && META_LINE.test(lines[0]!)) lines.shift();
   if (lines.length < 2) return [];
   const head = splitCsv(lines[0]!).map((h) => h.toLowerCase().replace(/[^a-z]/g, ''));
   const idx = (...names: string[]) => head.findIndex((h) => names.includes(h));
