@@ -1,0 +1,9 @@
+vendor_id,name,status,gstin,gst_status,pan,pan_status,account,ifsc_or_iban,bic,email_domain,phone,msme_category,credit_days,tds_section,entity_type,lower_tds_cert_rate,ytd_purchases,bank_verified_on,created_on,resident
+V001,Metro Interiors and Fitouts,active,06EPJCM6253D1ZL,active,EPJCM6253D,operative,6585945196,SBIN0021435,,metrointeriors.co.in,+91 92103 85015,none,60,194C,company,,,14-11-2025,25-10-2025,Y
+V002,Nandi Hardware and Paints,active,29MVIFN7706E1ZL,active,MVIFN7706E,operative,51394153043564,YESB0617247,,nandihardware.in,+91 97620 76379,micro,45,NONE,firm,,19000000.00,26-03-2026,24-11-2025,Y
+V003,Mehta Chemicals Pvt Ltd,active,27GDVCM1754E1ZU,active,GDVCM1754E,operative,8846501290636,BARB0377498,,mehtachem.com,+91 91916 99652,medium,45,NONE,company,,19000000.00,25-03-2026,20-01-2026,Y
+V004,Gujarat Polymers Ltd,active,24OBFCG8559H1ZV,active,OBFCG8559H,operative,63994843669438,PUNB0793647,,gujaratpolymers.com,+91 69900 01973,none,30,NONE,company,,,13-11-2025,12-05-2023,Y
+V005,Hegde Properties,active,29FXVPH0514E1ZC,active,FXVPH0514E,operative,3330366769,CNRB0492589,,hegdeproperties.in,+91 62818 31143,none,45,194I-PLANT,individual,,,18-10-2025,11-01-2024,Y
+V006,Sri Lakshmi Steel Traders,active,29NPUFL9287I1ZX,active,NPUFL9287I,operative,53345212126352,UTIB0456207,,srilakshmisteel.in,+91 85274 73950,small,30,NONE,firm,,,27-04-2026,01-05-2023,Y
+V007,Northbridge Cloud Services Ltd,active,,,,none,GB83NWBK71155303498584,GB83NWBK71155303498584,NWBKGB2L,northbridgecloud.co.uk,+44 114 322 8093,none,30,NONE,company,,,13-07-2026,28-03-2024,N
+V008,Thames Valley Analytics Ltd,active,,,,none,GB88BARC91625669890610,GB88BARC91625669890610,BARCGB22,tvanalytics.co.uk,+44 118 503 6584,none,30,NONE,company,,,13-05-2026,05-01-2026,N

@@ -1,0 +1,76 @@
+{
+  "caseId": "case-01",
+  "kind": "normal",
+  "description": "Ordinary week with 10 payments: TDS adjustments, a UK vendor with a 15CA/CB reference and nothing to hold.",
+  "expected": [
+    {
+      "rowId": 1,
+      "decision": "RELEASE",
+      "payableAmount": 28654648,
+      "reasons": []
+    },
+    {
+      "rowId": 2,
+      "decision": "RELEASE",
+      "payableAmount": 23381464,
+      "reasons": []
+    },
+    {
+      "rowId": 3,
+      "decision": "RELEASE",
+      "payableAmount": 14710588,
+      "reasons": []
+    },
+    {
+      "rowId": 4,
+      "decision": "RELEASE",
+      "payableAmount": 14825328,
+      "reasons": []
+    },
+    {
+      "rowId": 5,
+      "decision": "ADJUST",
+      "payableAmount": 23952230,
+      "reasons": [
+        "AMOUNT_ADJUSTED",
+        "TDS_DEDUCTED"
+      ]
+    },
+    {
+      "rowId": 6,
+      "decision": "ADJUST",
+      "payableAmount": 7125486,
+      "reasons": [
+        "AMOUNT_ADJUSTED",
+        "TDS_DEDUCTED"
+      ]
+    },
+    {
+      "rowId": 7,
+      "decision": "ADJUST",
+      "payableAmount": 16334034,
+      "reasons": [
+        "AMOUNT_ADJUSTED",
+        "TDS_DEDUCTED"
+      ]
+    },
+    {
+      "rowId": 8,
+      "decision": "RELEASE",
+      "payableAmount": 8138928,
+      "reasons": []
+    },
+    {
+      "rowId": 9,
+      "decision": "RELEASE",
+      "payableAmount": 20513474,
+      "reasons": []
+    },
+    {
+      "rowId": 10,
+      "decision": "RELEASE",
+      "payableAmount": 875700,
+      "reasons": []
+    }
+  ]
+}

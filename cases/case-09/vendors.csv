@@ -1,0 +1,9 @@
+vendor_id,name,status,gstin,gst_status,pan,pan_status,account,ifsc_or_iban,bic,email_domain,phone,msme_category,credit_days,tds_section,entity_type,lower_tds_cert_rate,ytd_purchases,bank_verified_on,created_on,resident
+V001,Shree Ganesh Civil Works,active,29YEXFS7049O1ZZ,active,YEXFS7049O,operative,464726988,HDFC0694709,,shreeganeshcivil.in,+91 85935 68082,small,45,194C,firm,,,21-06-2026,16-01-2024,Y
+V002,Sri Lakshmi Steel Traders,active,29NOKFL2585R1Z4,active,NOKFL2585R,operative,30117712247432,HDFC0487327,,srilakshmisteel.in,+91 60387 78856,small,30,NONE,firm,,49000000.00,15-09-2025,21-09-2024,Y
+V003,Gujarat Polymers Ltd,active,24ZBECG0049F1ZC,active,ZBECG0049F,operative,282431643855039,KKBK0161182,,gujaratpolymers.com,+91 63148 36066,none,45,NONE,company,,,19-06-2026,27-06-2023,Y
+V004,Suresh Electrical Contractors,active,33TNVPS4919K1ZO,active,TNVPS4919K,operative,5131622840521296,SBIN0791338,,sureshelectrical.in,+91 78927 41552,micro,45,194C,individual,,,12-08-2026,08-08-2024,Y
+V005,Mehta Chemicals Pvt Ltd,active,27YLRCM8488D1ZG,active,YLRCM8488D,operative,507424636975,KKBK0603925,,mehtachem.com,+91 65789 27778,medium,30,NONE,company,,30000000.00,,23-12-2023,Y
+V006,Deccan Office Supplies,active,36SWLFD5745D1ZO,active,SWLFD5745D,operative,687415210457381,HDFC0358521,,deccanoffice.in,+91 88946 40840,micro,45,NONE,firm,,,12-01-2026,08-03-2023,Y
+V007,Northbridge Cloud Services Ltd,active,,,,none,GB68HBUK24316832552416,GB68HBUK24316832552416,HBUKGB4B,northbridgecloud.co.uk,+44 113 705 3577,none,30,NONE,company,,,31-12-2025,04-07-2024,N
+V008,Thames Valley Analytics Ltd,active,,,,none,GB52HBUK80429842167201,GB52HBUK80429842167201,HBUKGB4B,tvanalytics.co.uk,+44 118 308 3778,none,30,NONE,company,,,14-03-2026,07-06-2024,N

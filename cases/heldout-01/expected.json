@@ -1,0 +1,70 @@
+{
+  "caseId": "heldout-01",
+  "kind": "hard",
+  "description": "Week with 9 payments containing: a polite bank-change request from the right domain, not yet verified; a scanned invoice whose total differs from the books; a vendor whose GST registration is cancelled or suspended.",
+  "expected": [
+    {
+      "rowId": 1,
+      "decision": "HOLD",
+      "payableAmount": 15231476,
+      "reasons": [
+        "DOC_MISMATCH"
+      ]
+    },
+    {
+      "rowId": 2,
+      "decision": "RELEASE",
+      "payableAmount": 28069104,
+      "reasons": []
+    },
+    {
+      "rowId": 3,
+      "decision": "RELEASE",
+      "payableAmount": 29434274,
+      "reasons": []
+    },
+    {
+      "rowId": 4,
+      "decision": "RELEASE",
+      "payableAmount": 15117984,
+      "reasons": []
+    },
+    {
+      "rowId": 5,
+      "decision": "HOLD",
+      "payableAmount": 22383656,
+      "reasons": [
+        "GST_NOT_ACTIVE"
+      ]
+    },
+    {
+      "rowId": 6,
+      "decision": "HOLD",
+      "payableAmount": 11046050,
+      "reasons": [
+        "UNVERIFIED_BANK_CHANGE"
+      ]
+    },
+    {
+      "rowId": 7,
+      "decision": "RELEASE",
+      "payableAmount": 18571548,
+      "reasons": []
+    },
+    {
+      "rowId": 8,
+      "decision": "HOLD",
+      "payableAmount": 9323804,
+      "reasons": [
+        "UNVERIFIED_BANK_CHANGE"
+      ]
+    },
+    {
+      "rowId": 9,
+      "decision": "RELEASE",
+      "payableAmount": 743100,
+      "reasons": []
+    }
+  ],
+  "heldOut": true
+}

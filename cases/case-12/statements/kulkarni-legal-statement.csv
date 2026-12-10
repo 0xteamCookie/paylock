@@ -1,0 +1,4 @@
+date,doc_no,description,debit,credit,balance
+12-08-2026,OPENING,Opening balance,,,0.00
+12-08-2026,BILL-462,Invoice,160905.98,,160905.98
+21-08-2026,BILL-464,Invoice,94997.08,,255903.06

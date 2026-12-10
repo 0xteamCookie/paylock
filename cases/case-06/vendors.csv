@@ -1,0 +1,10 @@
+vendor_id,name,status,gstin,gst_status,pan,pan_status,account,ifsc_or_iban,bic,email_domain,phone,msme_category,credit_days,tds_section,entity_type,lower_tds_cert_rate,ytd_purchases,bank_verified_on,created_on,resident
+V001,Shree Ganesh Civil Works,active,29ZCOFS7440W1Z0,active,ZCOFS7440W,operative,490828016686,KKBK0980928,,shreeganeshcivil.in,+91 60172 17883,small,30,194C,firm,,49000000.00,11-02-2026,09-12-2022,Y
+V002,Lakeview Estates LLP,active,29JLBFL9183H1Z0,active,JLBFL9183H,operative,9619687681538,HDFC0973207,,lakeviewestates.in,+91 66884 72027,none,30,194I-LAND,firm,,,11-07-2026,30-09-2024,Y
+V003,Anand Fasteners and Tools,active,33FTUFA2864B1ZD,active,FTUFA2864B,operative,63314366100863,HDFC0126420,,anandfasteners.in,+91 65489 07967,small,30,NONE,firm,,18000000.00,18-09-2025,12-05-2025,Y
+V004,Mehta Chemicals Pvt Ltd,active,27ZXHCM3802B1ZX,active,ZXHCM3802B,operative,177445212013,PUNB0083784,,mehtachem.com,+91 63110 84218,medium,45,NONE,company,,,01-08-2025,15-03-2024,Y
+V005,Rajputana Cables Ltd,active,08MNOCR9645N1Z8,active,MNOCR9645N,operative,12576796798,KKBK0478941,,rajputanacables.co.in,+91 87206 93096,none,45,NONE,company,,,28-02-2026,31-07-2024,Y
+V006,Nandi Hardware and Paints,active,29LXTFN7551O1ZJ,active,LXTFN7551O,operative,984139106,UTIB0311551,,nandihardware.in,+91 93716 38625,micro,45,NONE,firm,,,23-02-2026,08-08-2022,Y
+V007,Northbridge Cloud Services Ltd,active,,,,none,GB08BARC15259007186640,GB08BARC15259007186640,BARCGB22,northbridgecloud.co.uk,+44 113 150 5285,none,30,NONE,company,,,14-12-2025,01-11-2023,N
+V008,Thames Valley Analytics Ltd,active,,,,none,GB68HBUK26743981488864,GB68HBUK26743981488864,HBUKGB4B,tvanalytics.co.uk,+44 113 447 2206,none,30,NONE,company,,,24-06-2026,09-03-2025,N
+V009,Orchid Software Solutions Pvt Ltd,active,29SMHCO3029I1Z2,active,SMHCO3029I,inoperative,90975342247,HDFC0592655,,orchidsoft.com,+91 69155 55725,none,45,194J-TECH,company,,,01-12-2025,21-01-2025,Y

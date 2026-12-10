@@ -20,7 +20,8 @@
     "trueforge": "tsx packages/agent/src/startTrueForge.ts",
     "run-case": "tsx packages/agent/src/cli.ts",
     "eval": "tsx scripts/eval.ts",
-    "new-case": "tsx scripts/new-case.ts"
+    "new-case": "tsx scripts/new-case.ts",
+    "gen-suite": "tsx scripts/gen-suite.ts"
   },
   "devDependencies": {
     "@types/mailparser": "^3.9.0",

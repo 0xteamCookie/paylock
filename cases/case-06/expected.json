@@ -1,0 +1,89 @@
+{
+  "caseId": "case-06",
+  "kind": "hard",
+  "description": "Week with 11 payments containing: a credit note and TDS on the same payment.",
+  "expected": [
+    {
+      "rowId": 1,
+      "decision": "RELEASE",
+      "payableAmount": 21901862,
+      "reasons": []
+    },
+    {
+      "rowId": 2,
+      "decision": "ADJUST",
+      "payableAmount": 25534676,
+      "reasons": [
+        "AMOUNT_ADJUSTED",
+        "TDS_DEDUCTED"
+      ]
+    },
+    {
+      "rowId": 3,
+      "decision": "RELEASE",
+      "payableAmount": 16441058,
+      "reasons": []
+    },
+    {
+      "rowId": 4,
+      "decision": "RELEASE",
+      "payableAmount": 24946616,
+      "reasons": []
+    },
+    {
+      "rowId": 5,
+      "decision": "RELEASE",
+      "payableAmount": 3224368,
+      "reasons": []
+    },
+    {
+      "rowId": 6,
+      "decision": "ADJUST",
+      "payableAmount": 24578984,
+      "reasons": [
+        "AMOUNT_ADJUSTED",
+        "TDS_DEDUCTED"
+      ]
+    },
+    {
+      "rowId": 7,
+      "decision": "RELEASE",
+      "payableAmount": 1817200,
+      "reasons": []
+    },
+    {
+      "rowId": 8,
+      "decision": "ADJUST",
+      "payableAmount": 22376520,
+      "reasons": [
+        "AMOUNT_ADJUSTED",
+        "TDS_DEDUCTED"
+      ]
+    },
+    {
+      "rowId": 9,
+      "decision": "RELEASE",
+      "payableAmount": 309000,
+      "reasons": []
+    },
+    {
+      "rowId": 10,
+      "decision": "ADJUST",
+      "payableAmount": 12063546,
+      "reasons": [
+        "AMOUNT_ADJUSTED",
+        "TDS_DEDUCTED"
+      ]
+    },
+    {
+      "rowId": 11,
+      "decision": "ADJUST",
+      "payableAmount": 5950118,
+      "reasons": [
+        "AMOUNT_ADJUSTED",
+        "CREDIT_NOTE_APPLIED",
+        "TDS_DEDUCTED"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,63 @@
+{
+  "caseId": "case-07",
+  "kind": "hard",
+  "description": "Week with 9 payments containing: a scanned invoice whose total differs from the books; a small-business invoice that is about to fall due.",
+  "expected": [
+    {
+      "rowId": 1,
+      "decision": "RELEASE",
+      "payableAmount": 7392464,
+      "reasons": []
+    },
+    {
+      "rowId": 2,
+      "decision": "RELEASE",
+      "payableAmount": 5163798,
+      "reasons": []
+    },
+    {
+      "rowId": 3,
+      "decision": "RELEASE",
+      "payableAmount": 1306732,
+      "reasons": []
+    },
+    {
+      "rowId": 4,
+      "decision": "HOLD",
+      "payableAmount": 9166450,
+      "reasons": [
+        "DOC_MISMATCH"
+      ]
+    },
+    {
+      "rowId": 5,
+      "decision": "RELEASE",
+      "payableAmount": 13117470,
+      "reasons": []
+    },
+    {
+      "rowId": 6,
+      "decision": "RELEASE",
+      "payableAmount": 14930068,
+      "reasons": []
+    },
+    {
+      "rowId": 7,
+      "decision": "RELEASE",
+      "payableAmount": 25376372,
+      "reasons": []
+    },
+    {
+      "rowId": 8,
+      "decision": "RELEASE",
+      "payableAmount": 23764728,
+      "reasons": []
+    },
+    {
+      "rowId": 9,
+      "decision": "RELEASE",
+      "payableAmount": 128100,
+      "reasons": []
+    }
+  ]
+}

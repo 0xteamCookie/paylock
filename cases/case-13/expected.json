@@ -1,0 +1,83 @@
+{
+  "caseId": "case-13",
+  "kind": "hard",
+  "description": "Week with 11 payments containing: a brand new vendor with a large first payment; a UK vendor paid with no 15CA/CB reference.",
+  "expected": [
+    {
+      "rowId": 1,
+      "decision": "RELEASE",
+      "payableAmount": 23513388,
+      "reasons": []
+    },
+    {
+      "rowId": 2,
+      "decision": "RELEASE",
+      "payableAmount": 10857504,
+      "reasons": []
+    },
+    {
+      "rowId": 3,
+      "decision": "RELEASE",
+      "payableAmount": 23633748,
+      "reasons": []
+    },
+    {
+      "rowId": 4,
+      "decision": "RELEASE",
+      "payableAmount": 2439296,
+      "reasons": []
+    },
+    {
+      "rowId": 5,
+      "decision": "RELEASE",
+      "payableAmount": 6241648,
+      "reasons": []
+    },
+    {
+      "rowId": 6,
+      "decision": "ADJUST",
+      "payableAmount": 10094968,
+      "reasons": [
+        "AMOUNT_ADJUSTED",
+        "TDS_DEDUCTED"
+      ]
+    },
+    {
+      "rowId": 7,
+      "decision": "RELEASE",
+      "payableAmount": 3375508,
+      "reasons": []
+    },
+    {
+      "rowId": 8,
+      "decision": "RELEASE",
+      "payableAmount": 3961732,
+      "reasons": []
+    },
+    {
+      "rowId": 9,
+      "decision": "ADJUST",
+      "payableAmount": 13339882,
+      "reasons": [
+        "AMOUNT_ADJUSTED",
+        "TDS_DEDUCTED"
+      ]
+    },
+    {
+      "rowId": 10,
+      "decision": "HOLD",
+      "payableAmount": 68560596,
+      "reasons": [
+        "NEW_VENDOR_LARGE"
+      ]
+    },
+    {
+      "rowId": 11,
+      "decision": "HOLD",
+      "payableAmount": 487500,
+      "reasons": [
+        "NON_RESIDENT_NO_15CACB"
+      ]
+    }
+  ]
+}

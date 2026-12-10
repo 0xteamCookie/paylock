@@ -1,0 +1,7 @@
+date,doc_no,description,debit,credit,balance
+20-06-2026,OPENING,Opening balance,,,0.00
+20-06-2026,BILL-85,Invoice,136537.80,,136537.80
+28-07-2026,PMT-290482,Payment received,,136537.80,0.00
+25-08-2026,BILL-80,Invoice,235646.00,,235646.00
+15-09-2026,PMT-197439,Payment received,,235646.00,0.00
+31-10-2026,BILL-90,Invoice,115354.44,,115354.44

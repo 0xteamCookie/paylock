@@ -1,0 +1,81 @@
+{
+  "caseId": "case-05",
+  "kind": "hard",
+  "description": "Week with 11 payments containing: the same invoice paid twice under two spellings of its number.",
+  "expected": [
+    {
+      "rowId": 1,
+      "decision": "RELEASE",
+      "payableAmount": 16716470,
+      "reasons": []
+    },
+    {
+      "rowId": 2,
+      "decision": "ADJUST",
+      "payableAmount": 15956036,
+      "reasons": [
+        "AMOUNT_ADJUSTED",
+        "TDS_DEDUCTED"
+      ]
+    },
+    {
+      "rowId": 3,
+      "decision": "RELEASE",
+      "payableAmount": 2823386,
+      "reasons": []
+    },
+    {
+      "rowId": 4,
+      "decision": "RELEASE",
+      "payableAmount": 13152048,
+      "reasons": []
+    },
+    {
+      "rowId": 5,
+      "decision": "RELEASE",
+      "payableAmount": 5579630,
+      "reasons": []
+    },
+    {
+      "rowId": 6,
+      "decision": "ADJUST",
+      "payableAmount": 6968396,
+      "reasons": [
+        "AMOUNT_ADJUSTED",
+        "TDS_DEDUCTED"
+      ]
+    },
+    {
+      "rowId": 7,
+      "decision": "RELEASE",
+      "payableAmount": 28478828,
+      "reasons": []
+    },
+    {
+      "rowId": 8,
+      "decision": "RELEASE",
+      "payableAmount": 17776228,
+      "reasons": []
+    },
+    {
+      "rowId": 9,
+      "decision": "RELEASE",
+      "payableAmount": 538700,
+      "reasons": []
+    },
+    {
+      "rowId": 10,
+      "decision": "RELEASE",
+      "payableAmount": 23409666,
+      "reasons": []
+    },
+    {
+      "rowId": 11,
+      "decision": "HOLD",
+      "payableAmount": 0,
+      "reasons": [
+        "DUPLICATE"
+      ]
+    }
+  ]
+}

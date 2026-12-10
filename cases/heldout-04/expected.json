@@ -1,0 +1,91 @@
+{
+  "caseId": "heldout-04",
+  "kind": "hard",
+  "description": "Week with 12 payments containing: a brand new vendor with a large first payment; the same invoice paid twice under two spellings of its number; a vendor PAN that does not match the PAN inside its GSTIN; a small-business invoice that is about to fall due; a vendor marked inactive or blocked in the master.",
+  "expected": [
+    {
+      "rowId": 1,
+      "decision": "ADJUST",
+      "payableAmount": 7328250,
+      "reasons": [
+        "AMOUNT_ADJUSTED",
+        "TDS_DEDUCTED"
+      ]
+    },
+    {
+      "rowId": 2,
+      "decision": "HOLD",
+      "payableAmount": 11026980,
+      "reasons": [
+        "INVOICE_INVALID"
+      ]
+    },
+    {
+      "rowId": 3,
+      "decision": "RELEASE",
+      "payableAmount": 2604732,
+      "reasons": []
+    },
+    {
+      "rowId": 4,
+      "decision": "RELEASE",
+      "payableAmount": 22658832,
+      "reasons": []
+    },
+    {
+      "rowId": 5,
+      "decision": "HOLD",
+      "payableAmount": 16705024,
+      "reasons": [
+        "VENDOR_INACTIVE"
+      ]
+    },
+    {
+      "rowId": 6,
+      "decision": "RELEASE",
+      "payableAmount": 11415600,
+      "reasons": []
+    },
+    {
+      "rowId": 7,
+      "decision": "RELEASE",
+      "payableAmount": 2842784,
+      "reasons": []
+    },
+    {
+      "rowId": 8,
+      "decision": "RELEASE",
+      "payableAmount": 5116480,
+      "reasons": []
+    },
+    {
+      "rowId": 9,
+      "decision": "RELEASE",
+      "payableAmount": 557500,
+      "reasons": []
+    },
+    {
+      "rowId": 10,
+      "decision": "HOLD",
+      "payableAmount": 64902124,
+      "reasons": [
+        "NEW_VENDOR_LARGE"
+      ]
+    },
+    {
+      "rowId": 11,
+      "decision": "RELEASE",
+      "payableAmount": 10174196,
+      "reasons": []
+    },
+    {
+      "rowId": 12,
+      "decision": "HOLD",
+      "payableAmount": 0,
+      "reasons": [
+        "DUPLICATE"
+      ]
+    }
+  ],
+  "heldOut": true
+}

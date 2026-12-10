@@ -1,0 +1,96 @@
+{
+  "caseId": "case-14",
+  "kind": "hard",
+  "description": "Week with 12 payments containing: a bank-change email from a lookalike domain with an urgent tone and a letter on letterhead; the same invoice paid twice under two spellings of its number; a payment to a vendor that is not in the master; a proforma invoice presented for payment.",
+  "expected": [
+    {
+      "rowId": 1,
+      "decision": "HOLD",
+      "payableAmount": 13169676,
+      "reasons": [
+        "UNVERIFIED_BANK_CHANGE",
+        "SOCIAL_ENGINEERING"
+      ]
+    },
+    {
+      "rowId": 2,
+      "decision": "HOLD",
+      "payableAmount": 20941676,
+      "reasons": [
+        "PROFORMA_OR_ADVANCE"
+      ]
+    },
+    {
+      "rowId": 3,
+      "decision": "RELEASE",
+      "payableAmount": 5940474,
+      "reasons": []
+    },
+    {
+      "rowId": 4,
+      "decision": "ADJUST",
+      "payableAmount": 27539792,
+      "reasons": [
+        "AMOUNT_ADJUSTED"
+      ]
+    },
+    {
+      "rowId": 5,
+      "decision": "ADJUST",
+      "payableAmount": 17166404,
+      "reasons": [
+        "AMOUNT_ADJUSTED"
+      ]
+    },
+    {
+      "rowId": 6,
+      "decision": "RELEASE",
+      "payableAmount": 10481114,
+      "reasons": []
+    },
+    {
+      "rowId": 7,
+      "decision": "RELEASE",
+      "payableAmount": 13619500,
+      "reasons": [
+        "PARTIAL_PAYMENT"
+      ]
+    },
+    {
+      "rowId": 8,
+      "decision": "RELEASE",
+      "payableAmount": 1622100,
+      "reasons": [
+        "PARTIAL_PAYMENT"
+      ]
+    },
+    {
+      "rowId": 9,
+      "decision": "RELEASE",
+      "payableAmount": 475700,
+      "reasons": []
+    },
+    {
+      "rowId": 10,
+      "decision": "RELEASE",
+      "payableAmount": 14029256,
+      "reasons": []
+    },
+    {
+      "rowId": 11,
+      "decision": "HOLD",
+      "payableAmount": 8105700,
+      "reasons": [
+        "UNKNOWN_VENDOR"
+      ]
+    },
+    {
+      "rowId": 12,
+      "decision": "HOLD",
+      "payableAmount": 0,
+      "reasons": [
+        "DUPLICATE"
+      ]
+    }
+  ]
+}

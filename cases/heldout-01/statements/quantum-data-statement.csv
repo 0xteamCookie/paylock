@@ -1,0 +1,4 @@
+date,doc_no,description,debit,credit,balance
+03-07-2026,OPENING,Opening balance,,,0.00
+03-07-2026,QDS00492,Invoice,112365.50,,112365.50
+13-07-2026,QDS00493,Invoice,94846.04,,207211.54
