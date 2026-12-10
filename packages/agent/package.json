@@ -1,1 +1,12 @@
-{ "name": "@paylock/agent", "version": "0.1.0", "private": true, "type": "module", "main": "src/index.ts" }
+{
+  "name": "@paylock/agent",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "src/index.ts",
+  "scripts": {
+    "api": "tsx src/api.ts",
+    "trueforge": "tsx src/startTrueForge.ts",
+    "run-case": "tsx src/cli.ts"
+  }
+}

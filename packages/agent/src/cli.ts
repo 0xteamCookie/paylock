@@ -1,0 +1,56 @@
+// npm run run-case -- <caseDir> [--auto-approve | --deny-all]
+// Starts TrueForge if needed, registers everything, runs the case and prints a short report.
+// Without a flag, each approval card is answered on the terminal (y = allow, anything else = deny).
+
+import * as readline from 'node:readline/promises';
+import { loadEnv, REPO_ROOT } from './env.js';
+import { readDecisions, runCase, type ApprovalRequest } from './runCase.js';
+import { setupAll } from './setup.js';
+import { startTrueForge, stopTrueForge } from './startTrueForge.js';
+import { TrueForgeClient, type ApprovalDecision } from './trueforgeClient.js';
+
+loadEnv();
+const args = process.argv.slice(2);
+const caseDir = args.find((a) => !a.startsWith('--'));
+const auto = args.includes('--auto-approve');
+const denyAll = args.includes('--deny-all');
+if (!caseDir) {
+  console.error('Usage: npm run run-case -- <caseDir> [--auto-approve | --deny-all]');
+  process.exit(2);
+}
+
+const state = await startTrueForge();
+if (state === 'failed') {
+  console.error('TrueForge did not start.');
+  process.exit(1);
+}
+const tf = new TrueForgeClient();
+await setupAll(tf, (l) => console.log(l));
+
+const rl = auto || denyAll ? undefined : readline.createInterface({ input: process.stdin, output: process.stdout });
+async function onApproval(req: ApprovalRequest): Promise<ApprovalDecision> {
+  console.log(`\nAPPROVAL: ${req.name} ${JSON.stringify(req.args).slice(0, 600)}`);
+  if (auto) return { status: 'allow' };
+  if (denyAll || !rl) return { status: 'deny', reason: 'Denied by the reviewer.' };
+  const a = (await rl.question('Allow? [y/N] ')).trim().toLowerCase();
+  return a === 'y' ? { status: 'allow' } : { status: 'deny', reason: (await rl.question('Reason: ')).trim() || 'Denied by the reviewer.' };
+}
+
+const started = Date.now();
+const out = await runCase(caseDir, {
+  tf,
+  onApproval,
+  onEvent: (ev) => {
+    if (ev.kind === 'toolCall') console.log(`[${ev.threadId === 'main' ? 'main' : 'sub'}] ${ev.name}`);
+    else if (ev.kind === 'subagent') console.log(`[subagent ${ev.phase}] ${ev.title}`);
+    else if (ev.kind === 'toolResult' && ev.isError) console.log(`  error: ${ev.content.slice(0, 200)}`);
+  },
+});
+rl?.close();
+console.log(`\nStatus: ${out.status}${out.message ? ` (${out.message})` : ''}`);
+console.log(`Session: ${out.sessionUrl}`);
+console.log(`Run id: ${out.runId}   Cost: ${out.costUsd !== undefined ? `$${out.costUsd.toFixed(4)}` : 'unknown'}   Time: ${Math.round((Date.now() - started) / 1000)}s`);
+console.log(`\n${out.summary}\n`);
+console.log(readDecisions(REPO_ROOT, out.runId, started) ? 'decisions.json written.' : 'No decisions.json found for this run.');
+stopTrueForge();
+process.exit(out.status === 'done' ? 0 : 1);
