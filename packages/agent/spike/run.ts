@@ -4,7 +4,7 @@
 import { appendFileSync, writeFileSync } from 'node:fs';
 import * as path from 'node:path';
 import { loadEnv } from '../src/env.js';
-import { registerMcp, registerProvider } from '../src/setup.js';
+import { effectiveModel, registerMcp, registerProvider } from '../src/setup.js';
 import { TrueForgeClient, rec, type RawEvent } from '../src/trueforgeClient.js';
 
 loadEnv();
@@ -19,7 +19,7 @@ await registerProvider(tf);
 await registerMcp(tf, 'spikemcp', 'http://127.0.0.1:8799/mcp', 'Approval spike server');
 
 const spec = {
-  model: { name: 'tfgateway/sonnet' },
+  model: { name: effectiveModel() },
   instructions:
     'You are a payments assistant. Use the spikemcp tools. Never ask for permission in chat: call the tool and let the system ask. If a call is denied, do not retry it; report the denial reason.',
   mcp_servers: [{ name: 'spikemcp', preload: true, require_approval_for_tools: ['pay'] }],

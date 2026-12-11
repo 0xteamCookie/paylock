@@ -120,7 +120,7 @@ function endSteps(l: Lane, now: number): Lane {
 
 /** Folds one normalised RunEvent (see packages/agent/src/turnRunner.ts) into the run state. */
 function applyEvent(s0: RunState, ev: RunEvent, now: number): RunState {
-  if (ev.kind === 'runStart') return { ...s0, started: { runId: ev.runId, sessionId: ev.sessionId, sessionUrl: ev.sessionUrl } };
+  if (ev.kind === 'runStart') return { ...s0, started: { runId: ev.runId, sessionId: ev.sessionId, sessionUrl: ev.sessionUrl, ...((ev.model ?? s0.started?.model) ? { model: ev.model ?? s0.started?.model } : {}) } };
   if (ev.kind === 'status') {
     if (s0.status === 'done' || s0.status === 'error') return s0;
     return { ...s0, status: ev.status === 'paused' || s0.approvals.some((a) => a.state === 'pending' || a.state === 'sending') ? 'waiting' : 'running' };

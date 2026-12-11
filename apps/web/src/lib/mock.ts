@@ -24,9 +24,10 @@ const SPEED = 1;
 export const mockApi: Api = {
   async listCases(): Promise<CaseEntry[]> { return casesFixture; },
   async inspectCase(): Promise<CaseInspection> { return inspectionFixture; },
+  async listModels() { return { default: 'sonnet', models: [{ name: 'sonnet', id: 'tfy-managed/claude-sonnet-5-5' }, { name: 'haiku', id: 'tfy-managed/claude-haiku-5-5' }] }; },
   async startRun() {
     decided = new Map(); waiters = new Map(); approvedRows = new Set(); decisionsReady = false; outboxCount = 0; rowsByCall.clear(); nameByCall.clear();
-    return { runId: 'mock-run', sessionId: 'mock-session', sessionUrl: 'http://127.0.0.1:8790/sessions/mock-session' };
+    return { runId: 'mock-run', sessionId: 'mock-session', model: 'tfgateway/sonnet', sessionUrl: 'http://127.0.0.1:8790/sessions/mock-session' };
   },
   async openEvents(_runId, onEvent, signal) {
     const emit = (e: RunEvent) => {

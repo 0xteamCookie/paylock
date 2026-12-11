@@ -1,4 +1,4 @@
-import type { Api, CaseEntry, CaseInspection, ResultPayload, RunEvent, StartedRun } from './types';
+import type { Api, CaseEntry, CaseInspection, ModelList, ResultPayload, RunEvent, StartedRun } from './types';
 import { mockApi } from './mock';
 
 export const MOCK = new URLSearchParams(window.location.search).get('mock') === '1';
@@ -41,8 +41,9 @@ const realApi: Api = {
   listCases: async () => (await j<{ name: string; group: string; path: string }[]>(await fetch(`${BASE}/cases`)))
     .map((c): CaseEntry => ({ id: c.name, path: c.path, kind: c.group === 'samples' ? 'sample' : 'case' })),
   inspectCase: async (dir) => j<CaseInspection>(await fetch(`${BASE}/cases/inspect?dir=${encodeURIComponent(dir)}`)),
-  startRun: async (caseDir) =>
-    j<StartedRun>(await fetch(`${BASE}/runs`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ caseDir }) })),
+  listModels: async () => j<ModelList>(await fetch(`${BASE}/models`)),
+  startRun: async (caseDir, model) =>
+    j<StartedRun>(await fetch(`${BASE}/runs`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ caseDir, ...(model ? { model } : {}) }) })),
   openEvents: async (runId, onEvent, signal) =>
     readSse(await fetch(`${BASE}/runs/${runId}/events`, { signal, headers: { accept: 'text/event-stream' } }), onEvent, signal),
   approve: async (runId, toolCallId, decision, reason) => {

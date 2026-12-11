@@ -1,4 +1,4 @@
-// npm run run-case -- <caseDir> [--eval-auto-approve | --deny-all]
+// npm run run-case -- <caseDir> [--model <name>] [--eval-auto-approve | --deny-all]
 // Starts TrueForge if needed, registers everything, runs the case and prints a short report.
 // Without a flag, each approval card is answered on the terminal (y = allow, anything else = deny).
 
@@ -11,11 +11,17 @@ import { TrueForgeClient, type ApprovalDecision } from './trueforgeClient.js';
 
 loadEnv();
 const args = process.argv.slice(2);
-const caseDir = args.find((a) => !a.startsWith('--'));
+const mi = args.indexOf('--model');
+const model = mi >= 0 ? args[mi + 1] : undefined;
+if (mi >= 0 && (!model || model.startsWith('--'))) {
+  console.error('--model needs a value, for example --model haiku.');
+  process.exit(2);
+}
+const caseDir = args.find((a, i) => !a.startsWith('--') && (mi < 0 || i !== mi + 1));
 const auto = args.includes('--eval-auto-approve');
 const denyAll = args.includes('--deny-all');
 if (!caseDir) {
-  console.error('Usage: npm run run-case -- <caseDir> [--eval-auto-approve | --deny-all]');
+  console.error('Usage: npm run run-case -- <caseDir> [--model <name>] [--eval-auto-approve | --deny-all]');
   process.exit(2);
 }
 
@@ -44,6 +50,7 @@ async function onApproval(req: ApprovalRequest): Promise<ApprovalDecision> {
 const started = Date.now();
 const out = await runCase(caseDir, {
   tf,
+  ...(model ? { model } : {}),
   evalAutoApprove: auto,
   onApproval,
   onEvent: (ev) => {
