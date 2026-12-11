@@ -109,6 +109,12 @@ export function Decisions({ go }: { go: (s: string) => void }) {
   return (
     <Page title="Decisions" lead={`${all.length} payments for ${data.result.runDate}. Click a row to see the evidence.`}
       actions={<button className="btn" onClick={() => void refreshResult()}>Refresh</button>}>
+      {data.stage === 'provisional' && (
+        <div className="banner banner-amber"><div><b>Provisional (code checks only).</b> The agent has not read the documents or emails yet, so unread documents show as held. This updates when the agent finishes.</div></div>
+      )}
+      {data.finalisedBy === 'watchdog' && (
+        <div className="banner banner-amber"><div><b>Finalised by the watchdog.</b> The agent ran out of time. These decisions come from code checks and what the agent had recorded. Documents it did not read are held (C24). Nothing was released.</div></div>
+      )}
       <div className="totals">
         <div className="tot tot-green"><span>To release</span><b className="num">{money(toRelease)}</b><small>{count.RELEASE} payments</small></div>
         <div className="tot tot-amber"><span>Adjusted payments</span><b className="num">{money(adjusted)}</b><small>{count.ADJUST} payments, {money(saved)} saved</small></div>

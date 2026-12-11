@@ -55,6 +55,9 @@ export interface OutboxItem {
 
 /** Body of GET /runs/:id/result. `payments` and `vendors` are optional additions (see report). */
 export interface ResultPayload {
+  /** provisional: code checks only, shown before the agent has finished. final: decisions.json exists. */
+  stage?: 'provisional' | 'final';
+  finalisedBy?: 'agent' | 'watchdog';
   result: RunResult;
   overrides: GateVerdict['overrides'];
   rejectedFindings: GateVerdict['rejectedFindings'];
