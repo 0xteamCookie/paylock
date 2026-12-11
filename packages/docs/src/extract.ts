@@ -14,6 +14,14 @@ const STATES: Record<string, string> = {
   puducherry: '34', telangana: '36', 'andhra pradesh': '37', ladakh: '38',
 };
 
+/** A 2-digit GST state code from "27", "27-Maharashtra", "Maharashtra (27)" or "Maharashtra". */
+export function stateCodeOf(v: string): string | undefined {
+  const digits = /\b(\d{1,2})\b/.exec(v)?.[1];
+  if (digits) return digits.padStart(2, '0');
+  const low = v.toLowerCase();
+  return Object.entries(STATES).sort(([a], [b]) => b.length - a.length).find(([n]) => low.includes(n))?.[1];
+}
+
 interface Ln {
   page: number; // 1-based
   text: string;
@@ -137,9 +145,7 @@ export function extractInvoiceFromText(file: string, pages: string[]): InvoiceEx
   const pos = firstMatch(lines, /Place\s*of\s*Supply\s*[:\-]?\s*(.+)$/i);
   if (pos) {
     const v = pos.m[1]!.trim();
-    const code =
-      /\b(\d{2})\b/.exec(v)?.[1] ??
-      Object.entries(STATES).find(([n]) => v.toLowerCase().includes(n))?.[1];
+    const code = stateCodeOf(v);
     if (code) ex.placeOfSupplyState = field(file, pos.line, code, 0.9);
   }
 

@@ -13,11 +13,37 @@ export function mcpUrl(): string {
 }
 export const PROVIDER_NAME = 'tfgateway';
 
-const MODELS = [
-  { model_id: 'tfy-managed/claude-sonnet-5-5', name: 'sonnet' },
-  { model_id: 'tfy-managed/claude-haiku-5-5', name: 'haiku' },
-  { model_id: 'tfy-managed/gpt-6.1-sol', name: 'gpt' },
-].map((m) => ({ ...m, properties: { context_length: 200000, max_output_tokens: 16000 } }));
+// Short aliases kept stable for the manifest; every other gateway chat model is registered by its own name.
+const ALIASES: Record<string, string> = {
+  'tfy-managed/claude-sonnet-5-5': 'sonnet',
+  'tfy-managed/claude-haiku-5-5': 'haiku',
+  'tfy-managed/gpt-6.1-sol': 'gpt',
+};
+const NOT_CHAT = /embedding|ocr|^tfy-managed\/jev-/i;
+const PROPS = { context_length: 200000, max_output_tokens: 16000 };
+
+/** TrueForge model names are lowercase letters, digits and hyphens. */
+export function gatewayModelName(id: string): string {
+  return ALIASES[id] ?? id.replace(/^[^/]+\//, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+}
+
+/** Turn "haiku", "claude-haiku-5-5", "tfy-managed/claude-haiku-5-5" or "tfgateway/haiku" into "tfgateway/<name>". */
+export function resolveAgentModel(model: string): string {
+  if (model.startsWith(`${PROVIDER_NAME}/`)) return model;
+  return `${PROVIDER_NAME}/${model.includes('/') ? gatewayModelName(model) : (ALIASES[`tfy-managed/${model}`] ?? gatewayModelName(model))}`;
+}
+
+async function gatewayModels(host: string, key: string): Promise<{ model_id: string; name: string; properties: typeof PROPS }[]> {
+  let ids = Object.keys(ALIASES);
+  try {
+    const r = await fetch(`${host}/api/llm/models`, { headers: { Authorization: `Bearer ${key}`, 'User-Agent': 'paylock' }, signal: AbortSignal.timeout(15000) });
+    if (r.ok) {
+      const listed = ((await r.json()) as { data?: { id: string }[] }).data?.map((m) => m.id).filter((id) => !NOT_CHAT.test(id)) ?? [];
+      ids = [...new Set([...ids, ...listed])];
+    }
+  } catch { /* gateway list unavailable: register the aliases only */ }
+  return ids.map((id) => ({ model_id: id, name: gatewayModelName(id), properties: PROPS }));
+}
 
 /** Register the model gateway as a custom provider. Keys come from the environment and are not printed. */
 export async function registerProvider(tf: TrueForgeClient): Promise<void> {
@@ -30,7 +56,7 @@ export async function registerProvider(tf: TrueForgeClient): Promise<void> {
     name: PROVIDER_NAME,
     base_url: `${host}/api/llm`,
     auth: { api_key: key },
-    models: MODELS,
+    models: await gatewayModels(host, key),
   });
 }
 
@@ -85,4 +111,17 @@ export async function setupAll(tf: TrueForgeClient, log: (l: string) => void = (
   if (await registerSandbox(tf)) log('sandbox provider registered');
   await ensureAgent(tf);
   log('agent ready');
+}
+
+/**
+ * Eval only: register a copy of the agent under another name with a different model, and return that name.
+ * agent/paylock-agent.json is not touched. model is a gateway model id such as "tfgateway/opus".
+ */
+export async function ensureEvalAgent(model: string, tf: TrueForgeClient, file?: string): Promise<string> {
+  await registerProvider(tf);
+  const a = readAgentFile(file);
+  const name = `${a.name}-eval-${model.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`;
+  const manifest = { ...a.manifest, model: { ...((a.manifest.model as Record<string, unknown> | undefined) ?? {}), name: resolveAgentModel(model) } };
+  await tf.upsertAgent(name, `${a.description} (eval copy, model ${model})`, manifest);
+  return name;
 }

@@ -33,6 +33,8 @@ export interface RunOptions {
   signal?: AbortSignal;
   /** Evaluation only: allow every approval card without asking a person. Refused unless the bank is mock (PAYLOCK_BANK unset or "mock"). */
   evalAutoApprove?: boolean;
+  /** Registered agent to run instead of the default (eval model override). */
+  agentName?: string;
 }
 
 /** Throws unless the bank adapter is the mock one. */
@@ -134,7 +136,7 @@ export async function runCase(caseDirArg: string, opts: RunOptions = {}): Promis
     opts.onEvent?.(ev);
   };
 
-  const sessionId = await tf.createSession({ name: AGENT_NAME }, { app: 'paylock', runId });
+  const sessionId = await tf.createSession({ name: opts.agentName ?? AGENT_NAME }, { app: 'paylock', runId });
   const sessionUrl = sessionUrlFor(sessionId);
   emit({ kind: 'runStart', runId, sessionId, sessionUrl });
 
