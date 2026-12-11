@@ -4,6 +4,7 @@ import path from 'node:path';
 import type { Currency } from '../../core/src/types.js';
 import { appendAudit } from './audit.js';
 import type { BankAdapter, BankPayRow, PayoutResult } from './bank/types.js';
+import { buildCard, verifyCard, type ReleaseCard } from './card.js';
 import { readDecisions } from './gate.js';
 import type { PayoutRecord, Store } from './store.js';
 import { canonical, formatMinor, sha, ToolFail } from './util.js';
@@ -41,10 +42,14 @@ export function assertNotDenied(store: Store, tool: string, args: Record<string,
 
 // ---------- release ----------
 
-export interface ReleaseArgs {
-  rowIds: number[];
-  amounts?: Record<string, number>; // optional check: rowId -> amount in minor units
+/** The approval card (copied from propose_decisions) plus an optional note. Every card field is checked against decisions.json. */
+export interface ReleaseArgs extends ReleaseCard {
   approverNote?: string;
+}
+
+/** Bank adapter name for INR. Anything but "mock" moves real money. */
+export function bankMode(): string {
+  return process.env.PAYLOCK_BANK ?? 'mock';
 }
 
 export interface ReleaseRow {
@@ -75,10 +80,10 @@ function csv(v: unknown): string {
   return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
-export async function releasePayments(store: Store, args: ReleaseArgs, bankFor: (c: Currency) => BankAdapter): Promise<ReleaseResult> {
+export async function releasePayments(store: Store, args: ReleaseArgs, bankFor: (c: Currency) => BankAdapter, mode: string = bankMode()): Promise<ReleaseResult> {
   const rowIds = [...new Set(args.rowIds)].sort((a, b) => a - b);
   if (rowIds.length === 0) throw new ToolFail('rowIds is empty.', 'Pass the row ids from propose_decisions that you want to pay.');
-  assertNotDenied(store, 'release_payments', { runId: store.runId, rowIds });
+  assertNotDenied(store, 'release_payments', { ...args, runId: store.runId, rowIds });
 
   const key = `${store.runId}:${rowIds.join(',')}`;
   const prev = store.getIdem(key) as ReleaseResult | undefined;
@@ -100,13 +105,6 @@ export async function releasePayments(store: Store, args: ReleaseArgs, bankFor: 
     }
     if (holds.has(rowId)) {
       throw new ToolFail(`Row ${rowId} was put on hold: ${holds.get(rowId)}.`, 'Run propose_decisions again after the hold is resolved, or leave the row out.');
-    }
-    const given = args.amounts?.[String(rowId)];
-    if (given !== undefined && given !== d.payableAmount) {
-      throw new ToolFail(
-        `Row ${rowId}: amount ${given} does not equal the payable amount ${d.payableAmount} (minor units).`,
-        `Pay exactly the payable amount (${formatMinor(d.payableAmount)} ${d.currency}). Do not use the requested amount ${formatMinor(d.requestedAmount)}.`,
-      );
     }
     if (!(d.payableAmount > 0)) throw new ToolFail(`Row ${rowId} has nothing payable.`, 'Leave this row out.');
     const existing = store.getPayout(rowId);
@@ -130,6 +128,14 @@ export async function releasePayments(store: Store, args: ReleaseArgs, bankFor: 
     );
   }
   const dualApproved = dual.length > 0;
+
+  verifyCard(args, buildCard(decisions, input, rowIds));
+  if (mode !== 'mock' && (store.isEvalAutoApproved() || process.env.PAYLOCK_EVAL_AUTO_APPROVE === '1')) {
+    throw new ToolFail(
+      `This run is set to approve payments automatically, which is only allowed with the mock bank (PAYLOCK_BANK is "${mode}").`,
+      'Do not retry. A person must approve payments on a real bank. Start the run again without the eval auto-approve option.',
+    );
+  }
 
   const vendorName = (id: string) => input.vendors.find((v) => v.vendorId === id)?.name ?? id;
   const now = new Date().toISOString();

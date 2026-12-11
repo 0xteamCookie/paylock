@@ -1,4 +1,4 @@
-// npm run run-case -- <caseDir> [--auto-approve | --deny-all]
+// npm run run-case -- <caseDir> [--eval-auto-approve | --deny-all]
 // Starts TrueForge if needed, registers everything, runs the case and prints a short report.
 // Without a flag, each approval card is answered on the terminal (y = allow, anything else = deny).
 
@@ -12,10 +12,15 @@ import { TrueForgeClient, type ApprovalDecision } from './trueforgeClient.js';
 loadEnv();
 const args = process.argv.slice(2);
 const caseDir = args.find((a) => !a.startsWith('--'));
-const auto = args.includes('--auto-approve');
+const auto = args.includes('--eval-auto-approve');
 const denyAll = args.includes('--deny-all');
 if (!caseDir) {
-  console.error('Usage: npm run run-case -- <caseDir> [--auto-approve | --deny-all]');
+  console.error('Usage: npm run run-case -- <caseDir> [--eval-auto-approve | --deny-all]');
+  process.exit(2);
+}
+
+if (auto && (process.env.PAYLOCK_BANK ?? 'mock') !== 'mock') {
+  console.error(`--eval-auto-approve only works with the mock bank. PAYLOCK_BANK is "${process.env.PAYLOCK_BANK}". Unset it or set it to mock.`);
   process.exit(2);
 }
 
@@ -39,6 +44,7 @@ async function onApproval(req: ApprovalRequest): Promise<ApprovalDecision> {
 const started = Date.now();
 const out = await runCase(caseDir, {
   tf,
+  evalAutoApprove: auto,
   onApproval,
   onEvent: (ev) => {
     if (ev.kind === 'toolCall') console.log(`[${ev.threadId === 'main' ? 'main' : 'sub'}] ${ev.name}`);

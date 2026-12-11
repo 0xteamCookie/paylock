@@ -6,7 +6,10 @@ import { randomBytes } from 'node:crypto';
 import type { AgentFinding, CaseInput, InvoiceExtraction, StatementReconciliation } from '../../core/src/types.js';
 import { ToolFail } from './util.js';
 
-const RUN_ID_RE = /^[A-Za-z0-9_-]{6,64}$/;
+/** Marker file the agent writes in a run folder when approvals are answered automatically (eval only). */
+export const EVAL_MARKER = 'eval_auto_approve';
+
+export const RUN_ID_RE = /^[A-Za-z0-9_-]{6,64}$/;
 
 export function runsRoot(): string {
   return process.env.PAYLOCK_RUNS_DIR ?? path.join(process.cwd(), '.runs');
@@ -71,6 +74,10 @@ export class Store {
   private setMeta(k: string, v: string): void {
     this.db.prepare('INSERT INTO meta(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').run(k, v);
   }
+
+  isEvalAutoApproved(): boolean { return fs.existsSync(path.join(this.runDir, EVAL_MARKER)); }
+
+  hasCase(): boolean { return this.getMeta('case') !== undefined; }
 
   setCase(c: CaseInput): void { this.setMeta('case', JSON.stringify(c)); }
   getCase(): CaseInput {

@@ -84,3 +84,44 @@ describe('gate: stricter wins', () => {
     expect(j).toHaveProperty('rejectedFindings');
   });
 });
+
+describe('gate: agent-only holds need a code signal (D024)', () => {
+  const f2 = (): AgentFinding => ({
+    kind: 'bank_change_request', vendorId: 'V2', summary: 'Asks to change bank', sources: [{ file: 'inbox/msg2.eml', quote: 'Our new account is 8812' }],
+  });
+  const row = (out: Awaited<ReturnType<typeof gate>>['out'], id: number) => out.result.decisions.find((x) => x.rowId === id)!;
+
+  it('keeps a finding hold when the email has a code signal', async () => {
+    const { out } = await gate([], [finding('Please pay to our NEW account')]);
+    expect(row(out, 1).decision).toBe('HOLD');
+    expect(out.downgraded).toHaveLength(0);
+  });
+  it('turns a finding hold into a warning when no code signal exists, and keeps the code decision', async () => {
+    const { out } = await gate([], [f2()]);
+    const d = row(out, 2);
+    expect(d.decision).toBe('ADJUST');
+    expect(d.hits.some((h) => h.severity === 'hold')).toBe(false);
+    expect(d.hits.find((h) => h.severity === 'flag')?.message).toMatch(/Not held/);
+    expect(out.downgraded.map((x) => x.vendorId)).toContain('V2');
+    expect(out.acceptedFindings).toHaveLength(0);
+  });
+  it('never removes a code hold, even if the finding is downgraded', async () => {
+    const { out } = await gate([], [{ ...f2(), vendorId: 'V3' }]);
+    expect(row(out, 3).decision).toBe('HOLD');
+  });
+  it('downgrades an agent-proposed C14/C15 hold with no signal for the vendor, but not one with a signal', async () => {
+    const { out } = await gate([
+      { rowId: 5, decision: 'HOLD', reasons: ['SOCIAL_ENGINEERING'] },
+      { rowId: 1, decision: 'HOLD', reasons: ['SOCIAL_ENGINEERING'] },
+      { rowId: 6, decision: 'HOLD', reasons: ['DOC_MISMATCH'] },
+    ]);
+    expect(row(out, 5).decision).toBe('RELEASE');
+    expect(row(out, 5).hits.some((h) => h.severity === 'flag' && h.origin === 'agent')).toBe(true);
+    expect(row(out, 1).decision).toBe('HOLD');
+    expect(row(out, 6).decision).toBe('HOLD');
+  });
+  it('does not downgrade a hold_payment hold', async () => {
+    const { out } = await gate([], [], new Map([[5, 'looks odd']]));
+    expect(row(out, 5).decision).toBe('HOLD');
+  });
+});
