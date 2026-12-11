@@ -1,6 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { chosenModel, effectiveModel, ensureAgentForModel } from '../src/setup.js';
 import type { TrueForgeClient } from '../src/trueforgeClient.js';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+
+// The default comes from the manifest, so the tests read it instead of assuming one.
+const MANIFEST_MODEL: string = JSON.parse(readFileSync(path.resolve(__dirname, '../../../agent/paylock-agent.json'), 'utf8')).manifest.model.name;
+const DEFAULT_ALIAS = MANIFEST_MODEL.replace(/^tfgateway\//, '');
+const OTHER = DEFAULT_ALIAS === 'haiku' ? 'sonnet' : 'haiku';
 
 const saved = { ...process.env };
 beforeEach(() => {
@@ -24,7 +31,7 @@ function fakeTf() {
 describe('model precedence', () => {
   it('uses the manifest default when nothing is set', () => {
     expect(chosenModel()).toBeUndefined();
-    expect(effectiveModel()).toBe('tfgateway/sonnet');
+    expect(effectiveModel()).toBe(MANIFEST_MODEL);
   });
 
   it('PAYLOCK_MODEL beats the manifest, and accepts aliases or gateway ids', () => {
@@ -45,15 +52,15 @@ describe('ensureAgentForModel', () => {
   it('returns the normal agent, with no copy, for no model or the manifest model', async () => {
     const { tf, agents } = fakeTf();
     expect(await ensureAgentForModel(undefined, tf)).toBe('paylock-agent');
-    expect(await ensureAgentForModel('sonnet', tf)).toBe('paylock-agent');
+    expect(await ensureAgentForModel(DEFAULT_ALIAS, tf)).toBe('paylock-agent');
     expect(agents).toHaveLength(0);
   });
 
   it('registers a copy with the resolved model for any other model', async () => {
     const { tf, agents } = fakeTf();
-    const name = await ensureAgentForModel('haiku', tf);
-    expect(name).toBe('paylock-agent-haiku');
-    expect(agents[0]?.manifest.model.name).toBe('tfgateway/haiku');
+    const name = await ensureAgentForModel(OTHER, tf);
+    expect(name).toBe(`paylock-agent-${OTHER}`);
+    expect(agents[0]?.manifest.model.name).toBe(`tfgateway/${OTHER}`);
     expect(agents[0]?.manifest.instructions).toBeTruthy();
   });
 });
