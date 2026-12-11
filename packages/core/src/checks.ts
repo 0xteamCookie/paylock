@@ -576,6 +576,23 @@ export function runChecks(input: CaseInput, ctx: { findings: AgentFinding[]; ext
     }
   }
 
+  // Two vendors can use the same invoice number. When a document's number matches rows of more than one vendor,
+  // attach it only to the vendor it belongs to (GSTIN, then name in the document or file name). If none fits, keep all.
+  const nameWords = (s: string) => s.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 2 && !['ltd', 'pvt', 'private', 'limited', 'llp', 'the', 'and', 'company', 'co'].includes(w));
+  function belongsTo(v: Vendor | undefined, file: string, ex?: InvoiceExtraction): boolean {
+    if (!v) return false;
+    if (ex?.supplierGstin?.value && v.gstin) return alnum(ex.supplierGstin.value) === alnum(v.gstin);
+    const words = nameWords(v.name);
+    const hay = `${ex?.supplierName?.value ?? ''} ${file}`.toLowerCase();
+    return words.length > 0 && words.every((w) => hay.includes(w));
+  }
+  function pickByVendor<T extends { r: RowCtx }>(cands: T[], file: string, ex?: InvoiceExtraction): T[] {
+    const vendors = new Set(cands.map((c) => key(c.r.p.vendorId)));
+    if (vendors.size < 2) return cands;
+    const mine = cands.filter((c) => belongsTo(c.r.vendor, file, ex));
+    return mine.length ? mine : cands;
+  }
+
   // ---------- C11 C12 C22 C24 documents ----------
   const docFiles = new Set<string>();
   for (const f of input.documents) if (/^invoices\//i.test(f)) docFiles.add(f);
@@ -588,9 +605,10 @@ export function runChecks(input: CaseInput, ctx: { findings: AgentFinding[]; ext
     const ex = extByFile.get(file);
     const toks = tokensOf(file);
     const exN = ex?.invoiceNo?.value ? normaliseInvoiceNo(ex.invoiceNo.value) : undefined;
-    for (const r of rows) {
-      const matchedRefs = r.refs.filter((rf) => rf.n && (rf.n === exN || toks.includes(rf.n)));
-      if (matchedRefs.length === 0) continue;
+    const candidates = rows
+      .map((r) => ({ r, matchedRefs: r.refs.filter((rf) => rf.n && (rf.n === exN || toks.includes(rf.n))) }))
+      .filter((c) => c.matchedRefs.length > 0);
+    for (const { r, matchedRefs } of pickByVendor(candidates, file, ex)) {
       if (!ex || !ex.validated) {
         add(r, mk('C24', 'DOC_UNVERIFIABLE', 'hold',
           ex ? `The document ${file} could not be verified${ex.problems.length ? ` (${ex.problems.join('; ')})` : ''}.` : `The document ${file} has not been read, so it cannot be verified.`,
@@ -610,8 +628,9 @@ export function runChecks(input: CaseInput, ctx: { findings: AgentFinding[]; ext
       add(r, mk('C22', 'PROFORMA_OR_ADVANCE', 'hold', `${ex.file} is a proforma or advance request, not a tax invoice.`, [exSrc(ex.isProforma)]));
     }
     // C21 future date from the document
-    if (ex.invoiceDate && ex.invoiceDate.value > runDate) {
-      add(r, mk('C21', 'FUTURE_DATED', 'hold', `Invoice date ${ex.invoiceDate.value} is after the run date ${runDate}.`, [exSrc(ex.invoiceDate)]));
+    const invDate = ex.invoiceDate ? parseDate(String(ex.invoiceDate.value)) : undefined;
+    if (invDate && invDate > runDate) {
+      add(r, mk('C21', 'FUTURE_DATED', 'hold', `Invoice date ${invDate} is after the run date ${runDate}.`, [exSrc(ex.invoiceDate)]));
     }
     // C11 document vs books
     const diffs: string[] = [];

@@ -191,10 +191,14 @@ export async function proposeDecisions(o: GateOptions): Promise<GateOutput> {
   for (const [rowId, reason] of o.holds ?? []) {
     if (!known.has(rowId)) continue;
     const prev = byRow.get(rowId);
-    byRow.set(rowId, { rowId, decision: 'HOLD', reasons: prev?.reasons ?? [], note: `Held with hold_payment: ${reason}` });
+    // hold_payment stores "CODE: text" when the agent gave a reason code.
+    const code = /^([A-Z_]+):\s/.exec(reason)?.[1];
+    const reasons = [...(prev?.reasons ?? []), ...(code && VALID_REASONS.has(code) ? [code] : [])];
+    byRow.set(rowId, { rowId, decision: 'HOLD', reasons, note: `Held with hold_payment: ${reason}` });
   }
 
-  const hpRows = new Set(o.holds?.keys() ?? []);
+  // hold_payment holds follow the same rules as proposals: an agent-only or "unverifiable" hold needs code backing.
+  const hpRows = new Set<number>();
   const llmOnly = (p: Proposal) => {
     const checks = p.reasons.filter((r) => VALID_REASONS.has(r)).map((r) => REASON_CHECK[r]);
     return p.decision === 'HOLD' && checks.length > 0 && checks.every((c) => c && LLM_ONLY_CHECKS.has(c));
