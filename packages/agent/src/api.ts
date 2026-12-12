@@ -20,6 +20,7 @@ import * as path from 'node:path';
 import { loadCase } from '../../core/src/index.js';
 import type { CaseInput } from '../../core/src/types.js';
 import { Store } from '../../mcp/src/store.js';
+import { handleXero, xeroAfterRun } from './connectors/xero/routes.js';
 import { loadEnv, REPO_ROOT } from './env.js';
 import { makeCtx, noticePayoutsFailed, noticeRunReady, noticeWatchdog, startInboxPoller, workspaceRoute, writeMeta, addEvent, defaultRunName, readStored, type LiveRun, type WorkspaceCtx } from './workspace/index.js';
 import type { RunTrigger } from './workspace/types.js';
@@ -323,6 +324,7 @@ function startRun(ctx: WorkspaceCtx, caseDir: string, o: { model?: string; name?
           return new Promise<ApprovalDecision>((resolve) => run.pending.set(req.toolCallId, { resolve, req }));
         },
       });
+      await xeroAfterRun(caseDir, run.id, process.env.PAYLOCK_RUNS_DIR ?? path.join(REPO_ROOT, '.runs'));
     } catch (e) {
       run.error = e instanceof Error ? e.message : String(e);
       push({ kind: 'done', runId: run.id, status: 'error', message: run.error });
@@ -347,6 +349,9 @@ async function handle(req: IncomingMessage, res: ServerResponse, repoRoot: strin
   if (req.method === 'OPTIONS') return void res.writeHead(204).end();
   const url = new URL(req.url ?? '/', 'http://127.0.0.1');
   const parts = url.pathname.split('/').filter(Boolean);
+
+  // Xero connector routes (connectors/xero/routes.ts)
+  if (await handleXero(req, res, url, { repoRoot, runsDir })) return;
 
   if (req.method === 'GET' && url.pathname === '/models') {
     const def = effectiveModel(readStored(ctx).defaultModel).replace(/^tfgateway\//, '');
