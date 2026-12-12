@@ -1,0 +1,59 @@
+{
+  "agent-full": {
+    "source": "eval-results/2026-12-14T14-12-41-316Z.json",
+    "timestamp": "2026-12-14T14:12:41.316Z",
+    "mode": "agent",
+    "suite": "full",
+    "model": "manifest",
+    "totals": {
+      "cases": 19,
+      "rows": 198,
+      "decisionOk": 198,
+      "falseRelease": 0,
+      "falseReleaseDenom": 81,
+      "falseHold": 0,
+      "falseHoldDenom": 156,
+      "amountOk": 198,
+      "reasonOk": 84,
+      "reasonDenom": 84,
+      "correct": 198,
+      "cost": 0.5449936,
+      "seconds": 863.617
+    },
+    "cost": {
+      "totalUsd": 0.5449936,
+      "perRunUsd": 0.028683873684210524,
+      "runs": 19,
+      "spentForBudgetUsd": 0.5449936,
+      "seconds": 863.625
+    }
+  },
+  "rules-full": {
+    "source": "eval-results/2026-12-14T13-32-37-382Z.json",
+    "timestamp": "2026-12-14T13:32:37.383Z",
+    "mode": "rules",
+    "suite": "full",
+    "model": "manifest",
+    "totals": {
+      "cases": 19,
+      "rows": 198,
+      "decisionOk": 180,
+      "falseRelease": 0,
+      "falseReleaseDenom": 81,
+      "falseHold": 18,
+      "falseHoldDenom": 156,
+      "amountOk": 198,
+      "reasonOk": 79,
+      "reasonDenom": 84,
+      "correct": 178,
+      "cost": 0,
+      "seconds": 0.7990000000000003
+    },
+    "cost": {
+      "totalUsd": 0,
+      "runs": 19,
+      "spentForBudgetUsd": 7.051474000000002,
+      "seconds": 0.803
+    }
+  }
+}
