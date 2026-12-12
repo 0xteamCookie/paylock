@@ -6,6 +6,7 @@ import { appendAudit } from './audit.js';
 import type { BankAdapter, BankPayRow, PayoutResult } from './bank/types.js';
 import { buildCard, verifyCard, type ReleaseCard } from './card.js';
 import { readDecisions } from './gate.js';
+import { effectiveEnv } from './workspaceData.js';
 import type { PayoutRecord, Store } from './store.js';
 import { canonical, formatMinor, sha, ToolFail } from './util.js';
 
@@ -48,9 +49,9 @@ export interface ReleaseArgs extends ReleaseCard {
 }
 
 /** Bank mode: the INR adapter, plus any other rail a currency is routed to. Anything but "mock" calls a real provider. */
-export function bankMode(): string {
-  const inr = process.env.PAYLOCK_BANK ?? 'mock';
-  const extra = (['GBP', 'EUR', 'USD'] as const).map((c) => process.env[`PAYLOCK_BANK_${c}`]?.trim().toLowerCase()).filter((r) => r && r !== 'mock');
+export function bankMode(env: NodeJS.ProcessEnv = effectiveEnv()): string {
+  const inr = env.PAYLOCK_BANK ?? 'mock';
+  const extra = (['GBP', 'EUR', 'USD'] as const).map((c) => env[`PAYLOCK_BANK_${c}`]?.trim().toLowerCase()).filter((r) => r && r !== 'mock');
   if (inr === 'mock' && extra.length) return `mock+${[...new Set(extra)].join('+')}`;
   return inr;
 }

@@ -11,7 +11,7 @@ export * from './types.js';
 export { MockBank, CashfreeBank, WiseBank, IncreaseBank, AirwallexBank };
 
 /** Rails each currency may be routed to, besides the mock. */
-const RAILS: Record<Currency, readonly string[]> = {
+export const RAILS: Record<Currency, readonly string[]> = {
   INR: ['cashfree'],
   GBP: ['wise', 'airwallex'],
   EUR: ['wise', 'airwallex'],

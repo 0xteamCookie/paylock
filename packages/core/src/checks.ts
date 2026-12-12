@@ -334,6 +334,27 @@ export function runChecks(input: CaseInput, ctx: { findings: AgentFinding[]; ext
     }
   }
 
+  // Watch flags from the forwarding inbox: a bank-change request or a look-alike sender holds the vendor's payments.
+  for (const f of input.vendorFlags ?? []) {
+    const v = vendorByKey.get(key(f.vendorId));
+    const since = toIso(f.since);
+    const src: SourceRef = { file: 'forwarding-inbox', quote: f.source.slice(0, 200) };
+    const vRows = rows.filter((r) => key(r.p.vendorId) === key(f.vendorId));
+    if (f.code === 'BANK_CHANGE_REQUESTED') {
+      if (v?.bankVerifiedOn && since && v.bankVerifiedOn >= since) continue;
+      codeBankChangeVendors.add(key(f.vendorId));
+      for (const r of vRows) {
+        add(r, mk('C14', 'UNVERIFIED_BANK_CHANGE', 'hold',
+          `A bank-change email for ${v?.name ?? f.vendorId} reached the forwarding inbox${since ? ` on ${since}` : ''} and has not been verified. ${f.detail} Call back on the phone on file, not a number from the message.`, [src]));
+      }
+    } else if (f.code === 'LOOKALIKE_SENDER') {
+      for (const r of vRows) {
+        add(r, mk('C15', 'SOCIAL_ENGINEERING', 'hold',
+          `An email from a look-alike of ${v?.name ?? f.vendorId} reached the forwarding inbox${since ? ` on ${since}` : ''}. ${f.detail}`, [src]));
+      }
+    }
+  }
+
   // Agent findings: dispute, bank change, social engineering (these can only add holds)
   const rowsOfVendor = (vendorId: string | undefined) => (vendorId ? rows.filter((r) => key(r.p.vendorId) === key(vendorId)) : []);
   for (const f of findings) {
