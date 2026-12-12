@@ -1,5 +1,6 @@
-import type { Api, CaseEntry, CaseInspection, ModelList, ResultPayload, RunEvent, StartedRun } from './types';
+import type { Api, CaseEntry, ResultPayload, RunEvent, Settings, XeroStatus } from './types';
 import { mockApi } from './mock';
+import { NoSession } from './errors';
 
 export const MOCK = new URLSearchParams(window.location.search).get('mock') === '1';
 const BASE = '/api';
@@ -8,6 +9,13 @@ async function j<T>(res: Response): Promise<T> {
   if (!res.ok) throw new Error(`${res.status} ${res.statusText}: ${(await res.text()).slice(0, 200)}`);
   return (await res.json()) as T;
 }
+const get = async <T>(p: string): Promise<T> => j<T>(await fetch(`${BASE}${p}`));
+const send = async <T>(method: string, p: string, body: unknown): Promise<T> =>
+  j<T>(await fetch(`${BASE}${p}`, { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }));
+const qs = (o: Record<string, string | undefined>) => {
+  const s = new URLSearchParams(Object.entries(o).filter((e): e is [string, string] => !!e[1])).toString();
+  return s ? `?${s}` : '';
+};
 
 /** Reads an SSE response. Each frame is one RunEvent as JSON. */
 async function readSse(res: Response, onEvent: (e: RunEvent) => void, signal: AbortSignal): Promise<void> {
@@ -37,19 +45,20 @@ async function readSse(res: Response, onEvent: (e: RunEvent) => void, signal: Ab
   }
 }
 
+
 const realApi: Api = {
-  listCases: async () => (await j<{ name: string; group: string; path: string }[]>(await fetch(`${BASE}/cases`)))
+  listCases: async () => (await get<{ name: string; group: string; path: string }[]>('/cases'))
     .map((c): CaseEntry => ({ id: c.name, path: c.path, kind: c.group === 'samples' ? 'sample' : 'case' })),
-  inspectCase: async (dir) => j<CaseInspection>(await fetch(`${BASE}/cases/inspect?dir=${encodeURIComponent(dir)}`)),
-  listModels: async () => j<ModelList>(await fetch(`${BASE}/models`)),
-  startRun: async (caseDir, model) =>
-    j<StartedRun>(await fetch(`${BASE}/runs`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ caseDir, ...(model ? { model } : {}) }) })),
-  openEvents: async (runId, onEvent, signal) =>
-    readSse(await fetch(`${BASE}/runs/${runId}/events`, { signal, headers: { accept: 'text/event-stream' } }), onEvent, signal),
+  inspectCase: (dir) => get(`/cases/inspect?dir=${encodeURIComponent(dir)}`),
+  listModels: () => get('/models'),
+  startRun: ({ caseDir, model, name, trigger }) => send('POST', '/runs', { caseDir, ...(model ? { model } : {}), ...(name ? { name } : {}), ...(trigger ? { trigger } : {}) }),
+  openEvents: async (runId, onEvent, signal) => {
+    const res = await fetch(`${BASE}/runs/${runId}/events`, { signal, headers: { accept: 'text/event-stream' } });
+    if (res.status === 404) throw new NoSession('No live session for this run.');
+    return readSse(res, onEvent, signal);
+  },
   approve: async (runId, toolCallId, decision, reason) => {
-    await j<unknown>(await fetch(`${BASE}/runs/${runId}/approvals`, {
-      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ toolCallId, decision, reason }),
-    }));
+    await send('POST', `/runs/${runId}/approvals`, { toolCallId, decision, reason });
   },
   getResult: async (runId) => {
     const res = await fetch(`${BASE}/runs/${runId}/result`);
@@ -58,6 +67,27 @@ const realApi: Api = {
     return body.result ? (body as ResultPayload) : null; // null until the gate has written decisions
   },
   fileUrl: (runId, name) => `${BASE}/runs/${runId}/files/${name}`,
+
+  getWorkspace: () => get('/workspace'),
+  listRuns: (status) => get(`/runs${qs({ status })}`),
+  runPayouts: (runId) => get(`/runs/${runId}/payouts`),
+  listPayouts: () => get('/payouts'),
+  listAudit: (q = {}) => get(`/audit${qs(q)}`),
+  listVendors: () => get('/vendors'),
+  listInbox: () => get('/inbox'),
+  listNotifications: () => get('/notifications'),
+  readNotification: async (id) => { await send('POST', `/notifications/${id}/read`, {}); },
+  getSettings: () => get('/settings'),
+  putSettings: (patch: Partial<Settings>) => send('PUT', '/settings', patch),
+
+  xeroStatus: async () => {
+    const res = await fetch(`${BASE}/connect/xero/status`);
+    if (res.status === 404) return null;
+    return j<XeroStatus>(res);
+  },
+  xeroSync: () => send('POST', '/connect/xero/sync', {}),
+  xeroDisconnect: async () => { await send('POST', '/connect/xero/disconnect', {}); },
+  connectUrl: (provider) => `${BASE}/connect/${provider}`,
 };
 
 export const api: Api = MOCK ? mockApi : realApi;
@@ -68,7 +98,7 @@ export function downloadMock(name: 'bank_upload.csv' | 'audit.json', data: Resul
   if (name === 'audit.json') body = JSON.stringify(data, null, 2);
   else {
     const rows = data.payouts.map((p) => [p.reference ?? '', p.vendorId, p.account ?? '', p.ifsc ?? '', (p.amount / 100).toFixed(2), p.currency].join(','));
-    body = ['reference,vendor_id,account,ifsc,amount,currency', ...rows].join('\n');
+    body = ['reference,vendor_id,account,ifsc_or_iban,amount,currency', ...rows].join('\n');
   }
   const url = URL.createObjectURL(new Blob([body], { type: 'text/plain' }));
   const a = document.createElement('a');

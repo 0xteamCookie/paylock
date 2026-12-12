@@ -10,6 +10,8 @@ export interface Step {
   endedAt?: number;
   summary?: string;
   text?: string;
+  /** Arrival order across all lanes, so the session reads as one list. */
+  seq: number;
 }
 
 export interface Lane {
@@ -19,6 +21,7 @@ export interface Lane {
   status: 'running' | 'done';
   startedAt: number;
   steps: Step[];
+  seq: number;
 }
 
 export interface ApprovalCall {
@@ -48,10 +51,14 @@ export interface RunState {
   outputTokens?: number;
   result: ResultPayload | null;
   error?: string;
+  /** Next sequence number. */
+  n: number;
+  /** The server has no live session for this run (it finished before the API restarted). */
+  noSession?: boolean;
 }
 
 export const initialRun: RunState = {
-  status: 'idle', lanes: {}, laneOrder: [], approvals: [], cost: 0, tokens: 0, result: null,
+  status: 'idle', lanes: {}, laneOrder: [], approvals: [], cost: 0, tokens: 0, result: null, n: 0,
 };
 
 export type Action =
@@ -61,6 +68,8 @@ export type Action =
   | { t: 'event'; ev: RunEvent; now: number }
   | { t: 'result'; r: ResultPayload | null }
   | { t: 'error'; msg: string }
+  | { t: 'watch' }
+  | { t: 'nosession' }
   | { t: 'approval'; id: string; state: ApprovalCall['state']; reason?: string; error?: string; now?: number };
 
 const str = (v: unknown): string | undefined => (typeof v === 'string' && v ? v : undefined);
@@ -85,8 +94,8 @@ function ensureLane(s: RunState, id: string, now: number, name?: string, parent?
     if (name && existing.name !== name) return { ...s, lanes: { ...s.lanes, [id]: { ...existing, name, ...(parent ? { parent } : {}) } } };
     return s;
   }
-  const lane: Lane = { id, name: name ?? (id === 'main' ? 'Paylock agent' : id), status: 'running', startedAt: now, steps: [], ...(parent ? { parent } : {}) };
-  return { ...s, lanes: { ...s.lanes, [id]: lane }, laneOrder: [...s.laneOrder, id] };
+  const lane: Lane = { id, name: name ?? (id === 'main' ? 'Paylock agent' : id), status: 'running', startedAt: now, steps: [], seq: s.n, ...(parent ? { parent } : {}) };
+  return { ...s, n: s.n + 1, lanes: { ...s.lanes, [id]: lane }, laneOrder: [...s.laneOrder, id] };
 }
 
 function withLane(s: RunState, id: string, fn: (l: Lane) => Lane): RunState {
@@ -106,14 +115,30 @@ export function reduce(s: RunState, a: Action): RunState {
     case 'started': return { ...s, started: a.run, status: 'running', startedAt: a.now };
     case 'result': return a.r ? { ...s, result: a.r } : s;
     case 'error': return { ...s, status: 'error', error: a.msg, endedAt: s.endedAt ?? Date.now() };
+    case 'watch': return s.status === 'idle' ? { ...s, status: 'starting' } : s;
+    case 'nosession': return { ...s, noSession: true, status: s.status === 'starting' || s.status === 'idle' ? 'done' : s.status };
     case 'approval': {
       const approvals = s.approvals.map((x) => x.id === a.id
         ? { ...x, state: a.state, ...(a.reason !== undefined ? { reason: a.reason } : {}), error: a.error, ...(a.now ? { decidedAt: a.now } : {}) }
         : x);
       return afterApprovalChange({ ...s, approvals });
     }
-    case 'event': return applyEvent(s, a.ev, a.now);
+    case 'event': return numberSteps(applyEvent(s, a.ev, a.now));
   }
+}
+
+/** Gives new steps (seq -1) the next sequence numbers. */
+function numberSteps(s: RunState): RunState {
+  let n = s.n;
+  let changed = false;
+  const lanes: Record<string, Lane> = {};
+  for (const [id, l] of Object.entries(s.lanes)) {
+    if (l.steps.some((x) => x.seq < 0)) {
+      changed = true;
+      lanes[id] = { ...l, steps: l.steps.map((x) => (x.seq < 0 ? { ...x, seq: n++ } : x)) };
+    } else lanes[id] = l;
+  }
+  return changed ? { ...s, lanes, n } : s;
 }
 
 function endSteps(l: Lane, now: number): Lane {
@@ -143,7 +168,7 @@ function applyEvent(s0: RunState, ev: RunEvent, now: number): RunState {
       if (s.approvals.some((x) => x.id === ev.toolCallId)) return s;
       const call: ApprovalCall = { id: ev.toolCallId, name: ev.name, args: rec(ev.args), threadId: thread, state: 'pending' };
       s = withLane(s, thread, (l) => ({
-        ...l, steps: [...l.steps, { id: `ap-${call.id}`, kind: 'approval', name: `Waiting for approval: ${call.name}`, status: 'waiting', startedAt: now }],
+        ...l, steps: [...l.steps, { id: `ap-${call.id}`, kind: 'approval', name: call.name, status: 'waiting', startedAt: now, seq: -1 }],
       }));
       return afterApprovalChange({ ...s, approvals: [...s.approvals, call] });
     }
@@ -151,7 +176,7 @@ function applyEvent(s0: RunState, ev: RunEvent, now: number): RunState {
       return withLane(s, thread, (l) => {
         const steps = l.steps.map((x) => (x.kind === 'message' && x.status === 'running' ? { ...x, status: 'done' as const, endedAt: now } : x));
         if (steps.some((x) => x.id === ev.id)) return { ...l, steps };
-        return { ...l, steps: [...steps, { id: ev.id, kind: 'tool', name: ev.name, args: shortArgs(rec(ev.args)), status: 'running', startedAt: now }] };
+        return { ...l, steps: [...steps, { id: ev.id, kind: 'tool', name: ev.name, args: shortArgs(rec(ev.args)), status: 'running', startedAt: now, seq: -1 }] };
       });
     case 'toolResult': {
       const summary = ev.content.length > 160 ? `${ev.content.slice(0, 160)}...` : ev.content;
@@ -174,7 +199,7 @@ function applyEvent(s0: RunState, ev: RunEvent, now: number): RunState {
         if (last && last.kind === 'message' && last.status === 'running') {
           return { ...l, steps: [...l.steps.slice(0, -1), { ...last, text: (last.text ?? '') + ev.delta }] };
         }
-        return { ...l, steps: [...l.steps, { id: `msg-${now}-${l.steps.length}`, kind: 'message', name: 'Agent note', status: 'running', startedAt: now, text: ev.delta }] };
+        return { ...l, steps: [...l.steps, { id: `msg-${thread}-${now}-${l.steps.length}`, kind: 'message', name: 'Agent note', status: 'running', startedAt: now, text: ev.delta, seq: -1 }] };
       });
     case 'subagent':
       if (ev.phase === 'start') return ensureLane(s, thread, now, ev.title, 'main');
