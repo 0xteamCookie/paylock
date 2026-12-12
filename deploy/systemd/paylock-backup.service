@@ -1,0 +1,15 @@
+[Unit]
+Description=Paylock nightly backup
+
+[Service]
+Type=oneshot
+User=paylock
+Group=paylock
+EnvironmentFile=/etc/paylock/paylock.env
+ExecStart=/opt/paylock/deploy/backup.sh
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/backups/paylock /var/lib/paylock
+UMask=0077
