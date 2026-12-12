@@ -152,10 +152,14 @@ export async function setupAll(tf: TrueForgeClient, log: (l: string) => void = (
  */
 export async function ensureAgentForModel(model: string | undefined, tf: TrueForgeClient, file?: string): Promise<string> {
   const a = readAgentFile(file);
-  if (!model?.trim()) return a.name;
-  const resolved = resolveAgentModel(model.trim());
   const base = (a.manifest.model as Record<string, unknown> | undefined) ?? {};
-  if (resolved === base.name) return a.name;
+  const resolved = model?.trim() ? resolveAgentModel(model.trim()) : undefined;
+  // Re-send the manifest every run: TrueForge keeps whatever was registered last, so a changed default
+  // model or prompt would otherwise never reach runs that use the default agent.
+  if (!resolved || resolved === base.name) {
+    await tf.upsertAgent(a.name, a.description, a.manifest);
+    return a.name;
+  }
   await registerProvider(tf);
   const name = `${a.name}-${resolved.replace(/^[^/]*\//, '').replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').toLowerCase()}`;
   await tf.upsertAgent(name, `${a.description} (model ${resolved})`, { ...a.manifest, model: { ...base, name: resolved } });
