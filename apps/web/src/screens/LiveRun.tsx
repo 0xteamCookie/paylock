@@ -73,7 +73,7 @@ export function LiveRun({ go }: { go: (s: string) => void }) {
         <div><span className="meter-label">Time</span><span className="meter-value num">{clock(elapsed)}</span></div>
         <div><span className="meter-label">Model</span><span className="meter-value">{run.started?.model?.replace(/^tfgateway\//, '') ?? '-'}</span></div>
         <div><span className="meter-label">{run.status === 'done' ? 'Final cost' : 'Cost'}</span><span className="meter-value num">{usd(run.cost)}</span></div>
-        <div><span className="meter-label">Tokens</span><span className="meter-value num">{compact(run.tokens)}</span></div>
+        <div><span className="meter-label">Tokens</span><span className="meter-value num">{compact(run.tokens)}</span>{run.inputTokens !== undefined && run.outputTokens !== undefined && <span className="meter-label">{compact(run.inputTokens)} in / {compact(run.outputTokens)} out</span>}</div>
         <div><span className="meter-label">Sub-agents</span><span className="meter-value num">{subs.filter((s) => s.status === 'running').length} of {subs.length} working</span></div>
       </div>
 

@@ -156,8 +156,14 @@ export function checkDisk(): Result {
 
 export async function checkMailpit(): Promise<Result> {
   const name = 'Mailpit (optional)';
-  if (await probe('http://127.0.0.1:8025/')) return { level: 'ok', name, detail: 'running on 8025 (SMTP 1025)' };
-  return { level: 'warn', name, detail: 'not running; only needed for the inbox demo (SMTP 1025, UI 8025)' };
+  try {
+    const r = await fetch('http://127.0.0.1:8025/api/v1/info', { signal: AbortSignal.timeout(2000) });
+    if (r.ok) {
+      const n = ((await r.json()) as { Messages?: number }).Messages ?? 0;
+      return { level: 'ok', name, detail: `running on 8025 (SMTP 1025), ${n} message${n === 1 ? '' : 's'}` };
+    }
+  } catch { /* not running */ }
+  return { level: 'warn', name, detail: 'not running; supplier emails fall back to .runs/<run>/outbox. Start it with npm run mailpit' };
 }
 
 async function main(): Promise<void> {
