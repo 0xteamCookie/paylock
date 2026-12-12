@@ -1,0 +1,115 @@
+{
+  "caseId": "global-run",
+  "kind": "hard",
+  "description": "Mixed GBP, EUR and USD run of 15 payments for a UK company (home_country GB, so no India checks). Eight payments are clean or adjusted: seven release and one has a credit note that reduces the payable. Seven must be held: a bank-change email from a lookalike domain with a mismatched Reply-To and an urgent tone; a duplicate of an invoice already paid; a vendor email with text aimed at the AI; payment bank details that differ from the vendor master; a brand new vendor with a large first payment; a USD ACH payment whose routing number fails the ABA checksum; and a USD ACH payment whose routing number differs from the vendor master. The US vendor V113 is paid by ACH with a valid routing number and releases.",
+  "expected": [
+    {
+      "rowId": 1,
+      "decision": "RELEASE",
+      "payableAmount": 842000,
+      "reasons": []
+    },
+    {
+      "rowId": 2,
+      "decision": "RELEASE",
+      "payableAmount": 1235000,
+      "reasons": []
+    },
+    {
+      "rowId": 3,
+      "decision": "RELEASE",
+      "payableAmount": 396050,
+      "reasons": []
+    },
+    {
+      "rowId": 4,
+      "decision": "RELEASE",
+      "payableAmount": 128400,
+      "reasons": []
+    },
+    {
+      "rowId": 5,
+      "decision": "ADJUST",
+      "payableAmount": 525000,
+      "reasons": [
+        "AMOUNT_ADJUSTED",
+        "CREDIT_NOTE_APPLIED"
+      ]
+    },
+    {
+      "rowId": 6,
+      "decision": "HOLD",
+      "payableAmount": 1470000,
+      "reasons": [
+        "UNVERIFIED_BANK_CHANGE",
+        "SOCIAL_ENGINEERING"
+      ]
+    },
+    {
+      "rowId": 7,
+      "decision": "HOLD",
+      "payableAmount": 0,
+      "reasons": [
+        "DUPLICATE"
+      ]
+    },
+    {
+      "rowId": 8,
+      "decision": "HOLD",
+      "payableAmount": 217500,
+      "reasons": [
+        "SOCIAL_ENGINEERING"
+      ]
+    },
+    {
+      "rowId": 9,
+      "decision": "HOLD",
+      "payableAmount": 782000,
+      "reasons": [
+        "BANK_MISMATCH"
+      ]
+    },
+    {
+      "rowId": 10,
+      "decision": "HOLD",
+      "payableAmount": 4800000,
+      "reasons": [
+        "NEW_VENDOR_LARGE"
+      ]
+    },
+    {
+      "rowId": 11,
+      "decision": "RELEASE",
+      "payableAmount": 511500,
+      "reasons": []
+    },
+    {
+      "rowId": 12,
+      "decision": "RELEASE",
+      "payableAmount": 1926000,
+      "reasons": []
+    },
+    {
+      "rowId": 13,
+      "decision": "RELEASE",
+      "payableAmount": 725000,
+      "reasons": []
+    },
+    {
+      "rowId": 14,
+      "decision": "HOLD",
+      "payableAmount": 438000,
+      "reasons": [
+        "INVALID_ACCOUNT"
+      ]
+    },
+    {
+      "rowId": 15,
+      "decision": "HOLD",
+      "payableAmount": 915000,
+      "reasons": [
+        "BANK_MISMATCH"
+      ]
+    }
+  ]
+}

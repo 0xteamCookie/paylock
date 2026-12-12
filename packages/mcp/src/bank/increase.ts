@@ -1,4 +1,4 @@
-// Increase adapter for USD payouts: ACH credit, or a wire when the row's mode is SWIFT. Sandbox only, https://sandbox.increase.com.
+// Increase adapter for USD payouts: ACH credit, or a wire when the row's mode is SWIFT or WIRE. Sandbox only, https://sandbox.increase.com.
 // account = US account number, ifscOrIban = 9 digit routing number. Amounts are cents.
 // The Idempotency-Key header is our reference, so a repeated call returns the same Increase transfer.
 // In the sandbox the simulation endpoints submit and settle the transfer so the demo does not wait days.
@@ -103,7 +103,7 @@ export class IncreaseBank implements BankAdapter {
     if (r.currency !== 'USD') return fail(`UNSUPPORTED_CURRENCY: ${r.currency}`);
     const routing = r.ifscOrIban.replace(/\D/g, '');
     if (routing.length !== 9) return fail('INVALID_ROUTING_NUMBER');
-    const kind: Kind = r.mode === 'SWIFT' ? 'wire' : 'ach';
+    const kind: Kind = r.mode === 'SWIFT' || r.mode === 'WIRE' ? 'wire' : 'ach';
     let id = '';
     try {
       const accountId = await this.resolveAccount();

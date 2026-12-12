@@ -182,7 +182,7 @@ export function railFor(r: BankPayRow): { method: 'LOCAL' | 'SWIFT'; beneficiary
   let method: 'LOCAL' | 'SWIFT' = 'SWIFT';
   let country = iban ? clean(iban).slice(0, 2) : local?.country ?? '';
 
-  if (r.mode !== 'SWIFT' && local) {
+  if (r.mode !== 'SWIFT' && r.mode !== 'WIRE' && local) {
     if (r.currency === 'EUR' && iban) {
       method = 'LOCAL';
       Object.assign(bankDetails, { iban: clean(iban) });

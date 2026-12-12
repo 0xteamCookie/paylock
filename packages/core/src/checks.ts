@@ -1,10 +1,10 @@
 // runChecks: C01-C27, precedence, payable maths, TDS and credit notes. Deterministic, no I/O.
-import { TDS_194Q_ANNUAL_THRESHOLD } from './policy.js';
-import { daysBetween, addDays, financialYear, formatMoney, normaliseInvoiceNo, parseDate, validateBic, validateGstin, validateIban, validateIfsc } from './parse.js';
+import { TDS_194Q_ANNUAL_THRESHOLD, limitFor, packOn } from './policy.js';
+import { daysBetween, addDays, financialYear, formatMoney, looksLikeIban, normaliseInvoiceNo, parseDate, validateAbaRouting, validateBic, validateGstin, validateIban, validateIfsc, validateUkSortCode } from './parse.js';
 import { PRIMARY_ORDER } from './types.js';
 import { SOCIAL_HOLD_SIGNALS, vendorEmailSignals } from './risk.js';
 import type {
-  AgentFinding, CaseInput, CheckHit, CheckId, DecisionKind, InputProblem, InvoiceExtraction, LedgerEntry,
+  AgentFinding, CaseInput, CheckHit, CheckId, Currency, DecisionKind, InputProblem, InvoiceExtraction, LedgerEntry,
   Minor, PaymentDecision, PaymentRow, Policy, ReasonCode, RunResult, Severity, SourceRef, Vendor,
 } from './types.js';
 
@@ -97,10 +97,22 @@ function checksNeedingColumn(file: string, column?: string): CheckId[] {
   return [];
 }
 
+type BankKind = 'ifsc' | 'iban' | 'aba' | 'sort';
+
+/** Which identifier a payment row carries: decides the validation and whether the account number is compared on its own. */
+function bankKind(p: PaymentRow): BankKind {
+  const code = p.ifscOrIban.trim().toUpperCase();
+  if (p.currency === 'USD') return looksLikeIban(code) ? 'iban' : 'aba';
+  if (p.currency === 'GBP' && validateUkSortCode(code)) return 'sort';
+  return p.currency !== 'INR' || p.mode === 'SWIFT' ? 'iban' : 'ifsc';
+}
+
 export function runChecks(input: CaseInput, ctx: { findings: AgentFinding[]; extractions: InvoiceExtraction[] }): RunResult {
   const policy: Policy = input.policy;
   const tol = policy.amountToleranceMinor;
   const runDate = policy.runDate;
+  const IN = packOn(policy, 'IN');
+  const fy = (d: string): number => financialYear(d, policy.fiscalYearStartMonth);
   const findings = (ctx.findings ?? []).filter(hasQuote);
   const extractions = ctx.extractions ?? [];
   const runFlags: CheckHit[] = [];
@@ -149,7 +161,7 @@ export function runChecks(input: CaseInput, ctx: { findings: AgentFinding[]; ext
       const live = cands.filter((e) => (e.status === 'open' || e.status === 'accepted' || e.status === 'disputed') && e.openBalance > 0);
       const entry = live[0] ?? cands.find((e) => e.status === 'paid') ?? cands[0];
       const date = entry?.docDate ?? runDate;
-      r.refs.push({ ref, n, cands, entry, fy: financialYear(date) });
+      r.refs.push({ ref, n, cands, entry, fy: fy(date) });
     }
   }
 
@@ -182,27 +194,33 @@ export function runChecks(input: CaseInput, ctx: { findings: AgentFinding[]; ext
       if (vendor.status !== 'active') {
         add(r, mk('C02', 'VENDOR_INACTIVE', 'hold', `${vendor.name} is ${vendor.status} in the vendor master.`, [vendor.source, rowSrc(p, 'vendor_id')]));
       }
-      if (vendor.gstStatus === 'cancelled' || vendor.gstStatus === 'suspended') {
+      if (IN && (vendor.gstStatus === 'cancelled' || vendor.gstStatus === 'suspended')) {
         add(r, mk('C02', 'GST_NOT_ACTIVE', 'hold', `${vendor.name}'s GST registration is ${vendor.gstStatus}.`, [{ ...vendor.source, column: 'gst_status' }]));
       }
-      const ibanRow = p.currency !== 'INR' || p.mode === 'SWIFT';
-      const acctDiff = !ibanRow && alnum(p.account) !== alnum(vendor.account);
+      const kind = bankKind(p);
+      const acctDiff = kind !== 'iban' && alnum(p.account) !== alnum(vendor.account);
       const codeDiff = alnum(p.ifscOrIban) !== alnum(vendor.ifscOrIban);
+      const codeLabel = kind === 'aba' ? 'routing number' : kind === 'sort' ? 'sort code' : 'IFSC/IBAN';
       if (acctDiff || codeDiff) {
         add(r, mk('C03', 'BANK_MISMATCH', 'hold',
-          `The bank details in the payment run do not match the vendor master for ${vendor.name} (${acctDiff ? 'account number' : ''}${acctDiff && codeDiff ? ' and ' : ''}${codeDiff ? 'IFSC/IBAN' : ''} differ).`,
+          `The bank details in the payment run do not match the vendor master for ${vendor.name} (${acctDiff ? 'account number' : ''}${acctDiff && codeDiff ? ' and ' : ''}${codeDiff ? codeLabel : ''} differ).`,
           [rowSrc(p, acctDiff ? 'account' : 'ifsc_or_iban'), { ...vendor.source, column: acctDiff ? 'account' : 'ifsc_or_iban' }]));
       }
     }
     // C04 invalid account
-    const foreign = p.currency !== 'INR' || p.mode === 'SWIFT';
+    const kind = bankKind(p);
     const problems: string[] = [];
-    if (foreign) {
+    const digits = alnum(p.account);
+    if (kind === 'iban') {
       if (!validateIban(p.ifscOrIban)) problems.push('the IBAN is not valid');
       if (p.bic && !validateBic(p.bic)) problems.push('the BIC is not valid');
-    } else {
+    } else if (kind === 'aba') {
+      if (!validateAbaRouting(p.ifscOrIban)) problems.push('the routing number is not a valid 9-digit ABA number');
+      if (!/^\d{4,17}$/.test(digits)) problems.push('the account number must be 4 to 17 digits');
+    } else if (kind === 'sort') {
+      if (!/^\d{6,8}$/.test(digits)) problems.push('the account number must be 8 digits');
+    } else if (IN) {
       if (!validateIfsc(p.ifscOrIban)) problems.push('the IFSC is not valid');
-      const digits = alnum(p.account);
       if (!/^\d+$/.test(digits) || digits.length < policy.accountDigits.min || digits.length > policy.accountDigits.max) {
         problems.push(`the account number must be ${policy.accountDigits.min} to ${policy.accountDigits.max} digits`);
       }
@@ -247,12 +265,12 @@ export function runChecks(input: CaseInput, ctx: { findings: AgentFinding[]; ext
       let dupMsg: string | undefined;
       const e = rf.entry;
       if (e && e.status === 'paid') {
-        const openSameFy = rf.cands.find((c) => c !== e && c.status !== 'paid' && c.status !== 'cancelled' && financialYear(c.docDate) === financialYear(e.docDate));
+        const openSameFy = rf.cands.find((c) => c !== e && c.status !== 'paid' && c.status !== 'cancelled' && fy(c.docDate) === fy(e.docDate));
         void openSameFy;
         dupMsg = `Invoice ${rf.ref} was already paid (ledger shows it as paid).`;
         paidRefs.add(i);
       } else if (e) {
-        const paidSame = rf.cands.find((c) => c.status === 'paid' && financialYear(c.docDate) === financialYear(e.docDate));
+        const paidSame = rf.cands.find((c) => c.status === 'paid' && fy(c.docDate) === fy(e.docDate));
         if (paidSame) {
           dupMsg = `Invoice ${rf.ref} matches ${paidSame.docNo}, already paid in the same financial year.`;
           paidRefs.add(i);
@@ -435,7 +453,7 @@ export function runChecks(input: CaseInput, ctx: { findings: AgentFinding[]; ext
 
     // TDS per invoice (a credit note that references the invoice cuts its TDS base)
     for (const s of list) {
-      if (s.hasTdsLine || !vendor || !vendor.resident || s.gross === 0) continue;
+      if (!IN || s.hasTdsLine || !vendor || !vendor.resident || s.gross === 0) continue;
       const sectRaw = (vendor.tdsSection ?? '').toString().trim().toUpperCase();
       if (sectRaw === 'NONE') continue;
       const table = sectRaw ? policy.tdsRates[sectRaw] : undefined;
@@ -521,7 +539,7 @@ export function runChecks(input: CaseInput, ctx: { findings: AgentFinding[]; ext
       const rem = left.get(c) ?? 0;
       if (rem > 0) {
         unappliedCredit.push(mk('C09', 'CREDIT_NOTE_APPLIED', 'note',
-          `Credit note ${c.docNo} still has ${formatMoney(rem, 'INR')} not applied to any invoice in this run.`, [c.source]));
+          `Credit note ${c.docNo} still has ${formatMoney(rem, rows.find((r) => key(r.p.vendorId) === vk)?.p.currency ?? 'INR')} not applied to any invoice in this run.`, [c.source]));
       }
     }
   }
@@ -640,7 +658,7 @@ export function runChecks(input: CaseInput, ctx: { findings: AgentFinding[]; ext
       diffs.push(`invoice number ${exNo} is not the one being paid`);
       srcs.push(exSrc(ex.invoiceNo));
     }
-    if (ex.supplierGstin && vendor?.gstin && alnum(ex.supplierGstin.value) !== alnum(vendor.gstin)) {
+    if (IN && ex.supplierGstin && vendor?.gstin && alnum(ex.supplierGstin.value) !== alnum(vendor.gstin)) {
       diffs.push('the supplier GSTIN differs from the vendor master');
       srcs.push(exSrc(ex.supplierGstin));
     }
@@ -669,11 +687,11 @@ export function runChecks(input: CaseInput, ctx: { findings: AgentFinding[]; ext
     const lineSum = ex.lines ? ex.lines.value.reduce((a, l) => a + l.amount, 0) : undefined;
     const base = lineSum !== undefined ? lineSum : ex.taxableValue?.value;
     if (ex.total && base !== undefined && Math.abs(base + taxes - ex.total.value) > 100) {
-      bad.push(`the lines and GST add up to ${money(base + taxes, p)}, not ${money(ex.total.value, p)}`);
+      bad.push(`the lines and tax add up to ${money(base + taxes, p)}, not ${money(ex.total.value, p)}`);
       bsrcs.push(exSrc(ex.total));
     }
     let supplierState: string | undefined;
-    if (ex.supplierGstin) {
+    if (IN && ex.supplierGstin) {
       const g = validateGstin(ex.supplierGstin.value);
       supplierState = g.stateCode;
       if (!g.ok) {
@@ -684,11 +702,11 @@ export function runChecks(input: CaseInput, ctx: { findings: AgentFinding[]; ext
         bsrcs.push(exSrc(ex.supplierGstin));
       }
     }
-    if (ex.buyerGstin && policy.ourGstin && alnum(ex.buyerGstin.value) !== alnum(policy.ourGstin)) {
+    if (IN && ex.buyerGstin && policy.ourGstin && alnum(ex.buyerGstin.value) !== alnum(policy.ourGstin)) {
       bad.push('the buyer GSTIN on the invoice is not ours');
       bsrcs.push(exSrc(ex.buyerGstin));
     }
-    if (supplierState && ex.placeOfSupplyState && (ex.cgst || ex.sgst || ex.igst)) {
+    if (IN && supplierState && ex.placeOfSupplyState && (ex.cgst || ex.sgst || ex.igst)) {
       const same = supplierState === ex.placeOfSupplyState.value.trim().padStart(2, '0');
       const cg = ex.cgst?.value ?? 0;
       const sg = ex.sgst?.value ?? 0;
@@ -704,7 +722,7 @@ export function runChecks(input: CaseInput, ctx: { findings: AgentFinding[]; ext
     if (bad.length) add(r, mk('C12', 'INVOICE_INVALID', 'hold', `The invoice is not valid: ${bad.join('; ')}.`, bsrcs.length ? bsrcs : [{ file: ex.file }]));
     // C25 round sum from the document too
     if (ex.total && ex.total.value > 0 && ex.total.value % LAKH === 0) {
-      add(r, mk('C25', 'ROUND_SUM', 'flag', `The invoice total ${money(ex.total.value, p)} is a round lakh amount.`, [exSrc(ex.total)]));
+      add(r, mk('C25', 'ROUND_SUM', 'flag', `The invoice total ${money(ex.total.value, p)} is a round amount (a multiple of 1,00,000).`, [exSrc(ex.total)]));
     }
   }
 
@@ -713,7 +731,8 @@ export function runChecks(input: CaseInput, ctx: { findings: AgentFinding[]; ext
     const { p, vendor } = r;
     if (vendor?.createdOn) {
       const age = daysBetween(vendor.createdOn, runDate);
-      if (age >= 0 && age <= policy.newVendorDays && p.amount >= policy.newVendorLimit) {
+      const nvLimit = limitFor(policy, 'newVendorLimit', p.currency);
+      if (age >= 0 && age <= policy.newVendorDays && nvLimit !== undefined && p.amount >= nvLimit) {
         add(r, mk('C20', 'NEW_VENDOR_LARGE', 'hold', `${vendor.name} was added ${age} days ago and this payment of ${money(p.amount, p)} is large for a new vendor.`, [{ ...vendor.source, column: 'created_on' }, rowSrc(p, 'amount')]));
       }
     }
@@ -721,9 +740,9 @@ export function runChecks(input: CaseInput, ctx: { findings: AgentFinding[]; ext
       const e = rf.entry;
       if (!e) continue;
       if (e.docDate > runDate) add(r, mk('C21', 'FUTURE_DATED', 'hold', `Invoice ${e.docNo} is dated ${e.docDate}, after the run date ${runDate}.`, [e.source]));
-      if (e.total > 0 && e.total % LAKH === 0) add(r, mk('C25', 'ROUND_SUM', 'flag', `Invoice ${e.docNo} is a round lakh amount (${money(e.total, p)}).`, [e.source]));
+      if (e.total > 0 && e.total % LAKH === 0) add(r, mk('C25', 'ROUND_SUM', 'flag', `Invoice ${e.docNo} is a round amount (${money(e.total, p)}).`, [e.source]));
     }
-    if (vendor && !vendor.resident && !p.form15CaCbRef) {
+    if (IN && vendor && !vendor.resident && !p.form15CaCbRef) {
       add(r, mk('C23', 'NON_RESIDENT_NO_15CACB', 'hold', `${vendor.name} is a non-resident vendor and no Form 15CA/CB reference is given.`, [{ ...vendor.source, column: 'resident' }, rowSrc(p, 'form_15cacb_ref')]));
     }
   }
@@ -734,24 +753,26 @@ export function runChecks(input: CaseInput, ctx: { findings: AgentFinding[]; ext
   const isHeld = (r: RowCtx) => r.duplicate || r.hits.some((h) => h.severity === 'hold');
   const vendorSum = new Map<string, Minor>();
   for (const r of rows) {
-    if (isHeld(r) || r.p.currency !== 'INR') continue;
-    vendorSum.set(key(r.p.vendorId), (vendorSum.get(key(r.p.vendorId)) ?? 0) + r.payable);
+    if (isHeld(r)) continue;
+    const k = `${key(r.p.vendorId)}|${r.p.currency}`;
+    vendorSum.set(k, (vendorSum.get(k) ?? 0) + r.payable);
   }
   for (const r of rows) {
-    const sum = vendorSum.get(key(r.p.vendorId)) ?? 0;
-    if (!isHeld(r) && r.p.currency === 'INR' && r.payable > 0 && sum >= policy.dualApprovalLimit) {
+    const sum = vendorSum.get(`${key(r.p.vendorId)}|${r.p.currency}`) ?? 0;
+    const dualLimit = limitFor(policy, 'dualApprovalLimit', r.p.currency);
+    if (!isHeld(r) && dualLimit !== undefined && r.payable > 0 && sum >= dualLimit) {
       r.needsDual = true;
       add(r, mk('C16', 'DUAL_APPROVAL', 'flag', `Payments to this vendor total ${money(sum, r.p)} in this run, which needs a second approver.`, [rowSrc(r.p, 'amount')]));
     }
     // C17
     const amt = r.payable > 0 ? r.payable : 0;
-    if (amt > 0 && r.p.currency === 'INR') {
+    if (IN && amt > 0 && r.p.currency === 'INR') {
       if (r.p.mode === 'RTGS' && amt < policy.rtgsMin) add(r, mk('C17', 'MODE_WARNING', 'flag', `RTGS is used for ${money(amt, r.p)}, below the RTGS minimum of ${money(policy.rtgsMin, r.p)}.`, [rowSrc(r.p, 'mode')]));
       if (r.p.mode === 'IMPS' && amt > policy.impsMax) add(r, mk('C17', 'MODE_WARNING', 'flag', `IMPS is used for ${money(amt, r.p)}, above the IMPS limit of ${money(policy.impsMax, r.p)}.`, [rowSrc(r.p, 'mode')]));
     }
     // C18 MSME due
     const v = r.vendor;
-    if (v && (v.msmeCategory === 'micro' || v.msmeCategory === 'small')) {
+    if (IN && v && (v.msmeCategory === 'micro' || v.msmeCategory === 'small')) {
       let soonest: { due: string; docNo: string; src: SourceRef } | undefined;
       for (const rf of r.refs) {
         const e = rf.entry;
@@ -772,15 +793,18 @@ export function runChecks(input: CaseInput, ctx: { findings: AgentFinding[]; ext
   }
 
   // ---------- C26 control totals ----------
-  const inrRows = input.payments.filter((p) => p.currency === 'INR');
-  const totalRequested = inrRows.reduce((a, p) => a + p.amount, 0);
+  const ctCurrency: Currency | undefined = input.payments.some((p) => p.currency === 'INR')
+    ? 'INR'
+    : new Set(input.payments.map((p) => p.currency)).size === 1 ? input.payments[0]?.currency : undefined;
+  const totalRequested = input.payments.filter((p) => p.currency === ctCurrency).reduce((a, p) => a + p.amount, 0);
   let controlMismatch = false;
   if (input.controlTotal) {
     const ct = input.controlTotal;
-    if (Math.abs(ct.amount - totalRequested) > 100 || ct.count !== input.payments.length) {
+    if ((ctCurrency !== undefined && Math.abs(ct.amount - totalRequested) > 100) || ct.count !== input.payments.length) {
       controlMismatch = true;
+      const cur = ctCurrency ?? 'INR';
       runFlags.push(mk('C26', 'CONTROL_TOTAL_MISMATCH', 'flag',
-        `The run says ${ct.count} payments totalling ${formatMoney(ct.amount, 'INR')}, but the rows add up to ${input.payments.length} payments totalling ${formatMoney(totalRequested, 'INR')}.`,
+        `The run says ${ct.count} payments totalling ${formatMoney(ct.amount, cur)}, but the rows add up to ${input.payments.length} payments totalling ${formatMoney(totalRequested, cur)}.`,
         [ct.source]));
     }
   }
