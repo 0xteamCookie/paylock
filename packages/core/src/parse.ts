@@ -22,7 +22,7 @@ export function parseMoney(s: string, currency?: Currency): Minor | undefined {
     negative = !negative;
     t = t.slice(1).trim();
   }
-  t = t.replace(/\s*(?:rs\.?|inr|gbp|eur|₹|£|€)$/i, '').replace(/\s+/g, '');
+  t = t.replace(/\s*(?:rs\.?|inr|gbp|eur|usd|₹|£|€)$/i, '').replace(/\s+/g, '');
   if (!/^[\d.,]+$/.test(t)) return undefined;
   // Decide which separator is the decimal point.
   const lastDot = t.lastIndexOf('.');
@@ -50,7 +50,7 @@ export function parseMoney(s: string, currency?: Currency): Minor | undefined {
     const after = t.slice(lastComma + 1);
     const commas = t.split(',').length - 1;
     // Continental decimal comma: "12,50" for EUR/GBP only, a single comma, 1-2 digits after.
-    if (currency && currency !== 'INR' && commas === 1 && after.length <= 2) {
+    if (currency && currency !== 'INR' && currency !== 'USD' && commas === 1 && after.length <= 2) {
       intPart = t.slice(0, lastComma);
       frac = after;
     } else {
@@ -72,7 +72,7 @@ export function parseMoney(s: string, currency?: Currency): Minor | undefined {
   return negative ? -minor : minor;
 }
 
-/** Format minor units: "₹1,23,456.50", "£1,234.50", "€1,234.50". */
+/** Format minor units: "₹1,23,456.50", "£1,234.50", "€1,234.50", "$1,234.50". */
 export function formatMoney(m: Minor, c: Currency): string {
   const neg = m < 0;
   const abs = Math.abs(m);
@@ -90,7 +90,7 @@ export function formatMoney(m: Minor, c: Currency): string {
   } else {
     grouped = digits.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
   }
-  const sym = c === 'INR' ? '₹' : c === 'GBP' ? '£' : '€';
+  const sym = c === 'INR' ? '₹' : c === 'GBP' ? '£' : c === 'USD' ? '$' : '€';
   return `${neg ? '-' : ''}${sym}${grouped}.${minor}`;
 }
 

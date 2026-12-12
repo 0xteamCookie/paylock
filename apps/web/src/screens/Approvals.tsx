@@ -5,7 +5,7 @@ import { useRun } from '../lib/store';
 import type { ResultPayload } from '../lib/types';
 import { Empty, Page } from './ui';
 
-interface Line { rowId: number; vendorId: string; vendor: string; amount: number; currency: 'INR' | 'GBP' | 'EUR'; account?: string; ifsc?: string; mode?: string }
+interface Line { rowId: number; vendorId: string; vendor: string; amount: number; currency: 'INR' | 'GBP' | 'EUR' | 'USD'; account?: string; ifsc?: string; mode?: string }
 
 const asNum = (v: unknown): number | undefined => (typeof v === 'number' ? v : undefined);
 const asStr = (v: unknown): string | undefined => (typeof v === 'string' ? v : undefined);
