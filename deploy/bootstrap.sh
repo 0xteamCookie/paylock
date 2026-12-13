@@ -132,7 +132,7 @@ systemctl start paylock-backup.timer
 
 log "Caddy"
 install -m 644 "$APP/deploy/Caddyfile" /etc/caddy/Caddyfile
-caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+runuser -u caddy -- caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
 systemctl enable caddy
 systemctl reload-or-restart caddy
 
