@@ -1,56 +1,136 @@
+import { useEffect, useRef, useState } from 'react';
+import { Badge, Banner, Button, EmptyState, Pagination, Select, Skeleton, Tabs, cursorQuery, toast, useUrlState, usePaginatedQuery } from '../../components';
 import { api } from '../../lib/api';
+import { dateTime, moneyList } from '../../lib/format';
 import { useLoad } from '../../lib/load';
 import { Link } from '../../lib/router';
-import type { ApprovalCall } from '../../lib/run';
 import { useSessions } from '../../lib/sessions';
-import { asReleaseCard, ToolApproval } from '../approval';
-import { Empty, Head, LoadError, St, TagBar } from '../ui';
+import type { ApprovalItem, Vendor } from '../../lib/types';
+import { asReleaseCard, ExpiredNote, SignReleaseDialog, SignToolDialog, toolLabel, TOOL_LABEL, useMe, useReject } from '../approval';
+import { Head, TagBar } from '../ui';
 
-interface Item { runId: string; call: ApprovalCall }
+const TOOLS = [{ value: 'all', label: 'All tools' }, ...Object.entries(TOOL_LABEL).map(([value, label]) => ({ value, label }))];
+const POLL_MS = 30_000;
 
-function ReleaseLink({ runId, runName, call }: { runId: string; runName: string; call: ApprovalCall }) {
-  const card = asReleaseCard(call.args);
-  const done = call.state === 'allowed' || call.state === 'denied';
+function useVendorNames(wanted: boolean) {
+  const vendors = useRef<Vendor[] | null>(null);
+  const [, bump] = useState(0);
+  useEffect(() => {
+    if (!wanted || vendors.current) return;
+    api.listVendors().then((v) => { vendors.current = v; bump((n) => n + 1); }, () => { vendors.current = []; });
+  }, [wanted]);
+  return (id: string) => vendors.current?.find((v) => v.id === id)?.name ?? id;
+}
+
+function Row({ item, onSign }: { item: ApprovalItem; onSign(i: ApprovalItem): void }) {
+  const reject = useReject();
+  const pending = item.status === 'pending';
+  const release = item.tool === 'release_payments';
+  const rejectIt = () => void reject({
+    runId: item.runId, toolCallId: item.toolCallId,
+    title: release ? 'Reject this release?' : 'Reject this call?',
+    effect: release ? 'Nothing will be paid and the agent’s release request is closed.' : 'The agent is told it was rejected and continues without it.',
+    done: release ? 'Rejected. Nothing was paid.' : 'Rejected.',
+  });
   return (
     <div className="pn">
-      <TagBar em={runName}>release_payments</TagBar>
+      <TagBar em={item.runName}>{toolLabel(item.tool)}</TagBar>
       <div className="pb">
-        <h3 style={{ fontWeight: 500, fontSize: 17, letterSpacing: '-.01em' }}>Release {card?.payments.length ?? ''} payments</h3>
-        {card && <p className="num" style={{ marginTop: 6, whiteSpace: 'normal' }}>{card.total}</p>}
-        {card && <div className="hashb">sha256 {card.decisionsHash.slice(0, 12)}…{card.decisionsHash.slice(-4)}<br />{card.excluded.count} held rows left out{card.dualApproval ? ', two approvers needed' : ''}</div>}
-        {done ? <p style={{ marginTop: 12 }}><St k={call.state === 'allowed' ? 'ok' : 'no'}>{call.state === 'allowed' ? 'Approved' : 'Rejected'}</St></p> : (
+        <h3 className="ap-title">{item.summary}</h3>
+        {release && item.totals.length > 0 && <p className="num ap-sub">{moneyList(item.totals)}</p>}
+        {release && item.hash && <div className="hashb">sha256 {item.hash.slice(0, 12)}…{item.hash.slice(-4)}<br />{item.held.length ? `Held, not released: ${moneyList(item.held)}` : 'No held rows'}{item.dualApproval ? ', two approvers needed' : ''}</div>}
+        <p className="hint">Requested {dateTime(item.requestedAt)}</p>
+        {pending ? (
           <>
-            <div className="btns" style={{ display: 'flex', gap: 8, marginTop: 12 }}><Link className="b pri" to={`/app/runs/${runId}`}>Review on the approval card</Link></div>
-            <p className="hint">Releases are signed on the run's approval card, next to the decisions the signature binds.</p>
+            {item.needsSecond && item.firstSigner && <p className="ap-ctx"><Badge tone="cobalt">Waiting for a second approver</Badge> {item.firstSigner.name} signed first.</p>}
+            <div className="ap-acts">
+              <Button variant="primary" onClick={() => onSign(item)}>{item.needsSecond ? 'Review and sign' : release ? 'Review and sign' : 'Review and approve'}</Button>
+              <Button variant="danger" onClick={rejectIt}>Reject</Button>
+              <Link className="ui-btn ui-btn-secondary ui-btn-md" to={`/app/runs/${item.runId}`}>Open run</Link>
+            </div>
           </>
+        ) : item.outcome === 'expired' ? <ExpiredNote runId={item.runId} /> : (
+          <p className="ap-ctx">
+            <Badge tone={item.outcome === 'approved' ? 'success' : 'danger'}>{item.outcome === 'approved' ? 'Approved' : 'Rejected'}</Badge>
+            {item.decidedBy && ` by ${item.decidedBy}`}{item.decidedAt && ` on ${dateTime(item.decidedAt)}`}{' '}
+            <Link to={`/app/runs/${item.runId}`}>Open run</Link>
+          </p>
         )}
       </div>
     </div>
   );
 }
 
+function List({ status, tool, onSign }: { status: 'pending' | 'done'; tool: string; onSign(i: ApprovalItem): void }) {
+  const q = usePaginatedQuery<ApprovalItem>(
+    (p, signal) => api.listApprovals(cursorQuery(p, { status, tool: tool === 'all' ? undefined : tool }), signal),
+    { pageSize: 25, deps: [status, tool] },
+  );
+  const reload = q.reload;
+  useEffect(() => {
+    window.addEventListener('paylock:changed', reload);
+    const t = setInterval(reload, POLL_MS);
+    return () => { window.removeEventListener('paylock:changed', reload); clearInterval(t); };
+  }, [reload]);
+
+  if (q.error && !q.items.length) return <Banner tone="error" title="Could not load approvals." onRetry={q.reload}>{q.error}</Banner>;
+  if (q.loading && !q.items.length) return <Skeleton lines={6} label="Loading approvals" />;
+  if (!q.items.length) {
+    return status === 'pending'
+      ? <div className="pn"><EmptyState title="Nothing waiting">When the agent asks to release payments, email a supplier or change a bank account, the request appears here with its arguments, and you are notified.</EmptyState></div>
+      : <div className="pn"><EmptyState title="No answered requests">Approved, rejected and expired requests appear here.</EmptyState></div>;
+  }
+  return (
+    <>
+      {q.error && <Banner tone="error" title="Could not refresh." onRetry={q.reload}>{q.error}</Banner>}
+      {q.items.map((i) => <Row key={`${i.runId}:${i.toolCallId}`} item={i} onSign={onSign} />)}
+      <Pagination {...q.pagination} label="Approvals pages" />
+    </>
+  );
+}
+
 export function Approvals() {
-  const { sessions } = useSessions();
-  const runs = useLoad(() => api.listRuns(), []);
-  const vendors = useLoad(() => api.listVendors().catch(() => []), []);
-  const nameOfRun = (id: string) => runs.data?.find((r) => r.id === id)?.name ?? id;
-  const nameOf = (id: string) => vendors.data?.find((v) => v.id === id)?.name ?? id;
-  const items: Item[] = Object.entries(sessions).flatMap(([runId, s]) => s.approvals.map((call) => ({ runId, call })));
-  const pending = items.filter((i) => i.call.state === 'pending' || i.call.state === 'sending')
-    .sort((a, b) => Number(b.call.name === 'release_payments') - Number(a.call.name === 'release_payments'));
-  const done = items.filter((i) => i.call.state === 'allowed' || i.call.state === 'denied');
-  const card = (i: Item) => i.call.name === 'release_payments'
-    ? <ReleaseLink key={i.runId + i.call.id} runId={i.runId} runName={nameOfRun(i.runId)} call={i.call} />
-    : <ToolApproval key={i.runId + i.call.id} runId={i.runId} runName={nameOfRun(i.runId)} call={i.call} nameOf={nameOf} showRun />;
+  const me = useMe();
+  const { sessions, watch } = useSessions();
+  const [tool, setTool] = useUrlState('tool');
+  const [active, setActive] = useState<ApprovalItem | null>(null);
+  const count = useLoad(() => api.listApprovals(cursorQuery({ limit: 1 }, { status: 'pending' })).then((p) => p.total ?? p.items.length), []);
+  const toolValue = tool && TOOL_LABEL[tool] ? tool : 'all';
+  const nameOf = useVendorNames(!!active && active.tool !== 'release_payments');
+
+  const onSign = (i: ApprovalItem) => {
+    watch(i.runId);
+    setActive(i);
+  };
+  const live = active ? sessions[active.runId]?.approvals.find((c) => c.id === active.toolCallId) : undefined;
+  const card = live ? asReleaseCard(live.args) : null;
+  const firstSigner = live?.firstSigner ?? active?.firstSigner;
+  const close = () => { setActive(null); };
+
+  useEffect(() => { if (me.error) toast.error('Could not read who you are.', { id: 'me-error' }); }, [me.error]);
+
+  const filter = (
+    <div className="ap-filters">
+      <Select aria-label="Filter by tool" size="sm" value={toolValue} options={TOOLS} onChange={(v) => setTool(v === 'all' ? null : v)} />
+    </div>
+  );
+  const panel = (status: 'pending' | 'done') => <>{filter}<List status={status} tool={toolValue} onSign={onSign} /></>;
 
   return (
     <>
       <Head crumbs={[['Approvals']]} title="Approvals" sub="The agent stops here before it releases money, emails a supplier or changes bank details. Each request shows its exact arguments." />
-      {runs.error && !runs.data && <LoadError error={runs.error} retry={runs.reload} />}
-      {pending.length ? pending.map(card) : (
-        <div className="pn"><Empty title="Nothing waiting.">When the agent asks to release payments, email a supplier or change a bank account, the request appears here with its arguments, and you are notified.</Empty></div>
+      <Tabs label="Approval status" urlParam="status" defaultValue="pending" tabs={[
+        { id: 'pending', label: 'Pending', ...(count.data !== undefined ? { count: count.data } : {}), panel: panel('pending') },
+        { id: 'done', label: 'Done', panel: panel('done') },
+      ]} />
+      {active && active.tool === 'release_payments' && (
+        <SignReleaseDialog open onClose={close} runId={active.runId} toolCallId={active.toolCallId} me={me.data}
+          summary={{ totals: active.totals, held: active.held, hash: card?.decisionsHash ?? active.hash ?? '', dual: card?.dualApproval ?? active.dualApproval, firstSigner, card }} />
       )}
-      {done.length > 0 && <><h2 className="h2s">Answered</h2>{done.map(card)}</>}
+      {active && active.tool !== 'release_payments' && (
+        <SignToolDialog open onClose={close} runId={active.runId} toolCallId={active.toolCallId} me={me.data}
+          summary={{ tool: active.tool, summary: active.summary, args: live?.args, nameOf }} />
+      )}
     </>
   );
 }
