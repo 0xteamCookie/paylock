@@ -2,7 +2,6 @@
 import type { Vendor as CaseVendor, VendorWatchFlag } from '../../../core/src/types.js';
 import { readVendorFlags } from '../../../mcp/src/workspaceData.js';
 import type { WorkspaceCtx } from './ctx.js';
-import { allPayouts } from './runs.js';
 import { activeCase } from './settings.js';
 import type { Ccy, Vendor, VendorFlag } from './types.js';
 
@@ -19,14 +18,10 @@ function countryOf(code: string, currency?: string): string | undefined {
 
 const toFlag = (f: VendorWatchFlag): VendorFlag => ({ code: f.code, since: f.since, source: f.source, detail: f.detail });
 
-export async function listVendors(ctx: WorkspaceCtx): Promise<Vendor[]> {
+export async function listVendors(ctx: WorkspaceCtx, lastPaid: Map<string, string>): Promise<Vendor[]> {
   const c = await activeCase(ctx);
   if (!c) return [];
   const flags = readVendorFlags(ctx.dataDir);
-  const lastPaid = new Map<string, string>();
-  for (const p of allPayouts(ctx)) {
-    if ((p.status === 'paid' || p.status === 'sent') && !lastPaid.has(p.vendorId)) lastPaid.set(p.vendorId, p.updatedAt);
-  }
   const ccyOf = new Map<string, Ccy>();
   for (const p of c.payments) if (!ccyOf.has(p.vendorId)) ccyOf.set(p.vendorId, p.currency);
   const acctUse = new Map<string, Set<string>>();

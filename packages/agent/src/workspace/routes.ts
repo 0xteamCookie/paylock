@@ -5,11 +5,13 @@ import { RUN_ID_RE } from '../../../mcp/src/store.js';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import type { WorkspaceCtx } from './ctx.js';
-import { inboxAddress, listInbox, DEFAULT_MAILPIT_URL } from './inbox.js';
-import { listNotices, markRead } from './notify.js';
-import { allPayouts, auditEntries, listRuns, runPayouts, type LiveRun } from './runs.js';
+import { inboxAddress, DEFAULT_MAILPIT_URL } from './inbox.js';
+import { listApprovals } from './approvals.js';
+import { listAudit, listInboxPage, listNoticesPage, listPayouts, listRuns, listVendorsPage } from './list.js';
+import { markRead } from './notify.js';
+import { BadQuery } from './paging.js';
+import type { LiveRun } from './runs.js';
 import { activeSource, readSettings, sourceDir, updateSettings, validatePatch } from './settings.js';
-import { listVendors } from './vendors.js';
 import type { Ccy, Connection, CurrentUser, Workspace } from './types.js';
 
 export interface RouteHelpers {
@@ -68,16 +70,29 @@ export async function workspaceRoute(ctx: WorkspaceCtx, h: RouteHelpers, req: In
 
   if (get && url.pathname === '/me') return h.json(res, 200, { ...h.user, workspace: (await readSettings(ctx)).workspaceName }), true;
   if (get && url.pathname === '/workspace') return h.json(res, 200, await workspace(ctx)), true;
-  if (get && url.pathname === '/runs') return h.json(res, 200, listRuns(ctx, h.live(), url.searchParams.get('status') || undefined)), true;
-  if (get && a === 'runs' && b && c === 'payouts' && parts.length === 3) {
-    if (!RUN_ID_RE.test(b) || !existsSync(path.join(ctx.runsDir, b))) return h.json(res, 404, { error: 'Unknown run.' }), true;
-    return h.json(res, 200, runPayouts(ctx, b)), true;
+  if (get && ['/runs', '/payouts', '/audit', '/approvals', '/vendors', '/inbox', '/notifications'].includes(url.pathname) || (get && a === 'runs' && b && c === 'payouts' && parts.length === 3)) {
+    const p = url.searchParams;
+    const live = h.live();
+    try {
+      switch (a) {
+        case 'runs':
+          if (b) {
+            if (!RUN_ID_RE.test(b) || !existsSync(path.join(ctx.runsDir, b))) return h.json(res, 404, { error: 'Unknown run.' }), true;
+            return h.json(res, 200, listPayouts(ctx, live, p, b)), true;
+          }
+          return h.json(res, 200, listRuns(ctx, live, p)), true;
+        case 'payouts': return h.json(res, 200, listPayouts(ctx, live, p)), true;
+        case 'approvals': return h.json(res, 200, listApprovals(ctx, p)), true;
+        case 'audit': return h.json(res, 200, listAudit(ctx, live, p)), true;
+        case 'vendors': return h.json(res, 200, await listVendorsPage(ctx, live, p)), true;
+        case 'inbox': return h.json(res, 200, listInboxPage(ctx, live, p)), true;
+        default: return h.json(res, 200, listNoticesPage(ctx, live, p)), true;
+      }
+    } catch (e) {
+      if (e instanceof BadQuery) return h.json(res, 400, { error: e.message }), true;
+      throw e;
+    }
   }
-  if (get && url.pathname === '/payouts') return h.json(res, 200, allPayouts(ctx)), true;
-  if (get && url.pathname === '/audit') return h.json(res, 200, auditEntries(ctx, { runId: url.searchParams.get('runId') || undefined, actor: url.searchParams.get('actor') || undefined })), true;
-  if (get && url.pathname === '/vendors') return h.json(res, 200, await listVendors(ctx)), true;
-  if (get && url.pathname === '/inbox') return h.json(res, 200, listInbox(ctx)), true;
-  if (get && url.pathname === '/notifications') return h.json(res, 200, listNotices(ctx)), true;
   if (req.method === 'POST' && a === 'notifications' && b && c === 'read' && parts.length === 3) {
     const n = markRead(ctx, b);
     return h.json(res, n ? 200 : 404, n ?? { error: 'Unknown notification.' }), true;

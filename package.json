@@ -24,6 +24,8 @@
     "schedule": "tsx packages/agent/src/scheduleCli.ts",
     "mailpit": "tsx scripts/mailpit.ts",
     "mail:test": "tsx scripts/mail-test.ts",
+    "workspace:reindex": "tsx scripts/workspace-reindex.ts",
+    "workspace:loadtest": "tsx scripts/workspace-loadtest.ts",
     "doctor": "tsx scripts/doctor.ts",
     "eval": "tsx scripts/eval.ts",
     "eval:smoke": "tsx scripts/eval.ts --suite smoke",
