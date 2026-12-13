@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import type { ApprovalCall, RunState, Step } from '../lib/run';
 import { compact, dur, usd } from '../lib/format';
 
@@ -21,9 +22,9 @@ export function sessionLines(s: RunState, withNotes: boolean): Line[] {
   return out.sort((a, b) => a.seq - b.seq);
 }
 
-function badge(st: Step, approvals: ApprovalCall[]) {
+function badge(st: Step, approvals: Map<string, ApprovalCall>) {
   if (st.kind === 'approval') {
-    const a = approvals.find((x) => `ap-${x.id}` === st.id);
+    const a = approvals.get(st.id);
     if (a?.state === 'allowed' || st.status === 'done') return <span className="bd ok">Approved</span>;
     if (a?.state === 'denied' || st.status === 'error') return <span className="bd h">Rejected</span>;
     return <span className="bd ap">Needs approval</span>;
@@ -36,7 +37,8 @@ function badge(st: Step, approvals: ApprovalCall[]) {
 }
 
 export function SessionList({ s, notes = true, last, live }: { s: RunState; notes?: boolean; last?: number; live?: boolean }) {
-  const allLines = sessionLines(s, notes).map((l, i) => ({ ...l, no: i + 1 }));
+  const allLines = useMemo(() => sessionLines(s, notes).map((l, i) => ({ ...l, no: i + 1 })), [s, notes]);
+  const byStep = useMemo(() => new Map(s.approvals.map((a) => [`ap-${a.id}`, a])), [s.approvals]);
   const lines = last ? allLines.slice(-last) : allLines;
   if (lines.length === 0) {
     return <ol className="ses"><li><span className="tm">…</span><span className="tn" /><span className="dim">{s.status === 'error' ? 'The session could not be read.' : 'Waiting for the first event.'}</span><span /></li></ol>;
@@ -54,7 +56,7 @@ export function SessionList({ s, notes = true, last, live }: { s: RunState; note
             {st.kind === 'message'
               ? <span className="o note">{st.text}</span>
               : <span><b>{st.name}</b>{(st.summary || st.args) && <span className="o">{st.summary ?? st.args}{d}</span>}</span>}
-            {badge(st, s.approvals) ?? <span />}
+            {badge(st, byStep) ?? <span />}
           </li>
         );
       })}
