@@ -60,6 +60,9 @@ export interface VendorFlag {
   since: string; source: string; detail: string;
 }
 
+/** A paged list response from the API. */
+export interface Page<T> { items: T[]; nextCursor: string | null; total?: number }
+
 export interface InboxItem {
   id: string; receivedAt: string; from: string; replyTo?: string; subject: string; vendorId?: string;
   signals: string[]; action: 'none' | 'vendor_flagged'; excerpt: string;

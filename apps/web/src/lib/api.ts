@@ -1,4 +1,4 @@
-import type { Api, AuditEntry, CaseEntry, RunSummary, WorkspacePayout, ResultPayload, RunEvent, Settings, XeroStatus } from './types';
+import type { Api, AuditEntry, CaseEntry, InboxItem, Page, RunSummary, WorkspacePayout, ResultPayload, RunEvent, Settings, Vendor, XeroStatus } from './types';
 import { ApiDown, NoSession, NotSignedIn } from './errors';
 import { cursorQuery, type CursorPage, type CursorParams } from '../components/usePaginatedQuery';
 
@@ -135,4 +135,28 @@ export const pagedApi = {
   payouts: (cur: CursorParams, f: ListFilters = {}, signal?: AbortSignal) => getPage<WorkspacePayout>('/payouts', cur, f, signal),
   audit: (cur: CursorParams, f: ListFilters = {}, signal?: AbortSignal) => getPage<AuditEntry>('/audit', cur, f, signal),
   approvals: (cur: CursorParams, f: ListFilters = {}, signal?: AbortSignal) => getPage<{ runId: string; status: string }>('/approvals', cur, f, signal),
+};
+
+const pageGet = <T>(path: string, query: string, signal?: AbortSignal): Promise<Page<T>> =>
+  call(`${BASE}${path}${query}`, signal ? { signal } : undefined).then((r) => j<Page<T>>(r));
+
+/** Paged list endpoints taking a ready query string from cursorQuery(). */
+export const pagedRaw = {
+  vendors: (query: string, signal?: AbortSignal) => pageGet<Vendor>('/vendors', query, signal),
+  inbox: (query: string, signal?: AbortSignal) => pageGet<InboxItem>('/inbox', query, signal),
+  payouts: (query: string, signal?: AbortSignal) => pageGet<WorkspacePayout>('/payouts', query, signal),
+  /** The API has no by-id route, so search by id and match exactly. */
+  vendor: async (id: string, signal?: AbortSignal): Promise<Vendor | null> =>
+    (await pageGet<Vendor>('/vendors', `?limit=50&q=${encodeURIComponent(id)}`, signal)).items.find((v) => v.id === id) ?? null,
+  inboxItem: async (id: string, signal?: AbortSignal): Promise<InboxItem | null> => {
+    let cursor = '';
+    for (let i = 0; i < 10; i++) {
+      const r = await pageGet<InboxItem>('/inbox', `?limit=200${cursor}`, signal);
+      const hit = r.items.find((m) => m.id === id);
+      if (hit) return hit;
+      if (!r.nextCursor) return null;
+      cursor = `&cursor=${encodeURIComponent(r.nextCursor)}`;
+    }
+    return null;
+  },
 };
