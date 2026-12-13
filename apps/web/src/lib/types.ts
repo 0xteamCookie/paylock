@@ -11,6 +11,8 @@ export type { RunResult, PaymentRow, CoreVendor, GateVerdict, Minor, Currency, C
 export type Ccy = 'INR' | 'GBP' | 'EUR' | 'USD';
 export interface Money { amount: number; currency: Ccy }
 
+export interface CurrentUser { name: string; email: string; role: string }
+
 export interface Workspace {
   name: string; demo: boolean; homeCountry: string; countryPacks: string[];
   connections: Connection[];
@@ -58,7 +60,7 @@ export interface Notice {
 }
 
 export interface Settings {
-  defaultModel: string; railsByCurrency: Record<Ccy, string>; countryPacks: string[]; homeCountry: string;
+  workspaceName: string; demo: boolean; defaultModel: string; railsByCurrency: Record<Ccy, string>; countryPacks: string[]; homeCountry: string;
   dualApprovalLimit: Record<Ccy, number>; newVendorLimit: Record<Ccy, number>; watchdogSeconds: number;
   notify: { email: string[]; slack: boolean; inApp: true }; schedule?: { cron: string; source: string };
 }
@@ -119,10 +121,11 @@ export interface Api {
   listModels(): Promise<ModelList>;
   startRun(opts: StartOptions): Promise<StartedRun>;
   openEvents(runId: string, onEvent: (e: RunEvent) => void, signal: AbortSignal): Promise<void>;
-  approve(runId: string, toolCallId: string, decision: 'allow' | 'deny', reason?: string): Promise<void>;
+  approve(runId: string, toolCallId: string, decision: 'allow' | 'deny', reason?: string, secondApprover?: string): Promise<void>;
   getResult(runId: string): Promise<ResultPayload | null>;
   fileUrl(runId: string, name: 'bank_upload.csv' | 'audit.json'): string;
 
+  me(): Promise<CurrentUser>;
   getWorkspace(): Promise<Workspace>;
   listRuns(status?: RunStatus): Promise<RunSummary[]>;
   runPayouts(runId: string): Promise<Payout[]>;

@@ -101,6 +101,9 @@ export function Shell() {
   const ws = useLoad(() => api.getWorkspace(), []);
   const active = useLoad(() => api.listRuns(), [], 15000);
   const inbox = useLoad(() => api.listInbox(), [], 30000);
+  const me = useLoad(() => api.me(), []);
+  const down = (ws.error && !ws.data) || (active.error && !active.data);
+  const retry = () => { ws.reload(); active.reload(); me.reload(); changed(); };
 
   // Watch every run that may be waiting for a signature, so approvals show up wherever you are.
   useEffect(() => {
@@ -134,12 +137,21 @@ export function Shell() {
           </nav>
           <div className="afoot">
             <b>{w?.name ?? 'Workspace'}</b>
+            {me.data && <span className="k">{me.data.name}</span>}
             {w && <span className="k">Home country {w.homeCountry}{w.countryPacks.length ? `, ${w.countryPacks.join(', ')} pack` : ''}</span>}
             {w?.demo && <span className="k">Demo workspace</span>}
             <Link to="/">Back to site</Link>
           </div>
         </aside>
-        <main className="amain" ref={main} tabIndex={-1}>{el}</main>
+        <main className="amain" ref={main} tabIndex={-1}>
+          {down && (
+            <div className="banner" role="alert" style={{ display: 'flex', gap: 12, alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap' }}>
+              <span><b>Paylock cannot reach its server.</b> Nothing is lost. What you see may be out of date until it is back.</span>
+              <button className="b" onClick={retry}>Try again</button>
+            </div>
+          )}
+          {el}
+        </main>
       </div>
       <Toaster />
     </div>

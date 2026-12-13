@@ -1,10 +1,9 @@
 import { useState, type ReactNode } from 'react';
-import { api, MOCK } from '../../lib/api';
+import { api } from '../../lib/api';
 import { errText } from '../../lib/errors';
 import { dateTime, money } from '../../lib/format';
 import { CONN_STATUS, providerLabel } from '../../lib/labels';
 import { changed, useLoad } from '../../lib/load';
-import { mockConnect } from '../../lib/mock';
 import { Link, navigate } from '../../lib/router';
 import { useSessions } from '../../lib/sessions';
 import type { CaseInspection, Connection, StartOptions } from '../../lib/types';
@@ -49,10 +48,7 @@ function Accounting({ conns }: { conns: Connection[] }) {
   const xeroConn: Connection = xs ? { kind: 'accounting', provider: 'xero', status: xs.connected ? 'connected' : 'not_connected', ...(xs.org ? { detail: xs.org } : {}) } : byProv('xero') ?? { kind: 'accounting', provider: 'xero', status: 'not_connected' };
   const qbo = byProv('qbo') ?? { kind: 'accounting', provider: 'qbo', status: 'not_connected' as const };
 
-  const connect = (p: string) => {
-    if (MOCK) { mockConnect(p); xero.reload(); changed(); toast(p === 'xero' ? 'Xero connected (demo company).' : `${providerLabel(p)} is not available in the demo.`); return; }
-    window.location.href = api.connectUrl(p);
-  };
+  const connect = (p: string) => { window.location.href = api.connectUrl(p); };
   const sync = async () => {
     setSyncing(true); setSyncErr(null);
     try {
@@ -86,7 +82,7 @@ function Accounting({ conns }: { conns: Connection[] }) {
               <div className="btns"><button className="b pri" disabled={syncing || busy} onClick={() => void sync()}>{syncing ? 'Syncing…' : 'Sync bills now'}</button><button className="b" onClick={() => void disconnect()}>Disconnect</button></div>
             </>
           ) : <div className="btns"><button className="b pri" onClick={() => connect('xero')}>Connect Xero</button></div>)}
-          {card(qbo, qbo.status === 'connected' ? null : <div className="btns"><button className="b" onClick={() => connect('qbo')}>Connect QuickBooks</button></div>)}
+          {card(qbo, qbo.status === 'connected' ? null : <div className="btns"><button className="b" disabled title="Not available yet">QuickBooks, not available yet</button></div>)}
         </div>
         {(syncErr || err) && <p className="err" role="alert">{syncErr ?? err}</p>}
         <p className="hint">Paylock reads the bills marked ready to pay, the vendors and their bank details, and the invoice PDFs. After the payout it writes back paid, or held with the reason.{files?.status === 'connected' ? ` Until then, runs read files from ${files.detail ?? 'the upload folder'}.` : ''}</p>
@@ -119,9 +115,9 @@ function Upload() {
       <div className="pb frm">
         <div className="full">
           <span className="fl">Folder</span>
-          {cases.data && cases.data.length > 0 && (
+          {cases.data && cases.data.some((c) => c.kind !== 'sample') && (
             <div className="cases" style={{ marginBottom: 10 }}>
-              {cases.data.slice(0, 6).map((c) => (
+              {cases.data.filter((c) => c.kind !== 'sample').slice(0, 6).map((c) => (
                 <label key={c.path} className="case">
                   <input type="radio" name="case" value={c.path} checked={path === c.path} onChange={() => { setPath(c.path); void read(c.path); }} />
                   <b>{c.id}</b><span>{c.path}</span>
@@ -130,7 +126,7 @@ function Upload() {
             </div>
           )}
           <div style={{ display: 'flex', gap: 8 }}>
-            <input className="inp" style={{ flex: 1 }} aria-label="Folder path" value={path} placeholder="uploads/week-51" onChange={(e) => setPath(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') void read(path); }} />
+            <input className="inp" style={{ flex: 1 }} aria-label="Folder path" value={path} placeholder="uploads/your-folder" onChange={(e) => setPath(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') void read(path); }} />
             <button className="b" disabled={!path.trim() || reading} onClick={() => void read(path)}>{reading ? 'Reading…' : 'Read folder'}</button>
           </div>
           <p className="hint">A folder under uploads/, samples/ or cases/ with the payment run, vendor master and ledger (CSV or XLSX), plus emails and invoice PDFs.</p>

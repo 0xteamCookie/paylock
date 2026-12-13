@@ -1,17 +1,28 @@
 import type { Api, CaseEntry, ResultPayload, RunEvent, Settings, XeroStatus } from './types';
-import { mockApi } from './mock';
-import { NoSession } from './errors';
+import { ApiDown, NoSession } from './errors';
 
-export const MOCK = new URLSearchParams(window.location.search).get('mock') === '1';
 const BASE = '/api';
+
+/** fetch that reports an unreachable API (no answer, or the dev proxy's 502 to 504) as ApiDown. */
+async function call(input: string, init?: RequestInit): Promise<Response> {
+  let res: Response;
+  try {
+    res = await fetch(input, init);
+  } catch (e) {
+    if (e instanceof DOMException && e.name === 'AbortError') throw e;
+    throw new ApiDown();
+  }
+  if (res.status === 502 || res.status === 503 || res.status === 504) throw new ApiDown();
+  return res;
+}
 
 async function j<T>(res: Response): Promise<T> {
   if (!res.ok) throw new Error(`${res.status} ${res.statusText}: ${(await res.text()).slice(0, 200)}`);
   return (await res.json()) as T;
 }
-const get = async <T>(p: string): Promise<T> => j<T>(await fetch(`${BASE}${p}`));
+const get = async <T>(p: string): Promise<T> => j<T>(await call(`${BASE}${p}`));
 const send = async <T>(method: string, p: string, body: unknown): Promise<T> =>
-  j<T>(await fetch(`${BASE}${p}`, { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }));
+  j<T>(await call(`${BASE}${p}`, { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }));
 const qs = (o: Record<string, string | undefined>) => {
   const s = new URLSearchParams(Object.entries(o).filter((e): e is [string, string] => !!e[1])).toString();
   return s ? `?${s}` : '';
@@ -53,21 +64,22 @@ const realApi: Api = {
   listModels: () => get('/models'),
   startRun: ({ caseDir, model, name, trigger }) => send('POST', '/runs', { caseDir, ...(model ? { model } : {}), ...(name ? { name } : {}), ...(trigger ? { trigger } : {}) }),
   openEvents: async (runId, onEvent, signal) => {
-    const res = await fetch(`${BASE}/runs/${runId}/events`, { signal, headers: { accept: 'text/event-stream' } });
+    const res = await call(`${BASE}/runs/${runId}/events`, { signal, headers: { accept: 'text/event-stream' } });
     if (res.status === 404) throw new NoSession('No live session for this run.');
     return readSse(res, onEvent, signal);
   },
-  approve: async (runId, toolCallId, decision, reason) => {
-    await send('POST', `/runs/${runId}/approvals`, { toolCallId, decision, reason });
+  approve: async (runId, toolCallId, decision, reason, secondApprover) => {
+    await send('POST', `/runs/${runId}/approvals`, { toolCallId, decision, ...(reason ? { reason } : {}), ...(secondApprover ? { secondApprover } : {}) });
   },
   getResult: async (runId) => {
-    const res = await fetch(`${BASE}/runs/${runId}/result`);
+    const res = await call(`${BASE}/runs/${runId}/result`);
     if (res.status === 404 || res.status === 409) return null;
     const body = await j<Partial<ResultPayload>>(res);
     return body.result ? (body as ResultPayload) : null; // null until the gate has written decisions
   },
   fileUrl: (runId, name) => `${BASE}/runs/${runId}/files/${name}`,
 
+  me: () => get('/me'),
   getWorkspace: () => get('/workspace'),
   listRuns: (status) => get(`/runs${qs({ status })}`),
   runPayouts: (runId) => get(`/runs/${runId}/payouts`),
@@ -81,7 +93,7 @@ const realApi: Api = {
   putSettings: (patch: Partial<Settings>) => send('PUT', '/settings', patch),
 
   xeroStatus: async () => {
-    const res = await fetch(`${BASE}/connect/xero/status`);
+    const res = await call(`${BASE}/connect/xero/status`);
     if (res.status === 404) return null;
     return j<XeroStatus>(res);
   },
@@ -90,18 +102,4 @@ const realApi: Api = {
   connectUrl: (provider) => `${BASE}/connect/${provider}`,
 };
 
-export const api: Api = MOCK ? mockApi : realApi;
-
-/** In mock mode there is no server file, so build the download in the browser. */
-export function downloadMock(name: 'bank_upload.csv' | 'audit.json', data: ResultPayload): void {
-  let body: string;
-  if (name === 'audit.json') body = JSON.stringify(data, null, 2);
-  else {
-    const rows = data.payouts.map((p) => [p.reference ?? '', p.vendorId, p.account ?? '', p.ifsc ?? '', (p.amount / 100).toFixed(2), p.currency].join(','));
-    body = ['reference,vendor_id,account,ifsc_or_iban,amount,currency', ...rows].join('\n');
-  }
-  const url = URL.createObjectURL(new Blob([body], { type: 'text/plain' }));
-  const a = document.createElement('a');
-  a.href = url; a.download = name; a.click();
-  URL.revokeObjectURL(url);
-}
+export const api: Api = realApi;

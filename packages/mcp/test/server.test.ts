@@ -98,3 +98,26 @@ describe('verify_bank_account', () => {
     expect((await call('verify_bank_account', { runId: data.runId, vendorId: 'NOPE' })).isError).toBe(true);
   });
 });
+
+describe('runs root', () => {
+  it('puts a run in the workspace runs dir when the API created its folder there, else in the CLI root', async () => {
+    const ws = fs.mkdtempSync(path.join(os.tmpdir(), 'paylock-ws-'));
+    const cli = fs.mkdtempSync(path.join(os.tmpdir(), 'paylock-cli-'));
+    const saved = { ws: process.env.PAYLOCK_WORKSPACE_RUNS_DIR, cli: process.env.PAYLOCK_RUNS_DIR };
+    process.env.PAYLOCK_WORKSPACE_RUNS_DIR = ws;
+    process.env.PAYLOCK_RUNS_DIR = cli;
+    try {
+      fs.mkdirSync(path.join(ws, 'run-ws0001'));
+      const server = createPaylockServer({});
+      const [a, b] = InMemoryTransport.createLinkedPair();
+      const client = new Client({ name: 't', version: '0' });
+      await Promise.all([server.connect(a), client.connect(b)]);
+      for (const runId of ['run-ws0001', 'run-cli001']) await client.callTool({ name: 'load_case', arguments: { caseDir: CASE, runId } });
+      expect(fs.existsSync(path.join(ws, 'run-ws0001', 'state.sqlite'))).toBe(true);
+      expect(fs.existsSync(path.join(cli, 'run-cli001', 'state.sqlite'))).toBe(true);
+      expect(fs.existsSync(path.join(ws, 'run-cli001'))).toBe(false);
+    } finally {
+      for (const [k, v] of [['PAYLOCK_WORKSPACE_RUNS_DIR', saved.ws], ['PAYLOCK_RUNS_DIR', saved.cli]] as const) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
+    }
+  });
+});

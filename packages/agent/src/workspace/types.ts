@@ -8,6 +8,7 @@ export interface Connection {
   status: 'connected' | 'not_connected' | 'error';
   detail?: string;
 }
+export interface CurrentUser { name: string; email: string; role: string }
 export interface Workspace { name: string; demo: boolean; homeCountry: string; countryPacks: string[]; connections: Connection[] }
 
 export type RunStatus = 'running' | 'awaiting_approval' | 'approved' | 'rejected' | 'finalised_by_watchdog' | 'failed';
@@ -43,7 +44,7 @@ export interface Notice {
 }
 
 export interface Settings {
-  defaultModel: string; railsByCurrency: Record<Ccy, string>; countryPacks: string[]; homeCountry: string;
+  workspaceName: string; demo: boolean; defaultModel: string; railsByCurrency: Record<Ccy, string>; countryPacks: string[]; homeCountry: string;
   dualApprovalLimit: Record<Ccy, number>; newVendorLimit: Record<Ccy, number>; watchdogSeconds: number;
   notify: { email: string[]; slack: boolean; inApp: true }; schedule?: { cron: string; source: string };
 }

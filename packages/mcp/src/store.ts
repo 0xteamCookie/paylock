@@ -5,6 +5,7 @@ import path from 'node:path';
 import { randomBytes } from 'node:crypto';
 import type { AgentFinding, CaseInput, InvoiceExtraction, StatementReconciliation } from '../../core/src/types.js';
 import { ToolFail } from './util.js';
+import { workspaceRunsDir } from './workspaceData.js';
 
 /** Marker file the agent writes in a run folder when approvals are answered automatically (eval only). */
 export const EVAL_MARKER = 'eval_auto_approve';
@@ -13,6 +14,12 @@ export const RUN_ID_RE = /^[A-Za-z0-9_-]{6,64}$/;
 
 export function runsRoot(): string {
   return process.env.PAYLOCK_RUNS_DIR ?? path.join(process.cwd(), '.runs');
+}
+
+/** The root a run lives in: the workspace runs dir when the API created the run there, else the CLI and eval root. */
+export function runsRootFor(runId: string): string {
+  const ws = workspaceRunsDir();
+  return RUN_ID_RE.test(runId) && fs.existsSync(path.join(ws, runId)) ? ws : runsRoot();
 }
 
 export function newRunId(): string {

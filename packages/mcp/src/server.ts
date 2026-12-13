@@ -19,7 +19,7 @@ import { buildCard, releasableRowIds } from './card.js';
 import { proposeDecisions, readDecisions } from './gate.js';
 import { sendSupplierMail, type MailOptions } from './mail.js';
 import { assertNotDenied, recordDenial, releasePayments, updateVendorBank } from './release.js';
-import { newRunId, RUN_ID_RE, runsRoot, Store } from './store.js';
+import { newRunId, RUN_ID_RE, runsRoot, runsRootFor, Store } from './store.js';
 import { applyWorkspaceOverlay, effectiveEnv } from './workspaceData.js';
 import { canonical, ok, paginate, sha, toFail, ToolFail, type ToolResult } from './util.js';
 
@@ -34,7 +34,7 @@ export interface ServerContext {
 const stores = new Map<string, Store>();
 
 function storeFor(ctx: ServerContext, runId: string): Store {
-  const root = ctx.root ?? runsRoot();
+  const root = ctx.root ?? runsRootFor(runId);
   const key = `${root}|${runId}`;
   let s = stores.get(key);
   if (!s) {
@@ -165,7 +165,7 @@ export function createPaylockServer(ctx: ServerContext = {}): McpServer {
     async ({ caseDir, runId: given }) => {
       const abs = path.resolve(caseDir);
       if (!fs.existsSync(abs) || !fs.statSync(abs).isDirectory()) throw new ToolFail(`Case folder not found: ${caseDir}`, 'Pass the path of an existing case folder.');
-      const root = ctx.root ?? runsRoot();
+      const root = ctx.root ?? (given ? runsRootFor(given) : runsRoot());
       if (given !== undefined && !RUN_ID_RE.test(given)) {
         throw new ToolFail(`Bad run id "${given}".`, 'Use only letters, digits, - and _, 6 to 64 characters. Or leave runId out to get a new one.');
       }

@@ -5,6 +5,7 @@ import { RUN_ID_RE } from '../../../mcp/src/store.js';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import type { WorkspaceCtx } from './ctx.js';
+import { currentUser } from './identity.js';
 import { inboxAddress, listInbox, DEFAULT_MAILPIT_URL } from './inbox.js';
 import { listNotices, markRead } from './notify.js';
 import { allPayouts, auditEntries, listRuns, runPayouts, type LiveRun } from './runs.js';
@@ -58,15 +59,14 @@ async function connections(ctx: WorkspaceCtx): Promise<Connection[]> {
 
 async function workspace(ctx: WorkspaceCtx): Promise<Workspace> {
   const s = await readSettings(ctx);
-  const demoEnv = ctx.env.PAYLOCK_DEMO?.trim().toLowerCase();
-  const demo = demoEnv ? ['1', 'true', 'yes'].includes(demoEnv) : Object.values(s.railsByCurrency).every((r) => r === 'mock');
-  return { name: ctx.env.PAYLOCK_WORKSPACE_NAME || 'Paylock workspace', demo, homeCountry: s.homeCountry, countryPacks: s.countryPacks, connections: await connections(ctx) };
+  return { name: s.workspaceName, demo: s.demo, homeCountry: s.homeCountry, countryPacks: s.countryPacks, connections: await connections(ctx) };
 }
 
 export async function workspaceRoute(ctx: WorkspaceCtx, h: RouteHelpers, req: IncomingMessage, res: ServerResponse, url: URL, parts: string[]): Promise<boolean> {
   const get = req.method === 'GET';
   const [a, b, c] = parts;
 
+  if (get && url.pathname === '/me') return h.json(res, 200, currentUser(req, ctx.env)), true;
   if (get && url.pathname === '/workspace') return h.json(res, 200, await workspace(ctx)), true;
   if (get && url.pathname === '/runs') return h.json(res, 200, listRuns(ctx, h.live(), url.searchParams.get('status') || undefined)), true;
   if (get && a === 'runs' && b && c === 'payouts' && parts.length === 3) {

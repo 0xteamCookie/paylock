@@ -52,7 +52,7 @@ export function Runs() {
             <div className="tw">
               {!runs.data ? <Skeleton lines={5} /> : list.length === 0 ? (
                 all.length === 0
-                  ? <Empty title="No runs yet." action={<Link className="b pri" to="/app/new">Connect and start a run</Link>}>Connect your accounting system so a run starts when bills are ready to pay, or start one from files.</Empty>
+                  ? <Empty title="No runs yet." action={<Link className="b pri" to="/app/new">Connect Xero or upload a payment run</Link>}>Connect Xero or upload a payment run. Each run shows up here with its decisions and who signed it.</Empty>
                   : <Empty title="No runs match." action={<button className="b" onClick={() => { setF('all'); setQ(''); }}>Clear filters</button>}>Clear the search or pick another status.</Empty>
               ) : (
                 <table className="t" style={{ minWidth: 1000 }}>
