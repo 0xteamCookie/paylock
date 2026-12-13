@@ -181,11 +181,12 @@ export function createAuthService(o: AuthOptions) {
     return { ok: true, person: personOf(e)! };
   }
 
-  function setRole(email: string, role: unknown): R {
+  function setRole(by: CurrentUser, email: string, role: unknown): R {
     const e = normEmail(email);
     const m = getMember(e);
     if (!m) return fail(404, 'No such person.');
     if (!isRole(role)) return fail(400, 'Role must be owner, approver or clerk.');
+    if (e === normEmail(by.email) && role !== m.role) return fail(400, 'You cannot change your own role. Ask another owner.');
     if (m.role === 'owner' && role !== 'owner' && owners() <= 1) return fail(400, 'The workspace needs at least one owner.');
     db.prepare('UPDATE workspace_member SET role = ? WHERE email = ?').run(role, e);
     return { ok: true, person: personOf(e)! };
@@ -195,6 +196,7 @@ export function createAuthService(o: AuthOptions) {
     const e = normEmail(email);
     const m = getMember(e);
     if (!m) return fail(404, 'No such person.');
+    if (e === normEmail(by.email)) return fail(400, 'You cannot remove yourself. Ask another owner.');
     if (m.role === 'owner' && owners() <= 1) return fail(400, 'The workspace needs at least one owner.');
     db.prepare('DELETE FROM workspace_member WHERE email = ?').run(e);
     db.prepare('DELETE FROM session WHERE userId IN (SELECT id FROM user WHERE lower(email) = ?)').run(e);

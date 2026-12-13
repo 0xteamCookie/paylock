@@ -655,3 +655,14 @@ dl.kv2.inv dd{text-align:left}
 .signin-go{margin-top:14px}
 .signin-alt{display:flex;flex-wrap:wrap;gap:4px 8px;margin-top:10px}
 .ui-input.otp{height:48px;font:500 22px var(--mono);letter-spacing:.45em;text-align:center}
+/* settings form */
+.fs{border:0;padding:0;margin:0;min-width:0}
+.fw-lg{max-width:420px}.fw-md{max-width:320px}.fw-sm{max-width:120px}
+.fgrid{display:grid;grid-template-columns:repeat(2,minmax(0,260px));gap:14px 16px}
+.chks{margin-top:12px;display:grid;gap:8px;justify-items:start}
+.savebar.is-sticky{position:sticky;bottom:0;background:#fff;z-index:20;box-shadow:0 -1px 0 var(--line)}
+.savebar .grow{flex:1}
+.mb{margin-bottom:12px}
+@media(max-width:640px){.fgrid{grid-template-columns:minmax(0,1fr)}}
+.people-t .ui-table{min-width:0}
+.people-st{margin-top:6px}

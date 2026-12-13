@@ -422,7 +422,7 @@ async function handle(req: IncomingMessage, res: ServerResponse, repoRoot: strin
     }
     if (req.method === 'PUT' && parts.length === 1) {
       const b = await readBody(req);
-      const r = svc.setRole(String(b.email ?? ''), b.role);
+      const r = svc.setRole(user, String(b.email ?? ''), b.role);
       if (r.ok) try { addEvent(ctx, { actor: 'owner', action: 'person_role_changed', detail: `${user.name} made ${r.person!.email} ${r.person!.role}.` }); } catch { /* the audit note never blocks */ }
       return reply(r);
     }
