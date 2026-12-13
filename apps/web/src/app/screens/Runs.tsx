@@ -1,83 +1,140 @@
-import { useState } from 'react';
-import { api } from '../../lib/api';
-import { dateTime, dur, moneyList, sumMoney, usd, fmtMoney } from '../../lib/format';
+import { useMemo } from 'react';
+import { pagedApi } from '../../lib/api';
+import { dateTime, dur, fmtMoney, sumMoney, usd } from '../../lib/format';
 import { useLoad } from '../../lib/load';
 import { Link, navigate } from '../../lib/router';
-import type { RunSummary } from '../../lib/types';
-import { DBar, Empty, Head, LoadError, RunChip, Search, Seg, Skeleton } from '../ui';
+import type { RunStatus, RunSummary } from '../../lib/types';
+import { useAutoRefresh, useSearchParam, useSortParam } from '../../lib/useListState';
+import { Badge, Banner, Button, DataTable, EmptyState, Input, Pagination, Select, Skeleton, StatusPill, useUrlState, usePaginatedQuery, type Column } from '../../components';
+import { openNewRun } from '../NewRunDialog';
+import { Head } from '../ui';
+import './lists.css';
 
 const TRIGGER: Record<RunSummary['trigger'], string> = { upload: 'On upload', schedule: 'Payment day', connector: 'Bills ready to pay', manual: 'Started by hand' };
 export const triggerLabel = (t: RunSummary['trigger']) => TRIGGER[t] ?? t;
 
-type Filter = 'all' | 'awaiting' | 'approved' | 'rejected';
-const inFilter = (r: RunSummary, f: Filter) =>
-  f === 'all' || (f === 'awaiting' ? r.status === 'awaiting_approval' || r.status === 'running' : f === 'approved' ? r.status === 'approved' : r.status === 'rejected' || r.status === 'failed');
+const STATUS_OPTIONS: { value: 'all' | RunStatus; label: string }[] = [
+  { value: 'all', label: 'All statuses' }, { value: 'running', label: 'Running' }, { value: 'awaiting_approval', label: 'Awaiting approval' },
+  { value: 'approved', label: 'Approved' }, { value: 'rejected', label: 'Rejected' }, { value: 'failed', label: 'Failed' }, { value: 'finalised_by_watchdog', label: 'Watchdog finalised' },
+];
+const TRIGGER_OPTIONS = [{ value: 'all', label: 'All triggers' }, ...Object.entries(TRIGGER).map(([value, label]) => ({ value, label }))];
+const SORT_KEYS = ['startedAt', 'name', 'status', 'payments'];
+const KPI_RUNS = 200;
+
+const baseName = (p: string) => p.split(/[\\/]/).filter(Boolean).pop() ?? p;
+
+function Decisions({ c }: { c: RunSummary['counts'] }) {
+  const n = c.release + c.adjust + c.hold;
+  if (!n) return <span className="dim sm1">In progress</span>;
+  return (
+    <>
+      <div className="ls-dbar" aria-hidden="true">
+        <i style={{ width: `${(c.release / n) * 100}%`, background: 'var(--rel)' }} />
+        <i style={{ width: `${(c.adjust / n) * 100}%`, background: 'var(--adj)' }} />
+        <i style={{ width: `${(c.hold / n) * 100}%`, background: 'var(--hold)' }} />
+      </div>
+      <div className="ls-dcount">{c.release} release · {c.adjust} adjust · {c.hold} hold</div>
+    </>
+  );
+}
 
 export function Runs() {
-  const runs = useLoad(() => api.listRuns(), [], 10000);
-  const [f, setF] = useState<Filter>('all');
-  const [q, setQ] = useState('');
-  const all = runs.data ?? [];
+  const [status, setStatus] = useUrlState('status');
+  const [trigger, setTrigger] = useUrlState('trigger');
+  const [q, setQ] = useSearchParam();
+  const [qUrl] = useUrlState('q');
+  const { sort, onSortChange, param: sortParam } = useSortParam(SORT_KEYS, { key: 'startedAt', dir: 'desc' });
 
-  const now = new Date();
-  const month = all.filter((r) => { const d = new Date(r.startedAt); return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth(); });
-  const kpiBase = month.length ? month : all;
-  const kpiLabel = month.length ? now.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }) : 'all runs';
-  const costed = kpiBase.filter((r) => r.costUsd !== undefined);
-  const awaiting = all.filter((r) => r.status === 'awaiting_approval').length;
-  const held = sumMoney(kpiBase.flatMap((r) => r.held));
+  const list = usePaginatedQuery(
+    (cur, signal) => pagedApi.runs(cur, { status: status ?? undefined, trigger: trigger ?? undefined, q: qUrl ?? undefined, sort: sortParam }, signal),
+    { pageSize: 50, deps: [status, trigger, qUrl, sortParam] },
+  );
+  useAutoRefresh(list.reload);
 
-  const needle = q.trim().toLowerCase();
-  const list = all.filter((r) => inFilter(r, f) && (!needle || `${r.name} ${r.source} ${r.model} ${r.id}`.toLowerCase().includes(needle)));
+  const kpi = useLoad(async () => {
+    const [recent, pending] = await Promise.all([
+      pagedApi.runs({ limit: KPI_RUNS }, { sort: '-startedAt' }),
+      pagedApi.approvals({ limit: KPI_RUNS }, { status: 'pending' }),
+    ]);
+    return { recent, pending };
+  }, [], 30000);
+
+  const stats = useMemo(() => {
+    if (!kpi.data) return null;
+    const { recent, pending } = kpi.data;
+    const items = recent.items;
+    const now = new Date();
+    const month = items.filter((r) => { const d = new Date(r.startedAt); return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth(); });
+    const base = month.length ? month : items;
+    const capped = (recent.total ?? items.length) > items.length && base.length === items.length;
+    const label = capped ? `the latest ${items.length} runs` : month.length ? now.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }) : 'all runs';
+    const costed = base.filter((r) => r.costUsd !== undefined);
+    const pendingIds = (pending.total ?? 0) <= pending.items.length ? new Set(pending.items.map((a) => a.runId)) : null;
+    return {
+      label, runs: base.length, total: recent.total ?? items.length,
+      payments: base.reduce((n, r) => n + r.payments, 0), holds: base.reduce((n, r) => n + r.counts.hold, 0),
+      held: sumMoney(base.flatMap((r) => r.held)),
+      avgCost: costed.length ? costed.reduce((n, r) => n + (r.costUsd ?? 0), 0) / costed.length : null,
+      awaiting: pending.total ?? pending.items.length, pendingIds,
+    };
+  }, [kpi.data]);
+
+  const filtered = !!(status || trigger || qUrl);
+  const clear = () => { setStatus(null); setTrigger(null); setQ(''); };
+
+  const columns: Column<RunSummary>[] = [
+    { key: 'name', header: 'Run', sortable: true, cell: (r) => (<><Link className="ls-name" to={`/app/runs/${r.id}`} tabIndex={-1}>{r.name}</Link><span className="cell2" title={r.source}>{baseName(r.source)}</span></>) },
+    {
+      key: 'status', header: 'Status', sortable: true,
+      cell: (r) => {
+        const expired = r.status === 'awaiting_approval' && !!stats?.pendingIds && !stats.pendingIds.has(r.id);
+        return expired
+          ? <><Badge tone="warn" dot>Approval expired</Badge><span className="cell2">Start the run again</span></>
+          : <StatusPill status={r.status} />;
+      },
+    },
+    { key: 'payments', header: 'Payments', sortable: true, align: 'right', cell: (r) => <span className="num">{r.payments}</span> },
+    { key: 'total', header: 'Total', align: 'right', cell: (r) => <span className="num">{r.totals.length ? r.totals.map((m) => <div key={m.currency}>{fmtMoney(m)}</div>) : '–'}</span> },
+    { key: 'decisions', header: 'Decisions', cell: (r) => <Decisions c={r.counts} /> },
+    { key: 'model', header: 'Model', cell: (r) => r.model || '–' },
+    { key: 'cost', header: 'Cost', align: 'right', cell: (r) => <span className="num">{r.costUsd !== undefined ? usd(r.costUsd) : '–'}</span> },
+    { key: 'time', header: 'Time', align: 'right', cell: (r) => <span className="num">{dur(r.durationMs)}</span> },
+    { key: 'startedAt', header: 'Started', sortable: true, cell: (r) => (<><span className="num">{dateTime(r.startedAt)}</span><span className="cell2">{triggerLabel(r.trigger)}</span></>) },
+  ];
+
+  const empty = filtered
+    ? <EmptyState compact title="No runs match." action={<Button onClick={clear}>Clear filters</Button>}>Clear the search or pick another status.</EmptyState>
+    : <EmptyState compact title="No runs yet." action={<Button variant="primary" onClick={openNewRun}>New run</Button>}>Connect Xero or upload a payment run. Each run shows up here with its decisions and who signed it.</EmptyState>;
 
   return (
     <>
       <Head crumbs={[['Runs']]} title="Payment runs"
         sub="Every run is checked before money moves. A run starts when bills are marked ready to pay, on payment day, or when you start one."
-        acts={<Link className="b pri" to="/app/new">New run</Link>} />
-      {runs.error && !runs.data ? <LoadError error={runs.error} retry={runs.reload} /> : (
-        <>
-          <div className="kpis">
-            <div><b>Runs</b><div className="v">{kpiBase.length}</div><div className="s">{kpiLabel}</div></div>
-            <div><b>Payments reviewed</b><div className="v">{kpiBase.reduce((n, r) => n + r.payments, 0)}</div><div className="s">{kpiBase.reduce((n, r) => n + r.counts.hold, 0)} held</div></div>
-            <div><b>Held</b><div className="v sm">{held.length ? held.map((m) => <div key={m.currency}>{fmtMoney(m)}</div>) : <span className="dim">none</span>}</div></div>
-            <div><b>Awaiting approval</b><div className="v">{awaiting}</div><div className="s">{awaiting === 1 ? 'run' : 'runs'}, see <Link to="/app/approvals">approvals</Link></div></div>
-            <div><b>Avg cost per run</b><div className="v">{costed.length ? usd(costed.reduce((n, r) => n + (r.costUsd ?? 0), 0) / costed.length) : '…'}</div><div className="s">{kpiLabel}</div></div>
+        acts={<Button variant="primary" onClick={openNewRun}>New run</Button>} />
+      {kpi.error && !kpi.data && <Banner tone="error" title="Could not load the totals." onRetry={kpi.reload}>{kpi.error}</Banner>}
+      <div className="kpis">
+        <div><b>Runs</b>{stats ? <><div className="v">{stats.total}</div><div className="s">{stats.runs} in {stats.label}</div></> : <Skeleton lines={2} />}</div>
+        <div><b>Payments reviewed</b>{stats ? <><div className="v">{stats.payments}</div><div className="s">{stats.holds} held</div></> : <Skeleton lines={2} />}</div>
+        <div><b>Held</b>{stats ? <div className="v sm">{stats.held.length ? stats.held.map((m) => <div key={m.currency}>{fmtMoney(m)}</div>) : <span className="dim">none</span>}</div> : <Skeleton lines={2} />}</div>
+        <div><b>Awaiting approval</b>{stats ? <><div className="v">{stats.awaiting}</div><div className="s">{stats.awaiting === 1 ? 'request' : 'requests'}, see <Link to="/app/approvals">approvals</Link></div></> : <Skeleton lines={2} />}</div>
+        <div><b>Avg cost per run</b>{stats ? <><div className="v">{stats.avgCost !== null ? usd(stats.avgCost) : 'n/a'}</div><div className="s">{stats.avgCost !== null ? stats.label : 'No cost data'}</div></> : <Skeleton lines={2} />}</div>
+      </div>
+      <div className="pn">
+        <div className="tools">
+          <div className="l">
+            <Select size="sm" aria-label="Status" value={status ?? 'all'} options={STATUS_OPTIONS} onChange={(v) => setStatus(v === 'all' ? null : v)} />
+            <Select size="sm" aria-label="Trigger" value={trigger ?? 'all'} options={TRIGGER_OPTIONS} onChange={(v) => setTrigger(v === 'all' ? null : v)} />
           </div>
-          <div className="pn">
-            <div className="tools">
-              <div className="l"><Seg label="Status" value={f} onChange={setF} options={[['all', 'All'], ['awaiting', 'Awaiting'], ['approved', 'Approved'], ['rejected', 'Rejected']]} /></div>
-              <div className="r"><Search value={q} onChange={setQ} placeholder="Search runs" /></div>
-            </div>
-            <div className="tw">
-              {!runs.data ? <Skeleton lines={5} /> : list.length === 0 ? (
-                all.length === 0
-                  ? <Empty title="No runs yet." action={<Link className="b pri" to="/app/new">Connect Xero or upload a payment run</Link>}>Connect Xero or upload a payment run. Each run shows up here with its decisions and who signed it.</Empty>
-                  : <Empty title="No runs match." action={<button className="b" onClick={() => { setF('all'); setQ(''); }}>Clear filters</button>}>Clear the search or pick another status.</Empty>
-              ) : (
-                <table className="t" style={{ minWidth: 1000 }}>
-                  <thead><tr><th>Run</th><th>Status</th><th className="r">Payments</th><th className="r">Total</th><th>Decisions</th><th>Model</th><th className="r">Cost</th><th className="r">Time</th><th>Started</th></tr></thead>
-                  <tbody>
-                    {list.map((r) => (
-                      <tr key={r.id} className="rk" tabIndex={0} onClick={() => navigate(`/app/runs/${r.id}`)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); navigate(`/app/runs/${r.id}`); } }}>
-                        <td className="nm"><Link className="strong" to={`/app/runs/${r.id}`} style={{ textDecoration: 'none' }} tabIndex={-1}>{r.name}</Link><span className="cell2">{r.source}</span></td>
-                        <td><RunChip s={r.status} /></td>
-                        <td className="r num">{r.payments}</td>
-                        <td className="r num">{moneyList(r.totals, '\n').split('\n').map((s) => <div key={s}>{s}</div>)}</td>
-                        <td>{r.counts.release + r.counts.adjust + r.counts.hold > 0 ? <DBar c={r.counts} /> : <span className="dim sm1">In progress</span>}</td>
-                        <td style={{ whiteSpace: 'nowrap' }}>{r.model}</td>
-                        <td className="r num">{r.costUsd !== undefined ? usd(r.costUsd) : '…'}</td>
-                        <td className="r num">{dur(r.durationMs)}</td>
-                        <td><span className="num">{dateTime(r.startedAt)}</span><span className="cell2">{triggerLabel(r.trigger)}</span></td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
-            </div>
-          </div>
-        </>
-      )}
+          <div className="r"><Input type="search" aria-label="Search runs" placeholder="Search runs" value={q} onChange={(e) => setQ(e.target.value)} /></div>
+        </div>
+        {list.error && !list.items.length
+          ? <div className="ls-pad"><Banner tone="error" title="Could not load runs." onRetry={list.reload}>{list.error}</Banner></div>
+          : (
+            <DataTable caption="Payment runs" columns={columns} rows={list.items} rowKey={(r) => r.id} loading={list.loading}
+              sort={sort} onSortChange={onSortChange} onRowActivate={(r) => navigate(`/app/runs/${r.id}`)} empty={empty} />
+          )}
+        <Pagination {...list.pagination} label="Runs pages" />
+      </div>
     </>
   );
 }
