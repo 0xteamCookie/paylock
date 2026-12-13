@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import type { DecisionKind, RunStatus } from '../lib/types';
-import { Link } from '../lib/router';
+import { Link, navigate } from '../lib/router';
 
 export function Head({ crumbs, title, sub, acts }: { crumbs: [string, string?][]; title: ReactNode; sub?: ReactNode; acts?: ReactNode }) {
   return (
@@ -31,6 +31,10 @@ export function Seg<T extends string>({ value, options, onChange, label }: { val
       ))}
     </div>
   );
+}
+
+export function SettingsTabs({ value }: { value: 'workspace' | 'people' }) {
+  return <Seg label="Settings sections" value={value} options={[['workspace', 'Workspace'], ['people', 'People']]} onChange={(v) => navigate(v === 'people' ? '/app/settings/people' : '/app/settings')} />;
 }
 
 export function Search({ value, onChange, placeholder }: { value: string; onChange(v: string): void; placeholder: string }) {

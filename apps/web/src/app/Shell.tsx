@@ -12,6 +12,7 @@ import { Inbox } from './screens/Inbox';
 import { Payouts } from './screens/Payouts';
 import { RunReview } from './screens/RunReview';
 import { Runs } from './screens/Runs';
+import { People } from './screens/People';
 import { Settings } from './screens/Settings';
 import { Vendors } from './screens/Vendors';
 import { Toaster } from './ui';
@@ -36,6 +37,7 @@ function route(path: string): { section: Section; title: string; el: ReactElemen
     case '/app/vendors': return { section: 'Vendors', title: 'Vendors', el: <Vendors /> };
     case '/app/payouts': return { section: 'Payouts', title: 'Payouts', el: <Payouts /> };
     case '/app/audit': return { section: 'Audit', title: 'Audit', el: <Audit /> };
+    case '/app/settings/people': return { section: 'Settings', title: 'People', el: <People /> };
     case '/app/settings': return { section: 'Settings', title: 'Settings', el: <Settings /> };
     default: return { section: 'Runs', title: 'Runs', el: <Runs /> };
   }
@@ -140,6 +142,8 @@ export function Shell() {
             {me.data && <span className="k">{me.data.name}</span>}
             {w && <span className="k">Home country {w.homeCountry}{w.countryPacks.length ? `, ${w.countryPacks.join(', ')} pack` : ''}</span>}
             {w?.demo && <span className="k">Demo workspace</span>}
+            {me.data && <span className="k">{me.data.role}</span>}
+            <button className="lnk" style={{ textAlign: 'left', marginTop: 8, font: '500 11px var(--mono)', letterSpacing: '.04em', textTransform: 'uppercase' }} onClick={() => void api.signOut().then(() => changed(), () => changed())}>Sign out</button>
             <Link to="/">Back to site</Link>
           </div>
         </aside>

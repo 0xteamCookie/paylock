@@ -43,7 +43,7 @@ export function readList<T>(ctx: WorkspaceCtx, name: string): T[] {
 }
 export const writeList = (ctx: WorkspaceCtx, name: string, v: unknown[]): void => writeJsonFile(file(ctx, name), v);
 
-export interface WorkspaceEvent { at: string; actor: string; action: string; runId?: string; detail: string }
+export interface WorkspaceEvent { at: string; actor: string; action: string; runId?: string; detail: string; hash?: string }
 export function addEvent(ctx: WorkspaceCtx, e: Omit<WorkspaceEvent, 'at'>): void {
   const all = readList<WorkspaceEvent>(ctx, 'events.json');
   all.push({ at: ctx.now().toISOString(), ...e });

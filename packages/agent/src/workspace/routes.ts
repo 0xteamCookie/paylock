@@ -5,18 +5,18 @@ import { RUN_ID_RE } from '../../../mcp/src/store.js';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import type { WorkspaceCtx } from './ctx.js';
-import { currentUser } from './identity.js';
 import { inboxAddress, listInbox, DEFAULT_MAILPIT_URL } from './inbox.js';
 import { listNotices, markRead } from './notify.js';
 import { allPayouts, auditEntries, listRuns, runPayouts, type LiveRun } from './runs.js';
 import { activeSource, readSettings, sourceDir, updateSettings, validatePatch } from './settings.js';
 import { listVendors } from './vendors.js';
-import type { Ccy, Connection, Workspace } from './types.js';
+import type { Ccy, Connection, CurrentUser, Workspace } from './types.js';
 
 export interface RouteHelpers {
   json(res: ServerResponse, status: number, body: unknown): void;
   readBody(req: IncomingMessage): Promise<Record<string, unknown>>;
   live(): Map<string, LiveRun>;
+  user: CurrentUser;
 }
 
 const RAIL_KEYS: Record<string, string[]> = {
@@ -66,7 +66,7 @@ export async function workspaceRoute(ctx: WorkspaceCtx, h: RouteHelpers, req: In
   const get = req.method === 'GET';
   const [a, b, c] = parts;
 
-  if (get && url.pathname === '/me') return h.json(res, 200, currentUser(req, ctx.env)), true;
+  if (get && url.pathname === '/me') return h.json(res, 200, { ...h.user, workspace: (await readSettings(ctx)).workspaceName }), true;
   if (get && url.pathname === '/workspace') return h.json(res, 200, await workspace(ctx)), true;
   if (get && url.pathname === '/runs') return h.json(res, 200, listRuns(ctx, h.live(), url.searchParams.get('status') || undefined)), true;
   if (get && a === 'runs' && b && c === 'payouts' && parts.length === 3) {
@@ -84,6 +84,7 @@ export async function workspaceRoute(ctx: WorkspaceCtx, h: RouteHelpers, req: In
   }
   if (get && url.pathname === '/settings') return h.json(res, 200, await readSettings(ctx)), true;
   if (req.method === 'PUT' && url.pathname === '/settings') {
+    if (h.user.role === 'clerk') return h.json(res, 403, { error: 'Only an owner or approver can change settings.' }), true;
     const { patch, error } = validatePatch(ctx, await h.readBody(req));
     if (error || !patch) return h.json(res, 400, { error }), true;
     updateSettings(ctx, patch);

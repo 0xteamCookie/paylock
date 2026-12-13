@@ -63,7 +63,7 @@ beforeAll(async () => {
   appendAudit(dir2, RUN2, 'decisions', { finalisedBy: 'watchdog', rows: [{ rowId: 1, decision: 'HOLD' }] });
 
   server = startApi(0, {
-    repoRoot: REPO_ROOT, runsDir, dataDir,
+    auth: 'off', repoRoot: REPO_ROOT, runsDir, dataDir,
     workspace: {
       fetch: fakeFetch,
       sendMail: async (m) => void sent.push(m),
@@ -255,7 +255,7 @@ describe('forwarding inbox and vendor flags', () => {
   });
 
   it('shows the flags on /vendors', async () => {
-    const api = startApi(0, { repoRoot: REPO_ROOT, runsDir: path.join(dir, '.runs'), dataDir: dir, workspace: { fetch: mailpit } });
+    const api = startApi(0, { auth: 'off', repoRoot: REPO_ROOT, runsDir: path.join(dir, '.runs'), dataDir: dir, workspace: { fetch: mailpit } });
     await new Promise((r) => api.once('listening', r));
     const b = `http://127.0.0.1:${(api.address() as AddressInfo).port}`;
     const vendors = (await (await fetch(`${b}/vendors`)).json()) as any[];
@@ -268,12 +268,12 @@ describe('forwarding inbox and vendor flags', () => {
 
 describe('identity, workspace name and the runs dir', () => {
   it('serves /me from PAYLOCK_DEV_USER_* with a default', async () => {
-    expect(await get<any>('/me')).toEqual({ name: 'Workspace owner', email: '', role: 'owner' });
+    expect(await get<any>('/me')).toEqual({ id: 'dev-user', name: 'Workspace owner', email: '', role: 'owner', workspace: expect.any(String) });
     const d = fs.mkdtempSync(path.join(tmp, 'me-'));
-    const api = startApi(0, { repoRoot: REPO_ROOT, dataDir: d, workspace: { env: { PAYLOCK_DEV_USER_NAME: 'Asha Rao', PAYLOCK_DEV_USER_EMAIL: 'asha@example.com', PAYLOCK_DEV_USER_ROLE: 'approver' } } });
+    const api = startApi(0, { auth: 'off', repoRoot: REPO_ROOT, dataDir: d, workspace: { env: { PAYLOCK_DEV_USER_NAME: 'Asha Rao', PAYLOCK_DEV_USER_EMAIL: 'asha@example.com', PAYLOCK_DEV_USER_ROLE: 'approver' } } });
     await new Promise((r) => api.once('listening', r));
     const b = `http://127.0.0.1:${(api.address() as AddressInfo).port}`;
-    expect(await (await fetch(`${b}/me`)).json()).toEqual({ name: 'Asha Rao', email: 'asha@example.com', role: 'approver' });
+    expect(await (await fetch(`${b}/me`)).json()).toEqual({ id: 'dev-user', name: 'Asha Rao', email: 'asha@example.com', role: 'approver', workspace: expect.any(String) });
     api.close();
   });
 
@@ -294,7 +294,7 @@ describe('identity, workspace name and the runs dir', () => {
     fs.mkdirSync(path.join(d, 'runs', '20261202000000-ws0001'), { recursive: true });
     const saved = process.env.PAYLOCK_RUNS_DIR;
     process.env.PAYLOCK_RUNS_DIR = other;
-    const api = startApi(0, { repoRoot: REPO_ROOT, dataDir: d });
+    const api = startApi(0, { auth: 'off', repoRoot: REPO_ROOT, dataDir: d });
     await new Promise((r) => api.once('listening', r));
     try {
       const b = `http://127.0.0.1:${(api.address() as AddressInfo).port}`;
