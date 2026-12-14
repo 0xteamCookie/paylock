@@ -1,8 +1,10 @@
-// Opt-in live probe of the Cashfree and Wise sandboxes: `npm run sandbox:check`.
+// Opt-in live probe of the Cashfree, Wise, Increase and Airwallex sandboxes: `npm run sandbox:check`.
 // Prints PASS/FAIL per call with HTTP status and error code only; never a key, token, header or body.
 // Refuses to run against production hosts. Creates sandbox-only test objects (beneficiary, transfers).
 import { CashfreeBank, errorReason } from '../packages/mcp/src/bank/cashfree.js';
 import { WiseBank } from '../packages/mcp/src/bank/wise.js';
+import { IncreaseBank } from '../packages/mcp/src/bank/increase.js';
+import { AirwallexBank } from '../packages/mcp/src/bank/airwallex.js';
 import { MockBank } from '../packages/mcp/src/bank/mock.js';
 import { DatabaseSync } from 'node:sqlite';
 import type { BankPayRow } from '../packages/mcp/src/bank/types.js';
@@ -10,6 +12,9 @@ import type { BankPayRow } from '../packages/mcp/src/bank/types.js';
 const rows: string[] = [];
 function line(ok: boolean, name: string, status: number | string, detail = ''): void {
   rows.push(`${ok ? 'PASS' : 'FAIL'}  ${name.padEnd(44)} ${String(status).padEnd(6)} ${detail}`.trimEnd());
+}
+function skip(name: string, detail: string): void {
+  rows.push(`SKIP  ${name.padEnd(44)} ${'-'.padEnd(6)} ${detail}`.trimEnd());
 }
 const code = (j: any): string => (typeof j?.code === 'string' ? j.code : Array.isArray(j?.errors) && j.errors[0]?.code ? String(j.errors[0].code) : typeof j?.error === 'string' ? j.error : '');
 
@@ -20,7 +25,9 @@ async function guard(name: string, fn: () => Promise<void>): Promise<void> {
 const stamp = Date.now().toString(36);
 const cfBase = process.env.CASHFREE_BASE_URL ?? 'https://sandbox.cashfree.com';
 const wiseBase = process.env.WISE_BASE_URL ?? 'https://api.wise-sandbox.com';
-if (/api\.cashfree\.com|api\.wise\.com/.test(cfBase + wiseBase)) {
+const incBase = process.env.INCREASE_BASE_URL ?? 'https://sandbox.increase.com';
+const awBase = process.env.AIRWALLEX_BASE_URL ?? 'https://api-demo.airwallex.com';
+if (/api\.cashfree\.com|api\.wise\.com|^https:\/\/api\.increase\.com|\/\/api\.airwallex\.com/.test(cfBase + wiseBase + incBase + awBase)) {
   console.error('Refusing to run: a production host is configured.');
   process.exit(2);
 }
@@ -94,8 +101,53 @@ async function wise(): Promise<void> {
   });
 }
 
+async function increase(): Promise<void> {
+  const b = new IncreaseBank(new MockBank(new DatabaseSync(':memory:')), undefined, incBase);
+  if (!b.configured) { skip('increase: key set', 'INCREASE_API_KEY missing'); return; }
+  const usd = (rowId: number, mode: 'NEFT' | 'SWIFT'): BankPayRow => ({
+    rowId, vendorId: 'VCHK', beneficiaryName: 'Test Recipient', account: '987654321', ifscOrIban: '101050001', mode, currency: 'USD', amount: 100, reference: `chk_${stamp}_i${rowId}`,
+  });
+  await guard('increase: account', async () => {
+    const id = await b.resolveAccount();
+    line(!!id, 'increase: open account (find or create)', id ? 'ok' : '-');
+  });
+  await guard('increase: ach end to end', async () => {
+    const [p] = await b.pay([usd(1, 'NEFT')]);
+    line(p?.status === 'SUCCESS', 'increase: $1.00 ACH, simulated settle', p?.status ?? '-', p?.reason?.slice(0, 60) ?? '');
+    if (p?.payoutId) { const s = await b.status(p.payoutId); line(s.status === 'SUCCESS', 'increase: ach status read', s.status, s.reason?.slice(0, 60) ?? ''); }
+  });
+  await guard('increase: wire', async () => {
+    const [p] = await b.pay([usd(2, 'SWIFT')]);
+    line(!!p?.payoutId && p.status !== 'FAILED', 'increase: $1.00 wire, simulated submit', p?.status ?? '-', p?.reason?.slice(0, 60) ?? '');
+  });
+}
+
+async function airwallex(): Promise<void> {
+  const b = new AirwallexBank(new MockBank(new DatabaseSync(':memory:')), undefined, undefined, awBase, true);
+  if (!b.configured) { skip('airwallex: keys set', 'AIRWALLEX_CLIENT_ID / AIRWALLEX_API_KEY missing, not probed'); return; }
+  await guard('airwallex: login', async () => {
+    const t = await b.login();
+    line(!!t, 'airwallex: POST /authentication/login', t ? 'ok' : '-');
+  });
+  const cases: { ccy: 'GBP' | 'EUR' | 'USD'; account: string; code: string }[] = [
+    { ccy: 'GBP', account: '28821822', code: '23-14-70' },
+    { ccy: 'EUR', account: 'DE89370400440532013000', code: 'COBADEFFXXX' },
+    { ccy: 'USD', account: '987654321', code: '101050001' },
+  ];
+  for (const [i, c] of cases.entries()) {
+    await guard(`airwallex: ${c.ccy} transfer`, async () => {
+      const [p] = await b.pay([{ rowId: i + 1, vendorId: 'VCHK', beneficiaryName: 'Test Recipient', account: c.account, ifscOrIban: c.code, mode: 'NEFT', currency: c.ccy, amount: 100, reference: `chk_${stamp}_a${i + 1}` }]);
+      line(p?.status === 'SUCCESS', `airwallex: ${c.ccy} local transfer, simulated to PAID`, p?.status ?? '-', p?.reason?.slice(0, 80) ?? '');
+      if (p?.payoutId) { const s = await b.status(p.payoutId); line(s.status === 'SUCCESS', `airwallex: ${c.ccy} transfer status`, s.status, s.reason?.slice(0, 60) ?? ''); }
+    });
+  }
+}
+
 await cashfree();
 await wise();
+await increase();
+await airwallex();
 console.log(rows.join('\n'));
 const failed = rows.filter((r) => r.startsWith('FAIL')).length;
-console.log(`\n${rows.length - failed} PASS, ${failed} FAIL (statuses and error codes only)`);
+const skipped = rows.filter((r) => r.startsWith('SKIP')).length;
+console.log(`\n${rows.length - failed - skipped} PASS, ${failed} FAIL, ${skipped} SKIP (statuses and error codes only)`);

@@ -19,5 +19,136 @@
     "transferWaiting": { "id": 2150214441, "status": "incoming_payment_waiting" },
     "fundForbidden": { "error": "forbidden" },
     "sim": { "processing": { "status": "processing" }, "funds_converted": { "status": "funds_converted" }, "outgoing_payment_sent": { "status": "outgoing_payment_sent" } }
+  },
+  "increase": {
+    "note": "Increase shapes recorded from the sandbox, trimmed. Airwallex shapes are recorded below.",
+    "accountsEmpty": { "data": [], "next_cursor": null },
+    "accounts": { "data": [{ "id": "sandbox_account_1", "status": "open", "currency": "USD" }], "next_cursor": null },
+    "programs": { "data": [{ "id": "sandbox_program_1", "name": "Commercial Banking" }], "next_cursor": null },
+    "entities": { "data": [{ "id": "sandbox_entity_1", "status": "active" }], "next_cursor": null },
+    "account": { "id": "sandbox_account_2", "status": "open", "currency": "USD" },
+    "accountNumber": { "id": "sandbox_account_number_1", "account_id": "sandbox_account_2" },
+    "achPending": { "id": "sandbox_ach_transfer_1", "status": "pending_submission", "amount": 100, "currency": "USD", "settlement": null },
+    "achSettled": { "id": "sandbox_ach_transfer_1", "status": "submitted", "amount": 100, "currency": "USD", "settlement": { "settled_at": "2026-12-14T18:12:48Z" } },
+    "wirePending": { "id": "sandbox_wire_transfer_1", "status": "pending_creating", "amount": 100, "currency": "USD" },
+    "wireComplete": { "id": "sandbox_wire_transfer_1", "status": "complete", "amount": 100, "currency": "USD" },
+    "invalid": { "status": 400, "type": "invalid_parameters_error", "title": "Your request contains invalid parameters.", "detail": "company_name: Required parameter." }
+  },
+  "airwallex": {
+    "note": "Recorded from the Airwallex demo sandbox on 14 Dec 2026, trimmed. Ids and request ids replaced, token is a placeholder, no keys.",
+    "login": {
+      "token": "tok_fake",
+      "expires_at": "2099-01-01T00:00:00+0000"
+    },
+    "beneficiary": {
+      "beneficiary": {
+        "address": {
+          "city": "London",
+          "country_code": "GB",
+          "postcode": "SW1A 2AA",
+          "street_address": "10 Downing Street"
+        },
+        "bank_details": {
+          "account_currency": "GBP",
+          "account_name": "Test Recipient",
+          "account_number": "28821822",
+          "account_routing_type1": "sort_code",
+          "account_routing_value1": "231470",
+          "bank_country_code": "GB",
+          "bank_name": "Wise Payments Ltd",
+          "local_clearing_system": "FASTER_PAYMENTS"
+        },
+        "entity_type": "COMPANY",
+        "type": "BANK_ACCOUNT"
+      },
+      "id": "ben_1",
+      "payer_entity_type": "COMPANY",
+      "transfer_methods": [
+        "LOCAL"
+      ]
+    },
+    "badBeneficiary": {
+      "code": "validation_failed",
+      "details": {
+        "errors": [
+          {
+            "code": "001",
+            "source": "beneficiary.address.country_code"
+          },
+          {
+            "code": "001",
+            "source": "beneficiary.address.street_address"
+          },
+          {
+            "code": "001",
+            "source": "beneficiary.address.city"
+          }
+        ]
+      },
+      "message": "The request failed our schema validation. Refer to the errors object for erroneous fields, codes and parameters."
+    },
+    "transferCreated": {
+      "id": "tr_1",
+      "request_id": "req_1",
+      "status": "SCHEDULED",
+      "transfer_currency": "GBP",
+      "transfer_amount": 1,
+      "source_currency": "GBP",
+      "source_amount": 1,
+      "beneficiary_id": "ben_1",
+      "reason": "business_expenses",
+      "reference": "Paylock 1",
+      "transfer_method": "LOCAL",
+      "short_reference_id": "P261214-1D1M8YD"
+    },
+    "simProcessingRefused": {
+      "code": "operation_failed",
+      "message": "Request could not be processed"
+    },
+    "simProcessingStatus": 500,
+    "sim": {
+      "sent": {
+        "id": "tr_1",
+        "request_id": "req_1",
+        "status": "SENT",
+        "transfer_currency": "GBP",
+        "transfer_amount": 1,
+        "source_currency": "GBP",
+        "source_amount": 1,
+        "beneficiary_id": "ben_1",
+        "reason": "business_expenses",
+        "reference": "Paylock 1",
+        "transfer_method": "LOCAL",
+        "short_reference_id": "P261214-1D1M8YD"
+      },
+      "paid": {
+        "id": "tr_1",
+        "request_id": "req_1",
+        "status": "PAID",
+        "transfer_currency": "GBP",
+        "transfer_amount": 1,
+        "source_currency": "GBP",
+        "source_amount": 1,
+        "beneficiary_id": "ben_1",
+        "reason": "business_expenses",
+        "reference": "Paylock 1",
+        "transfer_method": "LOCAL",
+        "short_reference_id": "P261214-1D1M8YD"
+      }
+    },
+    "transferPaid": {
+      "id": "tr_1",
+      "request_id": "req_1",
+      "status": "PAID",
+      "transfer_currency": "GBP",
+      "transfer_amount": 1,
+      "source_currency": "GBP",
+      "source_amount": 1,
+      "beneficiary_id": "ben_1",
+      "reason": "business_expenses",
+      "reference": "Paylock 1",
+      "transfer_method": "LOCAL",
+      "short_reference_id": "P261214-1D1M8YD"
+    }
   }
 }

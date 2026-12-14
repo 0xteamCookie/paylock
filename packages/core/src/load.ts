@@ -372,6 +372,7 @@ function parseCurrency(s: string): Currency | undefined {
   if (t === 'INR' || t === '₹' || t === 'RS' || t === 'RUPEES') return 'INR';
   if (t === 'GBP' || t === '£') return 'GBP';
   if (t === 'EUR' || t === '€') return 'EUR';
+  if (t === 'USD' || t === '$') return 'USD';
   return undefined;
 }
 
@@ -790,7 +791,7 @@ export async function loadCase(givenDir: string, opts?: { policyOverrides?: Part
     if (!m.has('currency')) notes.push(`${t.file}: no currency column, amounts are read as INR`);
     if (!m.has('mode')) notes.push(`${t.file}: no mode column, INR payments are read as NEFT`);
     const amountHeader = m.has('amount') ? norm(t.headers[m.idx('amount')!] ?? '') : '';
-    const headerCurrency: Currency | undefined = amountHeader.endsWith('gbp') ? 'GBP' : amountHeader.endsWith('eur') ? 'EUR' : undefined;
+    const headerCurrency: Currency | undefined = amountHeader.endsWith('gbp') ? 'GBP' : amountHeader.endsWith('eur') ? 'EUR' : amountHeader.endsWith('usd') ? 'USD' : undefined;
     let seq = 0;
     for (let i = 0; i < t.rows.length; i++) {
       const row = t.rows[i]!;
