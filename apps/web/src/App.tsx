@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect } from 'react';
-import { ConfirmProvider, ToastProvider } from './components';
+import { Banner, ConfirmProvider, ToastProvider } from './components';
+import { EventsProvider } from './lib/events';
 import { Shell } from './app/Shell';
 import { SignIn } from './app/SignIn';
 import { api } from './lib/api';
@@ -15,9 +16,9 @@ const Gallery = import.meta.env.DEV ? lazy(() => import('./components/Gallery'))
 function Gate() {
   const me = useLoad(() => api.me(), []);
   if (me.error && /Sign in to continue|invite/i.test(me.error)) return <SignIn {...(/invite/i.test(me.error) ? { notice: 'Ask your workspace owner for an invite.' } : {})} />;
-  if (me.error && !me.data) return <main className="signin"><div className="banner" role="alert"><b>Paylock cannot reach its server.</b> Nothing is lost. <button className="b" onClick={me.reload}>Try again</button></div></main>;
+  if (me.error && !me.data) return <main className="signin"><Banner tone="error" title="Paylock cannot reach its server." onRetry={me.reload}>Nothing is lost.</Banner></main>;
   if (!me.data) return <main className="signin" aria-busy="true" aria-label="Loading" />;
-  return <Shell />;
+  return <EventsProvider><Shell /></EventsProvider>;
 }
 
 export function App() {

@@ -1,4 +1,5 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { type ReactNode } from 'react';
+import { toast as uiToast } from '../components';
 import type { DecisionKind, RunStatus } from '../lib/types';
 import { Link, navigate } from '../lib/router';
 
@@ -96,20 +97,8 @@ export const TagBar = ({ children, em, right }: { children: ReactNode; em?: Reac
   <div className="tagbar"><span>{children}</span>{em && <em>{em}</em>}{right}</div>
 );
 
-const TOAST = 'paylock:toast';
-export function toast(msg: string): void {
-  window.dispatchEvent(new CustomEvent(TOAST, { detail: msg }));
-}
-export function Toaster() {
-  const [msg, setMsg] = useState<string | null>(null);
-  useEffect(() => {
-    let t: ReturnType<typeof setTimeout> | undefined;
-    const h = (e: Event) => { setMsg((e as CustomEvent<string>).detail); clearTimeout(t); t = setTimeout(() => setMsg(null), 3600); };
-    window.addEventListener(TOAST, h);
-    return () => { window.removeEventListener(TOAST, h); clearTimeout(t); };
-  }, []);
-  return <div className="toast" role="status" aria-live="polite" hidden={!msg}>{msg}</div>;
-}
+/** Shim for screens not yet moved to the components toast. */
+export const toast = (msg: string): void => { uiToast.info(msg); };
 
 /** Highlights each quote inside a text block. */
 export function Marked({ text, marks }: { text: string; marks: string[] }) {

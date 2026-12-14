@@ -645,3 +645,13 @@ dl.kv2.inv dd{text-align:left}
 .ui-drawer .ev{padding:0}
 .drw .req + .kv2,.drw .kv2 + .hint{margin-top:14px}
 .drw .hint + .wide{margin-top:12px}
+.notes-more{padding:8px 14px 10px;border-top:1px solid var(--hair)}
+.notes .tagbar .ui-btn{margin:-6px -6px -6px 0}
+.mnav{grid-column:1/-1;display:flex;gap:8px;align-items:center;padding:8px 14px;border-top:1px solid var(--hair)}
+.mnav .mnav-pick{flex:1;justify-content:space-between}
+.afoot .acct{justify-self:start;margin:6px 0 0 -10px}
+.signin-logo{margin-bottom:14px}
+.signin-lead{margin-bottom:14px}
+.signin-go{margin-top:14px}
+.signin-alt{display:flex;flex-wrap:wrap;gap:4px 8px;margin-top:10px}
+.ui-input.otp{height:48px;font:500 22px var(--mono);letter-spacing:.45em;text-align:center}
