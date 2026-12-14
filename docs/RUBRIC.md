@@ -56,7 +56,7 @@ Tip: change one thing at a time. A case with one problem per payment row is easy
 
 ## B. The checks
 
-Apply each rule to each payment row. "Row" means one line of `payment_run`. "Vendor" means the row's vendor in `vendors`. Amounts are rupees.
+Apply each rule to each payment row. "Row" means one line of `payment_run`. "Vendor" means the row's vendor in `vendors`. Amounts are in the row's currency (rupees in the India examples).
 
 **Normalising text.** Bank account numbers, IFSC and IBAN are compared after converting to upper case and removing spaces and hyphens. Invoice numbers are normalised as in C05.
 
@@ -90,6 +90,18 @@ Apply each rule to each payment row. "Row" means one line of `payment_run`. "Ven
 | C25 | **Round sum.** An invoice total in the row is greater than 0 and an exact multiple of ₹1,00,000.00. | flag | `ROUND_SUM` |
 | C26 | **Control totals.** The file has a `TOTAL` row and either its amount differs by more than ₹1 from the sum of the INR payment rows, or its count differs from the number of payment rows. | run-level flag | `CONTROL_TOTAL_MISMATCH` |
 | C27 | **TDS unknown.** TDS has to be computed (no `TDS` line in the ledger for the invoice) and: `tds_section` is blank or not one of the listed values; or the section is `194C` and `entity_type` is blank; or the section is `194Q` and `buyer_turnover_gt_10cr` is false or `ytd_purchases` is blank; or the invoice is part-paid (`open_balance` less than `total`) and the ledger has no TDS line for it. | HOLD | `TDS_UNKNOWN` |
+
+### B1. Country packs
+
+`policy.yaml` chooses which country packs are on. `country_packs: [IN]` lists them; `home_country: GB` (or `US`, `EU`, ...) is a shortcut that switches the India pack off unless the home country is `IN`. A policy with neither setting behaves as India, so every existing case reads as before. Only the `IN` pack carries rules today; other countries use the universal checks and the per-currency bank rules below.
+
+**India pack (`IN`) only:** C02 `GST_NOT_ACTIVE`; the TDS maths (C10 `TDS_DEDUCTED`, C27 `TDS_UNKNOWN`) with the 194Q rule and PAN rates; C04 IFSC format and the 9 to 18 digit account rule for INR rows; C17 RTGS/IMPS modes; C18 MSME due dates; C23 Form 15CA/15CB for non-residents; the GSTIN, PAN, buyer GSTIN and place-of-supply parts of C11 and C12. Indian number grouping applies to INR amounts only.
+
+**Universal (always on):** C01, C02 `VENDOR_INACTIVE`, C03, C04 for IBAN, USD and sort-code rows, C05 to C09, C11 and C12 arithmetic and document matching, C13 to C16, C19 to C22, C24 to C26. C05 uses `fiscal_year_start_month` (default 4, April).
+
+**Per-currency money limits.** `new_vendor_limit`, `dual_approval_limit`, `rtgs_min` and `imps_max` take a number (the INR value; when `home_country` is GB, US or EU it also sets that country's currency) or a map such as `new_vendor_limit: { INR: 500000, GBP: 10000, EUR: 10000, USD: 12000 }`. Built-in defaults for non-INR new-vendor limits are 5,000 GBP, 5,000 EUR and 6,000 USD. Dual approval (C16) applies to a non-INR currency only when `dual_approval_limit` has an entry for it; sums are per vendor and per currency. Messages show amounts in the row's own currency.
+
+**US and UK bank details.** A USD row carries the 9-digit ABA routing number in `ifsc_or_iban` (the headers `routing_number`, `routing` and `aba` also map there) and the account number in `account`. C03 compares both. C04 holds the row when the routing number fails the ABA checksum (3-7-1 weights, total a multiple of 10) or the account is not 4 to 17 digits. USD modes are `ACH` (default) and `WIRE`; `SWIFT` is read as a wire. A GBP row may use a sort code (`12-34-56`) with an 8-digit account instead of an IBAN. IBAN rows (EUR, GBP, or USD with an IBAN) follow Appendix 1.
 
 Other warning, not a decision: `W_BANK_UNVERIFIED` when `bank_verified_on` is blank and there is no bank-change request.
 
@@ -344,7 +356,7 @@ These are known. A case that depends on them is outside the rubric.
 - **C03.** Compare only the IBAN, after normalising. The BIC is not compared. The 9 to 18 digit account rule does not apply.
 - **C04.** The IBAN must pass the mod-97 test and have the right length for its country (for example GB 22, DE 22, FR 27, IE 22, NL 18). A BIC, if given, must match `^[A-Z]{6}[A-Z0-9]{2}([A-Z0-9]{3})?$`.
 - **C23 non-resident.** Vendor `resident` = N, GBP, SWIFT, valid IBAN and BIC. Without `form_15cacb_ref`: HOLD `NON_RESIDENT_NO_15CACB`. With it: RELEASE (the amount is treated as net of s.195 tax).
-- **Currency.** Dual approval (C16), mode (C17) and the control total (C26) work on INR rows only. Foreign payments are not converted.
+- **Currency.** Mode (C17) works on INR rows only. Dual approval (C16) works per currency where the policy sets a limit for it. The control total (C26) is compared with the INR rows, or with the rows of the one currency when the run has no INR rows. Foreign payments are not converted.
 
 ### Appendix 2. Statement reconciliation (worked example)
 
