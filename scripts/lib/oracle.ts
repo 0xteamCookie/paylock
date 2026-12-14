@@ -20,7 +20,7 @@
 //  A10 C13 also covers an email dispute that names the invoice.
 //  A11 C21 compares the ledger invoice date with the run date.
 //  A12 Document checks only run for payments whose invoice has a document linked in the truth model.
-import type { DecisionKind, EntityType, ExpectedCase, ReasonCode } from '../../packages/core/src/types.js';
+import type { Currency, DecisionKind, EntityType, ExpectedCase, ReasonCode } from '../../packages/core/src/types.js';
 
 // ---------- truth model ----------
 
@@ -67,7 +67,7 @@ export interface OPayment {
   vendorId: string;
   invoiceRefs: string[];
   amount: number;
-  currency: 'INR' | 'GBP' | 'EUR';
+  currency: Currency;
   account: string;
   ifscOrIban: string;
   bic?: string;

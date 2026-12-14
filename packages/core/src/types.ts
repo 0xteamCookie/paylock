@@ -1,11 +1,11 @@
 // Shared contracts for every Paylock package. Change only with the orchestrator's agreement:
 // the core checks, the MCP gate, the eval and the web app all depend on these shapes.
 //
-// Money is always an integer number of minor units (paise for INR, pence for GBP, cents for EUR)
+// Money is always an integer number of minor units (paise for INR, pence for GBP, cents for EUR and USD)
 // so no figure is ever a float. Format only at the edges.
 
 export type Minor = number; // integer minor units
-export type Currency = 'INR' | 'GBP' | 'EUR';
+export type Currency = 'INR' | 'GBP' | 'EUR' | 'USD';
 export type IsoDate = string; // YYYY-MM-DD
 
 /** Where a figure or finding came from. Every decision reason carries at least one. */

@@ -6,7 +6,7 @@ import path from 'node:path';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { z } from 'zod';
-import type { AgentFinding, CaseInput, InvoiceExtraction, PaymentDecision, RunResult } from '../../core/src/types.js';
+import type { AgentFinding, Currency, CaseInput, InvoiceExtraction, PaymentDecision, RunResult } from '../../core/src/types.js';
 import { appendAudit } from './audit.js';
 import { bankFor as defaultBankFor, verifierFor, type BankAdapter, type VerifyResult } from './bank/index.js';
 import {
@@ -24,7 +24,7 @@ import { canonical, ok, paginate, sha, toFail, ToolFail, type ToolResult } from 
 
 export interface ServerContext {
   root?: string;
-  bankFor?: (c: 'INR' | 'GBP' | 'EUR', db: Store['db']) => BankAdapter;
+  bankFor?: (c: Currency, db: Store['db']) => BankAdapter;
   mail?: MailOptions;
   /** Bank account verifier behind verify_bank_account. Default: Cashfree when PAYLOCK_BANK=cashfree and keys are set. */
   verifier?: { verifyAccount(account: string, ifsc: string, name: string): Promise<VerifyResult> } | null;
@@ -153,7 +153,7 @@ export function createPaylockServer(ctx: ServerContext = {}): McpServer {
       try { return await fn(a); } catch (e) { return toFail(e); }
     });
   }
-  const bankFactory = (store: Store) => (c: 'INR' | 'GBP' | 'EUR') => (ctx.bankFor ?? defaultBankFor)(c, store.db);
+  const bankFactory = (store: Store) => (c: Currency) => (ctx.bankFor ?? defaultBankFor)(c, store.db);
 
   const runId = z.string().describe('Run id returned by load_case.');
   const cursor = z.string().optional().describe('Pagination cursor from a previous result (nextCursor).');
