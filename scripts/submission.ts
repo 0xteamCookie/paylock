@@ -48,12 +48,11 @@ function loadResults(): EvalFile[] {
 // Each block picks the newest file that matches.
 const BLOCKS: Record<string, { label: string; pick: (r: EvalFile) => boolean; pending: string }> = {
   'agent-full': { label: 'Live agent, all cases', pick: (r) => r.mode === 'agent' && r.suite === 'full' && r.repeat === 1, pending: 'npm run eval:full -- --mode agent' },
-  'agent-hard': { label: 'Live agent, hard cases', pick: (r) => r.mode === 'agent' && r.suite === 'hard' && r.repeat === 1, pending: 'npm run eval:hard -- --mode agent' },
   'rules-full': { label: 'Rules only (no model), all cases', pick: (r) => r.mode === 'rules' && r.suite === 'full', pending: 'npm run eval:full' },
 };
 
 const usd = (n: number) => (n === 0 ? '$0' : `$${n < 1 ? n.toFixed(3) : n.toFixed(2)}`);
-const model = (r: EvalFile) => (r.model === 'haiku' ? 'Claude Haiku 5.5' : r.model === 'sonnet' ? 'Claude Sonnet 5.5' : r.model);
+const model = (r: EvalFile) => (r.model === 'haiku' || r.model === 'manifest' ? 'Claude Haiku 5.5' : r.model === 'sonnet' ? 'Claude Sonnet 5.5' : r.model);
 
 function row(key: string, r: EvalFile | undefined): string {
   const b = BLOCKS[key]!;

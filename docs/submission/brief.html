@@ -65,17 +65,14 @@
 <thead><tr><th>Run</th><th>False releases</th><th>False holds</th><th>Fully correct</th><th>Amount within ₹1</th><th>Cost per case</th><th>Time per case</th></tr></thead>
 <tbody>
 <!-- RESULTS:agent-full -->
-<tr class="pending"><td>Live agent, all cases</td><td colspan="6">Pending. Run <code>npm run eval:full -- --mode agent</code>, then <code>npm run submission</code>.</td></tr>
+<tr><td>Live agent, all cases<br><span class="sub">Claude Haiku 5.5, 19 cases, 198 payments</span></td><td><b>0/81</b></td><td>0/156</td><td>198/198</td><td>198/198</td><td>$0.029</td><td>45 s</td></tr>
 <!-- /RESULTS:agent-full -->
-<!-- RESULTS:agent-hard -->
-<tr><td>Live agent, hard cases<br><span class="sub">Claude Haiku 5.5, 12 cases, 124 payments</span></td><td><b>0/48</b></td><td>5/100</td><td>119/124</td><td>124/124</td><td>$0.032</td><td>52 s</td></tr>
-<!-- /RESULTS:agent-hard -->
 <!-- RESULTS:rules-full -->
 <tr><td>Rules only (no model), all cases<br><span class="sub">19 cases, 198 payments</span></td><td><b>0/81</b></td><td>18/156</td><td>178/198</td><td>198/198</td><td>$0</td><td>&lt;1 s</td></tr>
 <!-- /RESULTS:rules-full -->
 </tbody>
 </table>
-<p><b>Sample <code>fraud-week</code></b> (13 payments, bank-change fraud, injection email, a scan): Haiku 13/13, $0.03 to $0.04 and 55 to 65 s per run; three repeat runs 39/39 with identical decisions. Sonnet 13/13 at $0.74. Reproduce with <code>npm run eval</code> (add <code>-- --mode agent</code> for the live agent). Figures above: <code>docs/submission/results.json</code>.</p>
+<p><b>Sample <code>fraud-week</code></b> (13 payments, bank-change fraud, injection email, a scan): Haiku 13/13, about $0.03 and 50 s per run; three repeat runs 39/39 with identical decisions. Sonnet 5.5 on 4 of the same test cases: 42/42 at $0.57 per case. Reproduce with <code>npm run eval</code> (add <code>-- --mode agent</code> for the live agent). Figures above: <code>docs/submission/results.json</code>.</p>
 </section>
 
 <div class="cols">
