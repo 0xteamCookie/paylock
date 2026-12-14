@@ -83,8 +83,8 @@ async function runAgent(caseDir: string, agentName?: string): Promise<RunOutput>
   }
   if (raw === undefined && Array.isArray(res?.decisions)) raw = res.decisions;
   if (raw === undefined) throw new Error(`no decisions.json found (runId ${runId ?? 'unknown'})`);
-  const list: Any[] = Array.isArray(raw) ? raw : (raw.accepted ?? raw.decisions ?? []);
-  const flags = ((res?.runFlags ?? raw?.runFlags ?? []) as Any[]).map((h) => (typeof h === 'string' ? h : h.code) as ReasonCode);
+  const list: Any[] = Array.isArray(raw) ? raw : (raw.result?.decisions ?? raw.accepted ?? raw.decisions ?? []);
+  const flags = ((res?.runFlags ?? raw?.result?.runFlags ?? raw?.runFlags ?? []) as Any[]).map((h) => (typeof h === 'string' ? h : h.code) as ReasonCode);
   const c = res?.cost;
   const cost = typeof res?.costUsd === 'number' ? res.costUsd : typeof c === 'number' ? c : (c?.usd ?? c?.totalUsd);
   return { decisions: toActual(list), runFlags: flags, cost: typeof cost === 'number' ? cost : undefined };
