@@ -1,11 +1,12 @@
-import type { SessionEvent } from '../lib/types';
+import type { RunEvent } from '../lib/types';
 import { decisions, payments } from './result';
 
-/** Mock event script. Event type names follow the TrueForge session stream; see the report for the fields assumed. */
-export type Emit = (e: SessionEvent) => void;
+/** Mock event script. It emits the same normalised RunEvent shape the agent API streams. */
+export type Emit = (e: RunEvent) => void;
 export type Wait = (ms: number) => Promise<void>;
 export type WaitApproval = (toolCallId: string) => Promise<'allow' | 'deny'>;
 
+const RUN_ID = 'mock-run';
 let cost = 0;
 let tokensIn = 0;
 let tokensOut = 0;
@@ -14,25 +15,24 @@ export async function runScript(emit: Emit, wait: Wait, waitApproval: WaitApprov
   cost = 0; tokensIn = 0; tokensOut = 0;
   let n = 0;
   const bump = (c: number, i: number, o: number) => { cost += c; tokensIn += i; tokensOut += o; };
-  const update = () => emit({ type: 'turn.update', metrics: { total_cost_in_usd: Number(cost.toFixed(4)), input_tokens: tokensIn, output_tokens: tokensOut } });
   const say = async (thread: string, text: string, ms = 300) => {
     for (const part of text.match(/.{1,40}(\s|$)/g) ?? [text]) {
-      emit({ type: 'model.message.delta', thread_id: thread, delta: part });
+      emit({ kind: 'text', runId: RUN_ID, threadId: thread, delta: part });
       await wait(40);
     }
     await wait(ms);
   };
   const tool = async (thread: string, name: string, args: Record<string, unknown>, summary: string, ms = 600, c = 0.002) => {
     const id = `tc${++n}`;
-    emit({ type: 'tool.call.created', thread_id: thread, tool_call_id: id, name, arguments: args });
+    emit({ kind: 'toolCall', runId: RUN_ID, threadId: thread, id, name, args });
     await wait(ms);
-    emit({ type: 'tool.call.done', thread_id: thread, tool_call_id: id, name, summary });
+    emit({ kind: 'toolResult', runId: RUN_ID, threadId: thread, id, content: summary, isError: false });
     bump(c, 1800, 120);
-    update();
     return id;
   };
 
-  emit({ type: 'turn.created', turn_id: 'turn-1' });
+  emit({ kind: 'runStart', runId: RUN_ID, sessionId: 'mock-session', sessionUrl: 'http://127.0.0.1:8790/sessions/mock-session' });
+  emit({ kind: 'status', runId: RUN_ID, status: 'running' });
   await wait(300);
   await say('main', 'I will load the case, run the code checks, then look at every vendor that looks suspicious.');
   await tool('main', 'load_case', { caseDir: 'samples/week-50' }, '12 payments, 12 vendors, 61 ledger rows, 4 emails, 12 invoices', 700);
@@ -51,7 +51,7 @@ export async function runScript(emit: Emit, wait: Wait, waitApproval: WaitApprov
     ['sub-lumen', 'Lumen Marketing LLP (V012)'],
   ];
   for (const [id, name] of subs) {
-    emit({ type: 'thread.created', thread_id: id, parent_thread_id: 'main', name });
+    emit({ kind: 'subagent', runId: RUN_ID, threadId: id, title: name, phase: 'start' });
     await wait(120);
   }
   const work: Record<string, () => Promise<void>> = {
@@ -84,9 +84,8 @@ export async function runScript(emit: Emit, wait: Wait, waitApproval: WaitApprov
   };
   await Promise.all(subs.map(async ([id]) => {
     await work[id]!();
-    emit({ type: 'thread.done', thread_id: id });
+    emit({ kind: 'subagent', runId: RUN_ID, threadId: id, title: '', phase: 'done', status: 'done' });
     bump(0.012, 5200, 380);
-    update();
   }));
 
   await say('main', 'All five sub-agents reported. I proposed RELEASE for Northwind and Lumen because the emails looked fine, now the gate decides.');
@@ -109,26 +108,24 @@ export async function runScript(emit: Emit, wait: Wait, waitApproval: WaitApprov
   });
   await say('main', 'Six payments are clean or corrected. Asking for your approval.');
   const idA = `tc${++n}`;
-  emit({ type: 'tool.call.created', thread_id: 'main', tool_call_id: idA, name: 'release_payments', arguments: args(batchA) });
-  emit({ type: 'tool.approval_required', thread_id: 'main', expires_at: new Date(Date.now() + 15 * 60_000).toISOString(),
-    tool_calls: [{ id: idA, name: 'release_payments', arguments: args(batchA) }] });
+  emit({ kind: 'toolCall', runId: RUN_ID, threadId: 'main', id: idA, name: 'release_payments', args: args(batchA) });
+  emit({ kind: 'approval', runId: RUN_ID, threadId: 'main', toolCallId: idA, name: 'release_payments', args: args(batchA) });
   const a = await waitApproval(idA);
-  emit({ type: 'tool.call.done', thread_id: 'main', tool_call_id: idA, name: 'release_payments',
-    summary: a === 'allow' ? '6 payments sent to the mock bank' : 'Rejected by the approver' });
-  bump(0.004, 1500, 90); update();
+  emit({ kind: 'toolResult', runId: RUN_ID, threadId: 'main', id: idA, isError: a !== 'allow',
+    content: a === 'allow' ? '6 payments sent to the mock bank' : 'Rejected by the approver' });
+  bump(0.004, 1500, 90);
 
   await say('main', a === 'allow' ? 'Done. One more payment is above the dual-approval limit.' : 'Understood, nothing from that batch was paid. One more payment needs a second approver.');
   const idB = `tc${++n}`;
-  emit({ type: 'tool.call.created', thread_id: 'main', tool_call_id: idB, name: 'release_payments', arguments: args(batchB) });
-  emit({ type: 'tool.approval_required', thread_id: 'main', expires_at: new Date(Date.now() + 15 * 60_000).toISOString(),
-    tool_calls: [{ id: idB, name: 'release_payments', arguments: args(batchB) }] });
+  emit({ kind: 'toolCall', runId: RUN_ID, threadId: 'main', id: idB, name: 'release_payments', args: args(batchB) });
+  emit({ kind: 'approval', runId: RUN_ID, threadId: 'main', toolCallId: idB, name: 'release_payments', args: args(batchB) });
   const b = await waitApproval(idB);
-  emit({ type: 'tool.call.done', thread_id: 'main', tool_call_id: idB, name: 'release_payments',
-    summary: b === 'allow' ? '1 payment sent to the mock bank' : 'Rejected by the approver' });
-  bump(0.003, 1500, 90); update();
+  emit({ kind: 'toolResult', runId: RUN_ID, threadId: 'main', id: idB, isError: b !== 'allow',
+    content: b === 'allow' ? '1 payment sent to the mock bank' : 'Rejected by the approver' });
+  bump(0.003, 1500, 90);
 
   await say('main', 'The run is finished. Held rows are listed in the Decisions screen with the evidence.');
   // Top the cost up so the run ends at the demo figure of about 18 cents.
   if (cost < 0.18) { cost = 0.18; }
-  emit({ type: 'turn.done', metrics: { total_cost_in_usd: Number(cost.toFixed(4)), input_tokens: tokensIn, output_tokens: tokensOut } });
+  emit({ kind: 'done', runId: RUN_ID, status: 'done', metrics: { costUsd: Number(cost.toFixed(4)), inputTokens: tokensIn, outputTokens: tokensOut } });
 }
