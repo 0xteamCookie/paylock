@@ -73,7 +73,7 @@ emailRiskSignals(msg: InboxMessage, vendor?: Vendor): { code: string; detail: st
 - `registerMcp()`
 - `ensureAgent()`
 - `runCase(caseDir, opts)`: streams events, answers approvals through a callback, returns `RunResult` plus session id and cost.
-- CLI: `npm run run-case -- <caseDir> [--auto-approve]`.
+- CLI: `npm run run-case -- <caseDir> [--eval-auto-approve]`.
 
 ### `apps/web`
 

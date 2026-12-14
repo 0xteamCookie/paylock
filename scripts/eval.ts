@@ -1,7 +1,7 @@
 // Eval harness: npm run eval [-- --mode rules|agent] [--cases "cases/*"] [--no-start-services]
 //   rules: the rules-only baseline. loadCase + runChecks from @paylock/core, no agent findings, and only
 //          extractions that come from a PDF text layer (scans and photos are not read).
-//   agent: runCase from @paylock/agent with auto-approve, then reads .runs/<runId>/decisions.json.
+//   agent: runCase from @paylock/agent with evalAutoApprove, then reads .runs/<runId>/decisions.json.
 // Services: by default the MCP server (and TrueForge in agent mode) are started when not already running and
 // stopped afterwards. Pass --no-start-services to use only what you started yourself.
 // Core, docs and agent are built by other people, so they are imported by name at run time.
@@ -93,7 +93,7 @@ async function runRules(caseDir: string): Promise<RunOutput> {
 
 async function runAgent(caseDir: string): Promise<RunOutput> {
   const agent = await load('@paylock/agent');
-  const res = await agent.runCase(caseDir, { autoApprove: true });
+  const res = await agent.runCase(caseDir, { evalAutoApprove: true });
   const runId: string | undefined = res?.runId ?? res?.run?.runId ?? res?.sessionId;
   let raw: Any;
   const candidates = [res?.decisionsFile, runId ? path.join(root, '.runs', runId, 'decisions.json') : undefined].filter(Boolean) as string[];
