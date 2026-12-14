@@ -9,7 +9,7 @@ import { parseDate, parseMoney } from './parse.js';
 import { ZipError, extractZip } from './zip.js';
 import type {
   CaseInput, ControlTotal, Currency, EntityType, GstStatus, InboxMessage, InputProblem, LedgerDocType,
-  LedgerEntry, LedgerStatus, MsmeCategory, PanStatus, PaymentRow, PayMode, Policy, SourceRef, Vendor,
+  LedgerEntry, LedgerStatus, LimitName, MsmeCategory, PanStatus, PaymentRow, PayMode, Policy, SourceRef, Vendor,
   VendorStatus,
 } from './types.js';
 
@@ -338,7 +338,8 @@ class Mapper {
   }
 }
 
-const BANK_CODE_COLUMNS = ['ifscoriban', 'ifsc', 'ifsccode', 'iban', 'beneficiaryifsc', 'beneficiaryifsccode', 'bankl', 'bankcode'];
+const ROUTING_COLUMNS = ['routingnumber', 'routingno', 'routing', 'aba', 'abanumber', 'abaroutingnumber', 'sortcode'];
+const BANK_CODE_COLUMNS = ['ifscoriban', 'ifsc', 'ifsccode', 'iban', 'beneficiaryifsc', 'beneficiaryifsccode', 'bankl', 'bankcode', ...ROUTING_COLUMNS];
 const IFSC_LIKE = /^[A-Za-z]{4}0[A-Za-z0-9]{6}$/;
 
 /** Bank code: a combined column, else an IFSC-shaped value, else the IBAN. Records the mapping note. */
@@ -347,9 +348,11 @@ function pickBankCode(m: Mapper, row: string[], notes: string[]): string {
   if (combined) return combined;
   const ifsc = m.getAny(row, ['ifsc', 'ifsccode', 'beneficiaryifsc', 'beneficiaryifsccode', 'bankl', 'bankcode']).trim();
   const iban = m.getAny(row, ['iban']).trim();
+  const routing = m.getAny(row, ROUTING_COLUMNS).trim();
   void notes;
   if (ifsc && IFSC_LIKE.test(ifsc)) return ifsc;
   if (iban) return iban;
+  if (routing) return routing;
   return ifsc;
 }
 
@@ -378,7 +381,7 @@ function parseCurrency(s: string): Currency | undefined {
 
 function parseMode(s: string): PayMode | undefined {
   const t = s.trim().toUpperCase();
-  return t === 'NEFT' || t === 'RTGS' || t === 'IMPS' || t === 'SWIFT' ? t : undefined;
+  return t === 'NEFT' || t === 'RTGS' || t === 'IMPS' || t === 'SWIFT' || t === 'ACH' || t === 'WIRE' ? t : undefined;
 }
 
 function splitRefs(s: string): string[] {
@@ -404,7 +407,7 @@ function num(v: unknown): number | undefined {
 
 /** policy.yaml: money values are rupees (e.g. 1000000); keys may be snake_case or camelCase. */
 function applyPolicyYaml(base: Policy, raw: unknown, problems: InputProblem[], file: string): Policy {
-  const p: Policy = { ...base, accountDigits: { ...base.accountDigits }, tdsRates: { ...base.tdsRates } };
+  const p: Policy = { ...base, accountDigits: { ...base.accountDigits }, tdsRates: { ...base.tdsRates }, countryPacks: [...base.countryPacks], currencyLimits: structuredClone(base.currencyLimits) };
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return p;
   const o: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(raw as Record<string, unknown>)) o[norm(k)] = v;
@@ -426,16 +429,44 @@ function applyPolicyYaml(base: Policy, raw: unknown, problems: InputProblem[], f
   if (typeof og === 'string' && og.trim()) p.ourGstin = og.trim().toUpperCase();
   const tol = o['amounttoleranceminor'] !== undefined ? int('amounttoleranceminor') : money('amounttolerance');
   if (tol !== undefined) p.amountToleranceMinor = tol;
-  const d1 = money('dualapprovallimit');
-  if (d1 !== undefined) p.dualApprovalLimit = d1;
+  const HOME_CURRENCY: Record<string, Currency> = { GB: 'GBP', US: 'USD', EU: 'EUR' };
+  const home = typeof o['homecountry'] === 'string' ? o['homecountry'].trim().toUpperCase() : undefined;
+  const cp = o['countrypacks'];
+  const packList = Array.isArray(cp) ? cp : typeof cp === 'string' ? cp.split(/[\s,;]+/) : undefined;
+  if (home) {
+    p.homeCountry = home;
+    p.countryPacks = home === 'IN' ? ['IN'] : [];
+  }
+  if (packList) p.countryPacks = [...new Set(packList.map((x) => String(x).trim().toUpperCase()).filter(Boolean))];
+  const fy = int('fiscalyearstartmonth');
+  if (fy !== undefined && fy >= 1 && fy <= 12) p.fiscalYearStartMonth = fy;
+  // A money limit is a number (the INR value, and the home currency's value when it is not IN) or a map of currency to number.
+  const limit = (yamlKey: string, name: LimitName): void => {
+    const raw = o[yamlKey];
+    if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
+      const per = (p.currencyLimits[name] ??= {});
+      for (const [cur, val] of Object.entries(raw as Record<string, unknown>)) {
+        const c = parseCurrency(cur);
+        const n = num(val);
+        if (!c || n === undefined) {
+          problems.push({ code: 'INPUT_UNCLEAR', scope: 'run', message: `policy ${yamlKey}: "${cur}: ${String(val)}" is not a currency and amount`, source: { file, column: yamlKey } });
+        } else if (c === 'INR') p[name] = Math.round(n * 100);
+        else per[c] = Math.round(n * 100);
+      }
+      return;
+    }
+    const n = money(yamlKey);
+    if (n === undefined) return;
+    p[name] = n;
+    const hc = HOME_CURRENCY[p.homeCountry];
+    if (hc) (p.currencyLimits[name] ??= {})[hc] = n;
+  };
+  limit('dualapprovallimit', 'dualApprovalLimit');
+  limit('newvendorlimit', 'newVendorLimit');
+  limit('rtgsmin', 'rtgsMin');
+  limit('impsmax', 'impsMax');
   const d2 = int('newvendordays');
   if (d2 !== undefined) p.newVendorDays = d2;
-  const d3 = money('newvendorlimit');
-  if (d3 !== undefined) p.newVendorLimit = d3;
-  const d4 = money('rtgsmin');
-  if (d4 !== undefined) p.rtgsMin = d4;
-  const d5 = money('impsmax');
-  if (d5 !== undefined) p.impsMax = d5;
   const d6 = int('duplicatedatewindowdays');
   if (d6 !== undefined) p.duplicateDateWindowDays = d6;
   const d7 = int('msmeduesoondays');
@@ -789,7 +820,7 @@ export async function loadCase(givenDir: string, opts?: { policyOverrides?: Part
     if (!m.hasAny(BANK_CODE_COLUMNS)) missing.push('ifsc_or_iban');
     for (const c of missing) runProblem(`payment_run file has no column that can be read as ${c}`, t.file, c);
     if (!m.has('currency')) notes.push(`${t.file}: no currency column, amounts are read as INR`);
-    if (!m.has('mode')) notes.push(`${t.file}: no mode column, INR payments are read as NEFT`);
+    if (!m.has('mode')) notes.push(`${t.file}: no mode column, INR payments are read as NEFT and USD payments as ACH`);
     const amountHeader = m.has('amount') ? norm(t.headers[m.idx('amount')!] ?? '') : '';
     const headerCurrency: Currency | undefined = amountHeader.endsWith('gbp') ? 'GBP' : amountHeader.endsWith('eur') ? 'EUR' : amountHeader.endsWith('usd') ? 'USD' : undefined;
     let seq = 0;
@@ -835,7 +866,7 @@ export async function loadCase(givenDir: string, opts?: { policyOverrides?: Part
         else amount = a;
       }
       const modeRaw = m.get(row, 'mode').trim();
-      let mode: PayMode = currency === 'INR' ? 'NEFT' : 'SWIFT';
+      let mode: PayMode = currency === 'INR' ? 'NEFT' : currency === 'USD' ? 'ACH' : 'SWIFT';
       if (modeRaw) {
         const md = parseMode(modeRaw);
         if (md) mode = md;

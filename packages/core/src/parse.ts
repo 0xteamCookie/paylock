@@ -143,11 +143,11 @@ export function addDays(d: IsoDate, n: number): IsoDate {
   return new Date(Date.parse(d + 'T00:00:00Z') + n * 86_400_000).toISOString().slice(0, 10);
 }
 
-/** Indian financial year start year: 2026-03-31 -> 2025, 2026-04-01 -> 2026. */
-export function financialYear(d: IsoDate): number {
+/** Financial year start year. Default April start (India, UK): 2026-03-31 -> 2025, 2026-04-01 -> 2026. */
+export function financialYear(d: IsoDate, startMonth = 4): number {
   const y = Number(d.slice(0, 4));
   const mo = Number(d.slice(5, 7));
-  return mo >= 4 ? y : y - 1;
+  return mo >= startMonth ? y : y - 1;
 }
 
 /** Upper-case, strip spaces and punctuation, strip INVOICE/INV/BILL prefix, strip leading zeros. */
@@ -183,6 +183,25 @@ export function validateIban(s: string): boolean {
     for (const d of v) rem = (rem * 10 + Number(d)) % 97;
   }
   return rem === 1;
+}
+
+/** US ABA routing number: 9 digits and the 3-7-1 weighted checksum is a multiple of 10. */
+export function validateAbaRouting(s: string): boolean {
+  const t = String(s ?? '').replace(/[\s-]/g, '');
+  if (!/^\d{9}$/.test(t) || /^0+$/.test(t)) return false;
+  const d = [...t].map(Number);
+  const sum = 3 * (d[0]! + d[3]! + d[6]!) + 7 * (d[1]! + d[4]! + d[7]!) + (d[2]! + d[5]! + d[8]!);
+  return sum % 10 === 0;
+}
+
+/** UK sort code: 6 digits, written 12-34-56 or 123456. */
+export function validateUkSortCode(s: string): boolean {
+  return /^\d{2}-?\d{2}-?\d{2}$/.test(String(s ?? '').trim());
+}
+
+/** True when the value is shaped like an IBAN (2 letters, 2 digits, then the rest). */
+export function looksLikeIban(s: string): boolean {
+  return /^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/.test(String(s ?? '').replace(/\s+/g, '').toUpperCase());
 }
 
 export function validateBic(s: string): boolean {
