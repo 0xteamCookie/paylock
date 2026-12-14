@@ -20,6 +20,7 @@ import { proposeDecisions, readDecisions } from './gate.js';
 import { sendSupplierMail, type MailOptions } from './mail.js';
 import { assertNotDenied, recordDenial, releasePayments, updateVendorBank } from './release.js';
 import { newRunId, RUN_ID_RE, runsRoot, Store } from './store.js';
+import { applyWorkspaceOverlay, effectiveEnv } from './workspaceData.js';
 import { canonical, ok, paginate, sha, toFail, ToolFail, type ToolResult } from './util.js';
 
 export interface ServerContext {
@@ -153,7 +154,7 @@ export function createPaylockServer(ctx: ServerContext = {}): McpServer {
       try { return await fn(a); } catch (e) { return toFail(e); }
     });
   }
-  const bankFactory = (store: Store) => (c: Currency) => (ctx.bankFor ?? defaultBankFor)(c, store.db);
+  const bankFactory = (store: Store) => (c: Currency) => (ctx.bankFor ?? ((cc, db) => defaultBankFor(cc, db, undefined, undefined, effectiveEnv())))(c, store.db);
 
   const runId = z.string().describe('Run id returned by load_case.');
   const cursor = z.string().optional().describe('Pagination cursor from a previous result (nextCursor).');
@@ -183,11 +184,11 @@ export function createPaylockServer(ctx: ServerContext = {}): McpServer {
           }
           reused = true;
         } else {
-          input = await loadCase(abs);
+          input = applyWorkspaceOverlay(await loadCase(abs));
           store.setCase(input);
         }
       } else {
-        input = await loadCase(abs);
+        input = applyWorkspaceOverlay(await loadCase(abs));
         store = new Store(id, root);
         stores.set(key, store);
         store.setCase(input);

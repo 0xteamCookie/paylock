@@ -16,3 +16,4 @@ eval-results/
 .claude/
 .secrets/
 *.tsbuildinfo
+data/

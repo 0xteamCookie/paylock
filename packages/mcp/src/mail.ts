@@ -64,3 +64,17 @@ export async function sendSupplierMail(
   fs.writeFileSync(file, raw.message as Buffer);
   return { delivery: 'outbox', to, file, messageId: raw.messageId };
 }
+
+/** A plain-text notice to the workspace's own approvers. Delivered through the same local SMTP as supplier mail; throws if it cannot be sent. */
+export async function sendNoticeMail(m: { to: string[]; subject: string; text: string }, opts: MailOptions = {}): Promise<void> {
+  const t = nodemailer.createTransport({
+    host: opts.host ?? process.env.PAYLOCK_SMTP_HOST ?? '127.0.0.1',
+    port: opts.port ?? Number(process.env.PAYLOCK_SMTP_PORT ?? 1025),
+    secure: false,
+    ignoreTLS: true,
+    connectionTimeout: 1500,
+    greetingTimeout: 1500,
+    socketTimeout: 4000,
+  });
+  await t.sendMail({ from: 'Paylock <ap@paylock.local>', to: m.to.join(', '), subject: m.subject.slice(0, 200), text: m.text });
+}

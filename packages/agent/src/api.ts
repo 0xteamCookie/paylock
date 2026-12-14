@@ -1,5 +1,7 @@
 // Tiny local API for the web app, on 127.0.0.1:PAYLOCK_API_PORT (default 8788).
-//   POST /runs {caseDir, model?}         start a run, returns {runId, model}. model is a name from GET /models
+//   POST /runs {caseDir, model?, name?, trigger?}  start a run, returns {runId, model, name}. model is a name from GET /models
+//   GET  /workspace /runs /runs/:id/payouts /payouts /audit /vendors /inbox /notifications /settings, POST /notifications/:id/read,
+//   PUT  /settings                       the workspace API, see ./workspace/types.ts
 //   GET  /models                         {default, models:[{name, id}]}: registered gateway models and the server default
 //   GET  /runs/:id/events                SSE relay of the run's events (replays from the start)
 //   POST /runs/:id/approvals {toolCallId, decision: 'allow'|'deny', reason?}
@@ -12,13 +14,15 @@
 //   GET  /cases/inspect?dir=             counts, mapping notes, input problems, documents and a preview
 // Approval answers wait for the person: the run stays paused until one arrives.
 
-import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import * as path from 'node:path';
 import { loadCase } from '../../core/src/index.js';
 import type { CaseInput } from '../../core/src/types.js';
 import { Store } from '../../mcp/src/store.js';
 import { loadEnv, REPO_ROOT } from './env.js';
+import { makeCtx, noticePayoutsFailed, noticeRunReady, noticeWatchdog, startInboxPoller, workspaceRoute, writeMeta, addEvent, defaultRunName, readStored, type LiveRun, type WorkspaceCtx } from './workspace/index.js';
+import type { RunTrigger } from './workspace/types.js';
 import { newRunId, runCase, type ApprovalRequest, type RunOutcome } from './runCase.js';
 import { effectiveModel, listModels, setupAll, type ModelChoice } from './setup.js';
 import { startTrueForge } from './startTrueForge.js';
@@ -38,6 +42,7 @@ interface Run {
   pending: Map<string, { resolve: (d: ApprovalDecision) => void; req: ApprovalRequest }>;
   outcome?: RunOutcome;
   error?: string;
+  noticedApproval?: boolean;
 }
 
 export interface ApiOptions {
@@ -45,8 +50,16 @@ export interface ApiOptions {
   repoRoot?: string;
   /** Folder that holds one sub-folder per run. Defaults to PAYLOCK_RUNS_DIR or <repo>/.runs. */
   runsDir?: string;
+  /** Folder for settings.json, vendor-flags.json, inbox and notifications. Defaults to PAYLOCK_DATA_DIR or <repo>/data. */
+  dataDir?: string;
+  /** Poll the forwarding inbox on an interval. Off unless asked: the CLI entry turns it on. */
+  pollInbox?: boolean;
+  /** Swap the outside world (fetch, SMTP, clock, env) for tests. */
+  workspace?: Partial<Pick<WorkspaceCtx, 'fetch' | 'sendMail' | 'now' | 'env' | 'loadCase'>>;
 }
 
+const TRIGGERS: RunTrigger[] = ['upload', 'schedule', 'connector', 'manual'];
+const NAME_MAX = 80;
 const INSPECT_ROOTS = ['samples', 'cases', 'uploads'];
 const RUN_ID_RE = /^[A-Za-z0-9_-]{6,64}$/;
 const DOWNLOADS: Record<string, string> = {
@@ -265,9 +278,29 @@ function ensureReady(): Promise<void> {
   return ready;
 }
 
-function startRun(caseDir: string, model?: string): Run {
+function liveRuns(): Map<string, LiveRun> {
+  return new Map([...runs].map(([id, r]) => [id, { finished: !!(r.outcome || r.error), error: !!r.error || r.outcome?.status === 'error', pendingApprovals: r.pending.size }]));
+}
+
+function startRun(ctx: WorkspaceCtx, caseDir: string, o: { model?: string; name?: string; trigger?: RunTrigger } = {}): Run {
+  const stored = readStored(ctx);
+  const model = o.model ?? stored.defaultModel;
   const run: Run = { id: newRunId(), caseDir, model: effectiveModel(model), startedAt: Date.now(), events: [], listeners: new Set(), pending: new Map() };
   runs.set(run.id, run);
+  const name = o.name ?? defaultRunName(new Date(run.startedAt));
+  const trigger = o.trigger ?? (path.relative(ctx.repoRoot, caseDir).startsWith('uploads') ? 'upload' : 'manual');
+  const runDir = path.join(ctx.runsDir, run.id);
+  const safely = (f: () => unknown) => {
+    try {
+      const r = f();
+      if (r instanceof Promise) r.catch(() => {});
+    } catch { /* workspace bookkeeping never stops a run */ }
+  };
+  safely(() => {
+    mkdirSync(runDir, { recursive: true });
+    writeMeta(runDir, { name, trigger, source: path.relative(ctx.repoRoot, caseDir) || caseDir, model: run.model, startedAt: new Date(run.startedAt).toISOString() });
+    addEvent(ctx, { actor: 'code', action: 'run_started', runId: run.id, detail: `${name} started from ${trigger}.` });
+  });
   const push = (ev: RunEvent) => {
     run.events.push(ev);
     for (const l of run.listeners) send(l, ev);
@@ -278,10 +311,17 @@ function startRun(caseDir: string, model?: string): Run {
       run.outcome = await runCase(caseDir, {
         tf: new TrueForgeClient(),
         ...(model ? { model } : {}),
+        ...(stored.watchdogSeconds !== undefined ? { watchdogMs: stored.watchdogSeconds * 1000 } : {}),
         runId: run.id,
+        runsDir: ctx.runsDir,
         onEvent: push,
-        onApproval: (req) =>
-          new Promise<ApprovalDecision>((resolve) => run.pending.set(req.toolCallId, { resolve, req })),
+        onApproval: (req) => {
+          if (!run.noticedApproval) {
+            run.noticedApproval = true;
+            safely(() => noticeRunReady(ctx, run.id));
+          }
+          return new Promise<ApprovalDecision>((resolve) => run.pending.set(req.toolCallId, { resolve, req }));
+        },
       });
     } catch (e) {
       run.error = e instanceof Error ? e.message : String(e);
@@ -289,23 +329,31 @@ function startRun(caseDir: string, model?: string): Run {
     } finally {
       for (const l of run.listeners) l.end();
       run.listeners.clear();
+      safely(() => writeMeta(runDir, { finishedAt: new Date().toISOString(), ...(run.outcome?.costUsd !== undefined ? { costUsd: run.outcome.costUsd } : {}) }));
+      if (run.outcome?.finalisedBy === 'watchdog') {
+        safely(() => addEvent(ctx, { actor: 'watchdog', action: 'run_finalised', runId: run.id, detail: 'Decisions were written from code checks at the watchdog deadline.' }));
+        safely(() => noticeWatchdog(ctx, run.id));
+      }
+      safely(() => noticePayoutsFailed(ctx, run.id));
     }
   })();
   return run;
 }
 
-async function handle(req: IncomingMessage, res: ServerResponse, repoRoot: string, runsDir: string): Promise<void> {
+async function handle(req: IncomingMessage, res: ServerResponse, repoRoot: string, runsDir: string, ctx: WorkspaceCtx): Promise<void> {
   res.setHeader('access-control-allow-origin', '*');
   res.setHeader('access-control-allow-headers', 'content-type');
-  res.setHeader('access-control-allow-methods', 'GET,POST,OPTIONS');
+  res.setHeader('access-control-allow-methods', 'GET,POST,PUT,OPTIONS');
   if (req.method === 'OPTIONS') return void res.writeHead(204).end();
   const url = new URL(req.url ?? '/', 'http://127.0.0.1');
   const parts = url.pathname.split('/').filter(Boolean);
 
   if (req.method === 'GET' && url.pathname === '/models') {
-    const def = effectiveModel().replace(/^tfgateway\//, '');
+    const def = effectiveModel(readStored(ctx).defaultModel).replace(/^tfgateway\//, '');
     return json(res, 200, { default: def, models: await cachedModels() });
   }
+
+  if (await workspaceRoute(ctx, { json, readBody, live: liveRuns }, req, res, url, parts)) return;
 
   if (req.method === 'GET' && url.pathname === '/cases') return json(res, 200, listCases());
 
@@ -330,8 +378,14 @@ async function handle(req: IncomingMessage, res: ServerResponse, repoRoot: strin
     const dir = typeof body.caseDir === 'string' ? resolveCase(body.caseDir) : undefined;
     if (!dir) return json(res, 400, { error: 'caseDir must be an existing folder inside the Paylock repo.' });
     if (body.model !== undefined && (typeof body.model !== 'string' || !MODEL_RE.test(body.model) || body.model.includes('..'))) return json(res, 400, { error: 'model must be a model name from GET /models.' });
-    const run = startRun(dir, body.model);
-    return json(res, 202, { runId: run.id, model: run.model });
+    let name: string | undefined;
+    if (body.name !== undefined) {
+      name = typeof body.name === 'string' ? body.name.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim() : '';
+      if (!name || name.length > NAME_MAX) return json(res, 400, { error: `name must be 1 to ${NAME_MAX} characters.` });
+    }
+    if (body.trigger !== undefined && !TRIGGERS.includes(body.trigger as RunTrigger)) return json(res, 400, { error: `trigger must be one of ${TRIGGERS.join(', ')}.` });
+    const run = startRun(ctx, dir, { model: body.model, name, trigger: body.trigger as RunTrigger | undefined });
+    return json(res, 202, { runId: run.id, model: run.model, name: name ?? defaultRunName(new Date(run.startedAt)) });
   }
 
   if (parts[0] === 'runs' && parts[1]) {
@@ -374,19 +428,23 @@ async function handle(req: IncomingMessage, res: ServerResponse, repoRoot: strin
 }
 
 export function startApi(port = API_PORT, opts: ApiOptions = {}) {
+  let stopPoller: (() => void) | undefined;
   const repoRoot = opts.repoRoot ?? REPO_ROOT;
   const runsDir = opts.runsDir ?? process.env.PAYLOCK_RUNS_DIR ?? path.join(repoRoot, '.runs');
+  const ctx = makeCtx({ repoRoot, runsDir, ...(opts.dataDir ? { dataDir: opts.dataDir } : {}), ...opts.workspace }, (dir) => loadCase(dir));
+  if (opts.pollInbox) stopPoller = startInboxPoller(ctx);
   const server = createServer((req, res) => {
-    handle(req, res, repoRoot, runsDir).catch((e) => {
+    handle(req, res, repoRoot, runsDir, ctx).catch((e) => {
       if (!res.headersSent) json(res, 500, { error: e instanceof Error ? e.message : String(e) });
       else res.end();
     });
   });
+  server.on('close', () => stopPoller?.());
   server.listen(port, '127.0.0.1', () => console.log(`Paylock agent API on http://127.0.0.1:${port}`));
   return server;
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(import.meta.filename)) {
   loadEnv();
-  startApi(apiPort());
+  startApi(apiPort(), { pollInbox: true });
 }
