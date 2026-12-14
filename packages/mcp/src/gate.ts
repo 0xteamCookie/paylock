@@ -3,6 +3,9 @@
 //  - Code re-runs all checks with the accepted findings and the stored extractions.
 //  - Final decision per row is the stricter of (agent proposal, code result): HOLD > ADJUST > RELEASE.
 //    The code's payable amount is always used. The agent can only add holds, never remove one.
+//  - A hold that rests only on an agent finding (C13, C14, C15) stands only if code found a signal in the
+//    emails for that vendor or message (emailRiskSignals). Otherwise it becomes a warning and code's decision is kept (D024).
+//    Holds raised by code checks are never removed.
 //  - decisions.json is written before this function returns, so before any approval card.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -10,6 +13,7 @@ import type {
   AgentFinding, CaseInput, CheckHit, CheckId, DecisionKind, GateVerdict, InvoiceExtraction,
   PaymentDecision, ReasonCode, RunResult, StatementReconciliation,
 } from '../../core/src/types.js';
+import { emailRiskSignals } from './deps.js';
 import { normText } from './util.js';
 
 export interface Proposal {
@@ -44,7 +48,13 @@ export interface GateOutput {
   acceptedFindings: AgentFinding[];
   unknownRows: number[];
   unproposedRows: number[];
+  /** Agent holds that had no code signal. They were turned into warnings. */
+  downgraded: { rowId?: number; vendorId?: string; kind: string; reason: string }[];
 }
+
+const AGENT_HOLD_KINDS = new Set<string>(['dispute', 'bank_change_request', 'social_engineering']);
+const LLM_ONLY_CHECKS = new Set<CheckId>(['C13', 'C14', 'C15']);
+const NO_SIGNAL = 'No sign of fraud was found by the code checks of the emails, so this is a warning and not a hold.';
 
 const RANK: Record<DecisionKind, number> = { RELEASE: 0, ADJUST: 1, HOLD: 2 };
 
@@ -106,10 +116,55 @@ function recomputeTotals(decisions: PaymentDecision[]): RunResult['totals'] {
   return { release, adjust, hold, savedByAdjust: saved };
 }
 
-export async function proposeDecisions(o: GateOptions): Promise<GateOutput> {
-  const { accepted, rejected } = await verifyFindings(o.findings, o.deps.getSourceText);
+const baseName = (f: string) => f.split(/[\\/]/).pop() ?? f;
 
-  const code = o.deps.runChecks(o.input, { findings: accepted, extractions: o.extractions });
+function sameDomain(a: string, b: string): boolean {
+  const x = a.toLowerCase(), y = b.toLowerCase();
+  return x === y || x.endsWith(`.${y}`) || y.endsWith(`.${x}`);
+}
+
+/** Code signals in the emails a finding cites, or in emails that come from (or imitate) the vendor. */
+function supportSignals(input: CaseInput, vendorId: string | undefined, files: string[]): { code: string; detail: string }[] {
+  const vendor = vendorId ? input.vendors.find((v) => v.vendorId.toLowerCase() === vendorId.toLowerCase()) : undefined;
+  const out: { code: string; detail: string }[] = [];
+  for (const m of input.inbox) {
+    const cited = files.some((f) => m.id === f || m.source.file === f || m.id === baseName(f));
+    const sigs = emailRiskSignals(m, vendor);
+    const fromVendor = !!vendor?.emailDomain && (sameDomain(m.fromDomain, vendor.emailDomain) || sigs.some((s) => s.code === 'LOOKALIKE_DOMAIN'));
+    if (cited || fromVendor) out.push(...sigs);
+  }
+  return out;
+}
+
+function hitKey(h: CheckHit): string {
+  return `${h.check}|${h.code}|${h.message}`;
+}
+
+export async function proposeDecisions(o: GateOptions): Promise<GateOutput> {
+  const { accepted: verified, rejected } = await verifyFindings(o.findings, o.deps.getSourceText);
+
+  // Findings that can only add a hold need a code signal; the rest are kept as they are.
+  const accepted: AgentFinding[] = [];
+  const unsupported: AgentFinding[] = [];
+  for (const f of verified) {
+    if (AGENT_HOLD_KINDS.has(f.kind) && supportSignals(o.input, f.vendorId, f.sources.map((s) => s.file)).length === 0) unsupported.push(f);
+    else accepted.push(f);
+  }
+  const downgraded: GateOutput['downgraded'] = unsupported.map((f) => ({ vendorId: f.vendorId, kind: f.kind, reason: NO_SIGNAL }));
+  const base = o.deps.runChecks(o.input, { findings: accepted, extractions: o.extractions });
+  let code = base;
+  if (unsupported.length) {
+    const full = o.deps.runChecks(o.input, { findings: [...accepted, ...unsupported], extractions: o.extractions });
+    const warn = new Map<number, CheckHit[]>();
+    for (const fd of full.decisions) {
+      const have = new Set((base.decisions.find((d) => d.rowId === fd.rowId)?.hits ?? []).map(hitKey));
+      const extra = fd.hits.filter((h) => h.origin === 'agent' && h.severity === 'hold' && !have.has(hitKey(h)))
+        .map((h): CheckHit => ({ ...h, severity: 'flag', message: `${h.message} (Not held: ${NO_SIGNAL})` }));
+      if (extra.length) warn.set(fd.rowId, extra);
+    }
+    code = { ...base, decisions: base.decisions.map((d) => (warn.has(d.rowId) ? { ...d, hits: [...d.hits, ...warn.get(d.rowId)!] } : d)) };
+    for (const [rowId] of warn) downgraded.push({ rowId, kind: 'finding', reason: NO_SIGNAL });
+  }
   const byRow = new Map<number, Proposal>();
   const unknownRows: number[] = [];
   const known = new Set(code.decisions.map((d) => d.rowId));
@@ -124,11 +179,25 @@ export async function proposeDecisions(o: GateOptions): Promise<GateOutput> {
     byRow.set(rowId, { rowId, decision: 'HOLD', reasons: prev?.reasons ?? [], note: `Held with hold_payment: ${reason}` });
   }
 
+  const hpRows = new Set(o.holds?.keys() ?? []);
+  const llmOnly = (p: Proposal) => {
+    const checks = p.reasons.filter((r) => VALID_REASONS.has(r)).map((r) => REASON_CHECK[r]);
+    return p.decision === 'HOLD' && checks.length > 0 && checks.every((c) => c && LLM_ONLY_CHECKS.has(c));
+  };
+
   const overrides: GateVerdict['overrides'] = [];
   const unproposedRows: number[] = [];
   const finals: PaymentDecision[] = code.decisions.map((cd) => {
     const p = byRow.get(cd.rowId);
     if (!p) { unproposedRows.push(cd.rowId); return cd; }
+    if (!hpRows.has(cd.rowId) && llmOnly(p) && supportSignals(o.input, cd.vendorId, []).length === 0) {
+      downgraded.push({ rowId: cd.rowId, vendorId: cd.vendorId, kind: 'proposal', reason: NO_SIGNAL });
+      const hit: CheckHit = {
+        check: 'C24', code: 'INPUT_UNCLEAR', severity: 'flag', origin: 'agent', sources: [],
+        message: `Agent proposed a hold (${p.reasons.join(', ')}). ${NO_SIGNAL}`,
+      };
+      return { ...cd, hits: [...cd.hits, hit] };
+    }
     const final = stricter(p.decision, cd.decision);
     if (final !== p.decision) {
       overrides.push({
@@ -172,12 +241,13 @@ export async function proposeDecisions(o: GateOptions): Promise<GateOutput> {
     overrides,
     rejectedFindings: rejected,
     acceptedFindings: accepted,
+    downgraded,
     proposals: o.proposals,
     unproposedRows,
     unknownRows,
   }, null, 2));
 
-  return { verdict, result, acceptedFindings: accepted, unknownRows, unproposedRows };
+  return { verdict, result, acceptedFindings: accepted, unknownRows, unproposedRows, downgraded };
 }
 
 export interface DecisionsFile {
