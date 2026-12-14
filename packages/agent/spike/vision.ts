@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import * as path from 'node:path';
 import sharp from 'sharp';
 import { loadEnv } from '../src/env.js';
-import { registerProvider } from '../src/setup.js';
+import { effectiveModel, registerProvider } from '../src/setup.js';
 import { TrueForgeClient, rec, type RawEvent } from '../src/trueforgeClient.js';
 
 loadEnv();
@@ -12,7 +12,7 @@ const png = await sharp(Buffer.from(svg)).png().toBuffer();
 const tf = new TrueForgeClient();
 await registerProvider(tf);
 const spec = {
-  model: { name: 'tfgateway/sonnet' },
+  model: { name: effectiveModel() },
   instructions: 'Do NOT create any subagent. Reply with only the exact JSON parameter names and descriptions of your create_sub_agent tool, including any file or attachment parameters.',
   config: { iteration_limit: 12, dynamic_sub_agents: { enabled: true }, ask_user_questions: { enabled: false }, web_search: { enabled: false }, memory: { enabled: false } },
 };

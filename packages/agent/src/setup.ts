@@ -33,7 +33,8 @@ export function resolveAgentModel(model: string): string {
   return `${PROVIDER_NAME}/${model.includes('/') ? gatewayModelName(model) : (ALIASES[`tfy-managed/${model}`] ?? gatewayModelName(model))}`;
 }
 
-async function gatewayModels(host: string, key: string): Promise<{ model_id: string; name: string; properties: typeof PROPS }[]> {
+/** Gateway chat model ids: the aliases plus whatever the gateway lists. Falls back to the aliases if it is unreachable. */
+export async function gatewayModelIds(host: string, key: string): Promise<string[]> {
   let ids = Object.keys(ALIASES);
   try {
     const r = await fetch(`${host}/api/llm/models`, { headers: { Authorization: `Bearer ${key}`, 'User-Agent': 'paylock' }, signal: AbortSignal.timeout(15000) });
@@ -42,7 +43,38 @@ async function gatewayModels(host: string, key: string): Promise<{ model_id: str
       ids = [...new Set([...ids, ...listed])];
     }
   } catch { /* gateway list unavailable: register the aliases only */ }
-  return ids.map((id) => ({ model_id: id, name: gatewayModelName(id), properties: PROPS }));
+  return ids;
+}
+
+async function gatewayModels(host: string, key: string): Promise<{ model_id: string; name: string; properties: typeof PROPS }[]> {
+  return (await gatewayModelIds(host, key)).map((id) => ({ model_id: id, name: gatewayModelName(id), properties: PROPS }));
+}
+
+export interface ModelChoice {
+  name: string;
+  id: string;
+}
+
+/** The registered models as {name, id}: name is what a run asks for, id is the gateway id. */
+export async function listModels(): Promise<ModelChoice[]> {
+  loadEnv();
+  const host = process.env.TF_HOST?.replace(/\/+$/, '');
+  const key = process.env.TF_API_KEY;
+  const ids = host && key ? await gatewayModelIds(host, key) : Object.keys(ALIASES);
+  return ids.map((id) => ({ name: gatewayModelName(id), id }));
+}
+
+/** Per-run choice, else PAYLOCK_MODEL from the environment, else undefined (use the manifest default). */
+export function chosenModel(perRun?: string): string | undefined {
+  loadEnv();
+  return perRun?.trim() || process.env.PAYLOCK_MODEL?.trim() || undefined;
+}
+
+/** The model a run will use, as "tfgateway/<name>". */
+export function effectiveModel(perRun?: string, file?: string): string {
+  const m = chosenModel(perRun);
+  if (m) return resolveAgentModel(m);
+  return String((readAgentFile(file).manifest.model as { name?: string } | undefined)?.name ?? '');
 }
 
 /** Register the model gateway as a custom provider. Keys come from the environment and are not printed. */
@@ -114,14 +146,18 @@ export async function setupAll(tf: TrueForgeClient, log: (l: string) => void = (
 }
 
 /**
- * Eval only: register a copy of the agent under another name with a different model, and return that name.
- * agent/paylock-agent.json is not touched. model is a gateway model id such as "tfgateway/opus".
+ * Name of the registered agent to run for a model. No model, or the manifest's own model: the normal agent, no copy.
+ * Otherwise a copy of the agent with that model is registered under its own name. model is an alias ("haiku") or a gateway id.
+ * agent/paylock-agent.json is not touched.
  */
-export async function ensureEvalAgent(model: string, tf: TrueForgeClient, file?: string): Promise<string> {
-  await registerProvider(tf);
+export async function ensureAgentForModel(model: string | undefined, tf: TrueForgeClient, file?: string): Promise<string> {
   const a = readAgentFile(file);
-  const name = `${a.name}-eval-${model.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`;
-  const manifest = { ...a.manifest, model: { ...((a.manifest.model as Record<string, unknown> | undefined) ?? {}), name: resolveAgentModel(model) } };
-  await tf.upsertAgent(name, `${a.description} (eval copy, model ${model})`, manifest);
+  if (!model?.trim()) return a.name;
+  const resolved = resolveAgentModel(model.trim());
+  const base = (a.manifest.model as Record<string, unknown> | undefined) ?? {};
+  if (resolved === base.name) return a.name;
+  await registerProvider(tf);
+  const name = `${a.name}-${resolved.replace(/^[^/]*\//, '').replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').toLowerCase()}`;
+  await tf.upsertAgent(name, `${a.description} (model ${resolved})`, { ...a.manifest, model: { ...base, name: resolved } });
   return name;
 }

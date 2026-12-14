@@ -13,7 +13,7 @@ export interface RunMetrics {
 
 /** Normalised run event, as sent to the web app. */
 export type RunEvent =
-  | { kind: 'runStart'; runId: string; sessionId: string; sessionUrl: string }
+  | { kind: 'runStart'; runId: string; sessionId: string; sessionUrl: string; model?: string }
   | { kind: 'text'; runId: string; threadId: string; delta: string }
   | { kind: 'toolCall'; runId: string; threadId: string; id: string; name: string; args: unknown }
   | { kind: 'toolResult'; runId: string; threadId: string; id: string; content: string; isError: boolean }
