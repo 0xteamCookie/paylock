@@ -617,3 +617,8 @@ dl.kv2.inv dd{text-align:left}
 }
 .amain:focus{outline:none}
 .tagbar .st{flex:none}
+
+.signin{min-height:100vh;display:grid;place-items:center;padding:24px}
+.signin-box{width:min(400px,100%)}
+.signin-box h1{font-weight:500;font-size:22px;letter-spacing:-.02em;line-height:1.2;margin-bottom:6px}
+.signin-box .btns .b{width:100%}

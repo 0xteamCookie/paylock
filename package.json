@@ -57,5 +57,8 @@
     "better-sqlite3@13.2.0": true,
     "esbuild@0.28.2": true,
     "protobufjs@7.6.6": true
+  },
+  "dependencies": {
+    "better-auth": "^1.7.30"
   }
 }

@@ -11,7 +11,11 @@ export type { RunResult, PaymentRow, CoreVendor, GateVerdict, Minor, Currency, C
 export type Ccy = 'INR' | 'GBP' | 'EUR' | 'USD';
 export interface Money { amount: number; currency: Ccy }
 
-export interface CurrentUser { name: string; email: string; role: string }
+export type Role = 'owner' | 'approver' | 'clerk';
+export interface CurrentUser { id: string; name: string; email: string; role: Role; workspace: string }
+export interface Person { email: string; name: string; role: Role; status: 'active' | 'invited'; invitedBy?: string }
+export interface Signer { name: string; email: string }
+export interface ApproveReply { awaitingSecond?: boolean; firstSigner?: Signer }
 
 export interface Workspace {
   name: string; demo: boolean; homeCountry: string; countryPacks: string[];
@@ -121,11 +125,18 @@ export interface Api {
   listModels(): Promise<ModelList>;
   startRun(opts: StartOptions): Promise<StartedRun>;
   openEvents(runId: string, onEvent: (e: RunEvent) => void, signal: AbortSignal): Promise<void>;
-  approve(runId: string, toolCallId: string, decision: 'allow' | 'deny', reason?: string, secondApprover?: string): Promise<void>;
+  approve(runId: string, toolCallId: string, decision: 'allow' | 'deny', reason?: string): Promise<ApproveReply>;
   getResult(runId: string): Promise<ResultPayload | null>;
   fileUrl(runId: string, name: 'bank_upload.csv' | 'audit.json'): string;
 
   me(): Promise<CurrentUser>;
+  requestCode(email: string): Promise<void>;
+  verifyCode(email: string, code: string): Promise<void>;
+  signOut(): Promise<void>;
+  listPeople(): Promise<Person[]>;
+  invitePerson(email: string, role: Role): Promise<Person>;
+  setPersonRole(email: string, role: Role): Promise<Person>;
+  removePerson(email: string): Promise<void>;
   getWorkspace(): Promise<Workspace>;
   listRuns(status?: RunStatus): Promise<RunSummary[]>;
   runPayouts(runId: string): Promise<Payout[]>;

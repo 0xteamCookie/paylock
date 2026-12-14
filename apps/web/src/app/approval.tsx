@@ -47,7 +47,6 @@ export function ReleaseApproval({ runId, call, card, settings, payouts }: { runI
   const { decide } = useSessions();
   const me = useMe();
   const signer = me.data?.name ?? '';
-  const [second, setSecond] = useState('');
   const [reason, setReason] = useState('');
   const [step, setStep] = useState<Step>('idle');
   const [open, setOpen] = useState(false);
@@ -62,7 +61,10 @@ export function ReleaseApproval({ runId, call, card, settings, payouts }: { runI
   }
   const rail = (c: string) => (settings && isCcy(c) ? railLabel(settings.railsByCurrency[c]) : c);
   const hash = card.decisionsHash;
-  const signOk = signer.length > 0 && (!card.dualApproval || (second.trim().length > 1 && second.trim().toLowerCase() !== signer.trim().toLowerCase()));
+  const first = call.firstSigner;
+  const iSignedFirst = !!first && !!me.data && first.email.toLowerCase() === me.data.email.toLowerCase();
+  const canSign = !!me.data && me.data.role !== 'clerk';
+  const secondTurn = !!first && !iSignedFirst;
 
   let foot;
   if (call.state === 'allowed') {
@@ -82,18 +84,14 @@ export function ReleaseApproval({ runId, call, card, settings, payouts }: { runI
       </div>
     );
   } else if (call.state === 'denied') foot = <Decided call={call} />;
-  else if (step === 'confirm') {
+  else if (step === 'confirm' && !iSignedFirst) {
     foot = (
       <div className="cfm">
-        <span className="fl">Signing as</span>
+        <span className="fl">{secondTurn ? 'Signing as second approver' : 'Signing as'}</span>
         <div id={`sg-${call.id}`} className="inp" style={{ width: '100%', display: 'flex', alignItems: 'center' }}>{me.data ? <>{me.data.name}{me.data.email && <span className="dim" style={{ marginLeft: 8 }}>{me.data.email}</span>}</> : me.error ? <span className="err">Could not read who you are. {me.error}</span> : '…'}</div>
-        {card.dualApproval && (<>
-          <label className="fl" htmlFor={`s2-${call.id}`} style={{ marginTop: 10 }}>Second approver</label>
-          <input id={`s2-${call.id}`} className="inp" style={{ width: '100%' }} value={second} placeholder="A different person" onChange={(e) => setSecond(e.target.value)} />
-        </>)}
         <p style={{ marginTop: 10 }}><b>Sign as {signer || '…'}?</b> You approve {n} payments, {card.total}, bound to hash {hash.slice(0, 8)}. Any change to these rows voids this approval.</p>
         <div className="btns">
-          <button className="b cb" disabled={!signOk || busy} onClick={() => void decide(runId, call.id, 'allow', undefined, card.dualApproval ? second.trim() : undefined)}>{busy ? 'Signing…' : 'Confirm and sign'}</button>
+          <button className="b cb" disabled={!signer || busy} onClick={() => void decide(runId, call.id, 'allow')}>{busy ? 'Signing…' : 'Confirm and sign'}</button>
           <button className="b" disabled={busy} onClick={() => setStep('idle')}>Cancel</button>
         </div>
       </div>
@@ -110,10 +108,24 @@ export function ReleaseApproval({ runId, call, card, settings, payouts }: { runI
         </div>
       </div>
     );
+  } else if (me.data && !canSign) {
+    foot = (
+      <>
+        <div className="cfm"><b>Only an approver or the owner can sign.</b> Ask one of them to review this run.</div>
+        <div className="btns"><button className="b dng" onClick={() => setStep('reject')}>Reject</button></div>
+      </>
+    );
+  } else if (iSignedFirst) {
+    foot = (
+      <>
+        <div className="cfm"><b>Waiting for a second approver.</b> You signed first. A different approver signs from their own account.</div>
+        <div className="btns"><button className="b dng" onClick={() => setStep('reject')}>Reject</button></div>
+      </>
+    );
   } else {
     foot = (
       <div className="btns">
-        <button className="b pri" onClick={() => setStep('confirm')}>Approve {n} payments</button>
+        <button className="b pri" onClick={() => setStep('confirm')}>{secondTurn ? `Sign as second approver (${first!.name} signed first)` : card.dualApproval ? `Sign first: approve ${n} payments` : `Approve ${n} payments`}</button>
         <button className="b dng" onClick={() => setStep('reject')}>Reject</button>
       </div>
     );
@@ -139,10 +151,10 @@ export function ReleaseApproval({ runId, call, card, settings, payouts }: { runI
         )}
         <div className="hashb">sha256 {hash.slice(0, 12)}…{hash.slice(-4)}<br />binds vendor, amount, masked account and total</div>
         <div className="signers">
-          <div><span>1. <b className="strong">{signer || 'Approver'}</b></span>{call.state === 'allowed' ? <St k="ok">Signed</St> : <St k="mu">Pending</St>}</div>
-          {card.dualApproval && <div><span>2. <b className="strong">{second.trim() || 'Second approver'}</b></span>{call.state === 'allowed' ? <St k="ok">Signed</St> : <St k="mu">Pending</St>}</div>}
+          <div><span>1. <b className="strong">{first?.name ?? (signer || 'Approver')}</b></span>{call.state === 'allowed' || first ? <St k="ok">Signed</St> : <St k="mu">Pending</St>}</div>
+          {card.dualApproval && <div><span>2. <b className="strong">{call.state === 'allowed' ? (first ? 'Second approver' : signer) : 'Waiting for a second approver'}</b></span>{call.state === 'allowed' ? <St k="ok">Signed</St> : <St k="mu">Pending</St>}</div>}
         </div>
-        <p className="hint">{card.dualApproval ? 'Above the approval limit, so two people must sign.' : 'Within approval limits. One signature releases it.'} {card.excluded.count > 0 ? `${card.excluded.count} held rows are not in this release.` : 'Held rows are never in this release.'}</p>
+        <p className="hint">{card.dualApproval ? 'Above the approval limit, so two different approvers must sign, each from their own account.' : 'Within approval limits. One signature releases it.'} {card.excluded.count > 0 ? `${card.excluded.count} held rows are not in this release.` : 'Held rows are never in this release.'}</p>
         {call.error && <p className="err" role="alert">{call.error}</p>}
         {foot}
       </div>
@@ -155,9 +167,11 @@ const str = (v: unknown) => (typeof v === 'string' ? v : v === undefined ? '' : 
 /** Any other gated tool call: send_supplier_query, update_vendor_bank. */
 export function ToolApproval({ runId, runName, call, nameOf, showRun }: { runId: string; runName?: string; call: ApprovalCall; nameOf(id: string): string; showRun?: boolean }) {
   const { decide } = useSessions();
+  const me = useMe();
   const [step, setStep] = useState<Step>('idle');
   const [reason, setReason] = useState('');
   const a = call.args;
+  const blocked = call.name === 'update_vendor_bank' && me.data?.role === 'clerk';
   const vendor = typeof a['vendorId'] === 'string' ? nameOf(a['vendorId']) : '';
   const rows = Array.isArray(a['rowIds']) ? (a['rowIds'] as number[]).join(', ') : '';
   const title = call.name === 'send_supplier_query' ? `Email ${vendor || 'the supplier'}: ${str(a['subject'])}`
@@ -181,7 +195,7 @@ export function ToolApproval({ runId, runName, call, nameOf, showRun }: { runId:
         {call.error && <p className="err" role="alert">{call.error}</p>}
         {!pending ? <Decided call={call} /> : step === 'idle' ? (
           <div className="btns" style={{ display: 'flex', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
-            <button className="b pri" onClick={() => setStep('confirm')}>Approve call</button>
+            {blocked ? <span className="hint" style={{ margin: 0, alignSelf: 'center' }}>Only an approver or the owner can approve a bank detail change.</span> : <button className="b pri" onClick={() => setStep('confirm')}>Approve call</button>}
             <button className="b dng" onClick={() => setStep('reject')}>Reject</button>
             {showRun && <Link className="b" to={`/app/runs/${runId}`}>Open run</Link>}
           </div>

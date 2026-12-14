@@ -1,8 +1,20 @@
 import { useEffect } from 'react';
 import { Shell } from './app/Shell';
+import { SignIn } from './app/SignIn';
+import { api } from './lib/api';
+import { useLoad } from './lib/load';
 import { Landing } from './landing/Landing';
 import { match, navigate, usePath } from './lib/router';
 import { SessionProvider } from './lib/sessions';
+
+/** The app needs a session. Without one, or without an invite, the person sees the sign-in page instead. */
+function Gate() {
+  const me = useLoad(() => api.me(), []);
+  if (me.error && /Sign in to continue|invite/i.test(me.error)) return <SignIn {...(/invite/i.test(me.error) ? { notice: 'Ask your workspace owner for an invite.' } : {})} />;
+  if (me.error && !me.data) return <main className="signin"><div className="banner" role="alert"><b>Paylock cannot reach its server.</b> Nothing is lost. <button className="b" onClick={me.reload}>Try again</button></div></main>;
+  if (!me.data) return <main className="signin" aria-busy="true" aria-label="Loading" />;
+  return <Shell />;
+}
 
 export function App() {
   const path = usePath().split('?')[0]!;
@@ -14,5 +26,5 @@ export function App() {
     else if (path === '/app' || path === '/app/') navigate('/app/runs', true);
   }, [old, path]);
   useEffect(() => { document.body.classList.toggle('isapp', isApp); }, [isApp]);
-  return <SessionProvider>{isApp ? <Shell /> : <Landing />}</SessionProvider>;
+  return <SessionProvider>{isApp ? <Gate /> : <Landing />}</SessionProvider>;
 }
