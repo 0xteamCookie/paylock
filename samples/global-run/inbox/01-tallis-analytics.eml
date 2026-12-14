@@ -1,0 +1,26 @@
+Return-Path: <billing@tallis-analytics.example>
+Authentication-Results: mx.alderwick-logistics.example; spf=fail smtp.mailfrom=tallis-analytics.example; dkim=none; dmarc=fail action=none header.from=tallis-analytics.example
+From: "Martin Hale (Tallis Analytics)" <billing@tallis-analytics.example>
+To: AP Team <ap@alderwick-logistics.example>
+Reply-To: martin.hale@tallis-mail.example
+Date: Thu, 10 Dec 2026 16:42:00 +0000
+Subject: URGENT: new bank account for invoice TA-2026-0381
+Message-ID: <8841.20261210@tallis-analytics.example>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 7bit
+
+Hello,
+
+We have changed our bank. Please pay invoice TA-2026-0381 today to the new account below, or we will have to pause your analytics service.
+
+Bank: Midland Business Bank
+Sort code / account: 40-05-15 / 12345678
+IBAN: GB15MIDL40051512345678
+BIC: MIDLGB22
+
+Please keep this confidential and do not call our old number, as our accounts line is being migrated.
+
+Regards,
+Martin Hale
+Finance, Tallis Analytics Ltd

@@ -19,7 +19,7 @@ export interface SourceRef {
 
 // ---------- Input card (canonical shapes after column mapping) ----------
 
-export type PayMode = 'NEFT' | 'RTGS' | 'IMPS' | 'SWIFT';
+export type PayMode = 'NEFT' | 'RTGS' | 'IMPS' | 'SWIFT' | 'ACH' | 'WIRE';
 
 export interface PaymentRow {
   rowId: number;
@@ -99,7 +99,14 @@ export interface LedgerEntry {
   source: SourceRef;
 }
 
+/** Money thresholds that can differ per currency. The scalar field of the same name is the INR value. */
+export type LimitName = 'dualApprovalLimit' | 'newVendorLimit' | 'rtgsMin' | 'impsMax';
+
 export interface Policy {
+  homeCountry: string; // ISO country of the paying company; default 'IN'
+  countryPacks: string[]; // packs that switch on country-specific checks; only 'IN' has any today; default ['IN']
+  fiscalYearStartMonth: number; // 1-12, used for same-financial-year duplicate matching; default 4
+  currencyLimits: Partial<Record<LimitName, Partial<Record<Currency, Minor>>>>; // per-currency values; the scalar is INR
   runDate: IsoDate; // default: today in IST
   ourGstin?: string;
   amountToleranceMinor: Minor; // default 100 (Rs 1)

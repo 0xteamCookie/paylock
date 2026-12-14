@@ -1,0 +1,16 @@
+vendor_id,name,status,gstin,gst_status,pan,pan_status,account,ifsc_or_iban,bic,email_domain,phone,msme_category,credit_days,tds_section,entity_type,lower_tds_cert_rate,ytd_purchases,bank_verified_on,created_on
+V101,Harlow & Finch Packaging Ltd,active,,,,none,GB29NWBK60161331926819,GB29NWBK60161331926819,NWBKGB2L,harlowfinch.example,+44 20 7946 0101,none,30,NONE,company,,,12-02-2026,14-03-2024
+V102,Brennholt Maschinenbau GmbH,active,,,,none,DE89370400440532013000,DE89370400440532013000,COBADEFF,brennholt.example,+49 69 5550 0102,none,30,NONE,company,,,20-01-2026,09-06-2023
+V103,Riviere Fournitures SAS,active,,,,none,FR7630004000031234567890143,FR7630004000031234567890143,BNPAFRPP,riviere-fournitures.example,+33 1 5550 0103,none,45,NONE,company,,,05-03-2026,22-09-2024
+V104,Kestrel Freight Services Ltd,active,,,,none,GB80BARC20040134981698,GB80BARC20040134981698,BARCGB22,kestrelfreight.example,+44 161 496 0104,none,30,NONE,company,,,18-05-2026,11-11-2023
+V105,Tallis Analytics Ltd,active,,,,none,GB97LOYD30949011223344,GB97LOYD30949011223344,LOYDGB2L,tallisanalytics.example,+44 113 496 0105,none,30,NONE,company,,,15-06-2026,03-02-2025
+V106,Oosterwal Logistiek BV,active,,,,none,NL91ABNA0417164300,NL91ABNA0417164300,ABNANL2A,oosterwal.example,+31 20 5550 0106,none,30,NONE,company,,,10-04-2026,17-07-2024
+V107,Meridian Print Works Ltd,active,,,,none,GB71HBUK40127612345678,GB71HBUK40127612345678,HBUKGB4B,meridianprint.example,+44 117 496 0107,none,30,NONE,company,,,08-08-2026,25-01-2025
+V108,Castellane Verpackung GmbH,active,,,,none,DE12500105170648489890,DE12500105170648489890,INGDDEFF,castellane-verpackung.example,+49 30 5550 0108,none,30,NONE,company,,,02-02-2026,30-05-2024
+V109,Vantage Cloud Labs Ltd,active,,,,none,GB61CPBK08929910112233,GB61CPBK08929910112233,CPBKGB22,vantagecloudlabs.example,+44 20 7946 0109,none,30,NONE,company,,,,02-12-2026
+V110,Wyndham Stationery Ltd,active,,,,none,GB59TSBS30003012345678,GB59TSBS30003012345678,TSBSGB2A,wyndhamstationery.example,+44 1865 496 110,none,30,NONE,company,,,27-07-2026,19-04-2022
+V111,Soler Componentes SL,active,,,,none,ES9121000418450200051332,ES9121000418450200051332,CAIXESBB,solercomponentes.example,+34 93 555 0111,none,45,NONE,company,,,14-09-2026,08-10-2023
+V112,Larch & Quill Consulting Ltd,active,,,,none,GB09SRLG60730244556677,GB09SRLG60730244556677,SRLGGB2L,larchquill.example,+44 131 496 0112,none,30,NONE,company,,,03-06-2026,12-12-2024
+V113,Lakeshore Industrial Supply Inc,active,,,,none,483920174455,021000021,,lakeshore-industrial.example,+1 312 555 0113,none,30,NONE,company,,,12-03-2026,21-05-2024
+V114,Pinecrest Software LLC,active,,,,none,7720318845,021000022,,pinecrestsoftware.example,+1 415 555 0114,none,30,NONE,company,,,04-06-2026,09-10-2023
+V115,Redwood Logistics Corp,active,,,,none,90123345671,121000248,,redwoodlogistics.example,+1 206 555 0115,none,30,NONE,company,,,19-04-2026,14-02-2024

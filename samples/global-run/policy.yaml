@@ -1,0 +1,11 @@
+# Policy for this run. Anything left out uses the Paylock defaults.
+# home_country GB switches off the India checks (TDS, GST, PAN, IFSC, MSME, Form 15CA/CB). The universal checks still run.
+# Money values are in whole currency units. A vendor counts as new for 30 days;
+# a first payment at or above the limit for its currency is held for review.
+home_country: GB
+run_date: "2026-12-14"
+new_vendor_days: 30
+new_vendor_limit:
+  GBP: 10000
+  EUR: 10000
+  USD: 12000
