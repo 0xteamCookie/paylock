@@ -44,6 +44,8 @@ export interface RunState {
   approvals: ApprovalCall[];
   cost: number;
   tokens: number;
+  inputTokens?: number;
+  outputTokens?: number;
   result: ResultPayload | null;
   error?: string;
 }
@@ -129,7 +131,7 @@ function applyEvent(s0: RunState, ev: RunEvent, now: number): RunState {
     let out: RunState = { ...s0, endedAt: now, status: ev.status === 'done' ? 'done' : 'error' };
     if (ev.status !== 'done') out.error = ev.message ?? (ev.status === 'cancelled' ? 'The run was cancelled.' : 'The run failed.');
     const m = ev.metrics;
-    out = { ...out, cost: m?.costUsd ?? out.cost, tokens: m?.totalTokens ?? ((m?.inputTokens ?? 0) + (m?.outputTokens ?? 0) || out.tokens) };
+    out = { ...out, cost: m?.costUsd ?? out.cost, tokens: m?.totalTokens ?? ((m?.inputTokens ?? 0) + (m?.outputTokens ?? 0) || out.tokens), ...(m?.inputTokens !== undefined ? { inputTokens: m.inputTokens } : {}), ...(m?.outputTokens !== undefined ? { outputTokens: m.outputTokens } : {}) };
     for (const id of out.laneOrder) out = withLane(out, id, (l) => ({ ...endSteps(l, now), status: 'done' }));
     return out;
   }

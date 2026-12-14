@@ -19,6 +19,8 @@
     "mcp": "tsx packages/mcp/src/main.ts",
     "trueforge": "tsx packages/agent/src/startTrueForge.ts",
     "run-case": "tsx packages/agent/src/cli.ts",
+    "schedule": "tsx packages/agent/src/scheduleCli.ts",
+    "mailpit": "tsx scripts/mailpit.ts",
     "doctor": "tsx scripts/doctor.ts",
     "eval": "tsx scripts/eval.ts",
     "eval:smoke": "tsx scripts/eval.ts --suite smoke",
