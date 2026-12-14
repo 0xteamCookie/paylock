@@ -2,6 +2,7 @@
 //   POST /runs {caseDir, model?, name?, trigger?}  start a run, returns {runId, model, name}. model is a name from GET /models
 //   GET  /workspace /runs /runs/:id/payouts /payouts /audit /vendors /inbox /notifications /settings, POST /notifications/:id/read,
 //   PUT  /settings                       the workspace API, see ./workspace/types.ts
+//   GET  /health                         {ok, api, mcp, trueforge}: 200 when MCP and TrueForge answer, else 503. No secrets
 //   GET  /models                         {default, models:[{name, id}]}: registered gateway models and the server default
 //   GET  /runs/:id/events                SSE relay of the run's events (replays from the start)
 //   POST /runs/:id/approvals {toolCallId, decision: 'allow'|'deny', reason?}
@@ -26,7 +27,8 @@ import { makeCtx, noticePayoutsFailed, noticeRunReady, noticeWatchdog, startInbo
 import type { RunTrigger } from './workspace/types.js';
 import { newRunId, runCase, type ApprovalRequest, type RunOutcome } from './runCase.js';
 import { effectiveModel, listModels, setupAll, type ModelChoice } from './setup.js';
-import { startTrueForge } from './startTrueForge.js';
+import { startTrueForge, TRUEFORGE_URL } from './startTrueForge.js';
+import { assertMailConfigured } from '../../mcp/src/transport.js';
 import { TrueForgeClient, type ApprovalDecision } from './trueforgeClient.js';
 import type { RunEvent } from './turnRunner.js';
 
@@ -350,6 +352,12 @@ async function handle(req: IncomingMessage, res: ServerResponse, repoRoot: strin
   const url = new URL(req.url ?? '/', 'http://127.0.0.1');
   const parts = url.pathname.split('/').filter(Boolean);
 
+  if (req.method === 'GET' && url.pathname === '/health') {
+    const up = (u: string) => fetch(u, { signal: AbortSignal.timeout(2000) }).then((r) => r.status < 500, () => false);
+    const [mcp, trueforge] = await Promise.all([up(`http://127.0.0.1:${process.env.PAYLOCK_MCP_PORT || 8787}/mcp`), up(TRUEFORGE_URL)]);
+    return json(res, mcp && trueforge ? 200 : 503, { ok: mcp && trueforge, api: true, mcp, trueforge });
+  }
+
   // Xero connector routes (connectors/xero/routes.ts)
   if (await handleXero(req, res, url, { repoRoot, runsDir })) return;
 
@@ -451,5 +459,6 @@ export function startApi(port = API_PORT, opts: ApiOptions = {}) {
 
 if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(import.meta.filename)) {
   loadEnv();
+  assertMailConfigured();
   startApi(apiPort(), { pollInbox: true });
 }

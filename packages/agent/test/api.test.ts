@@ -41,6 +41,16 @@ afterAll(() => {
   fs.rmSync(tmp, { recursive: true, force: true });
 });
 
+describe('GET /health', () => {
+  it('reports MCP and TrueForge reachability without secrets', async () => {
+    const r = await fetch(`${base}/health`);
+    const body = (await r.json()) as Record<string, unknown>;
+    expect(Object.keys(body).sort()).toEqual(['api', 'mcp', 'ok', 'trueforge']);
+    expect(body.api).toBe(true);
+    expect(r.status).toBe(body.ok ? 200 : 503);
+  });
+});
+
 const get = (p: string) => fetch(base + p);
 
 describe('models', () => {

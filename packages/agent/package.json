@@ -10,6 +10,8 @@
     "run-case": "tsx src/cli.ts"
   },
   "dependencies": {
-    "@truefoundry/trueforge": "0.189.0"
+    "@truefoundry/trueforge": "0.189.0",
+    "mailparser": "^3.15.5",
+    "smtp-server": "^3.21.12"
   }
 }

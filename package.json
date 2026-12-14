@@ -19,9 +19,11 @@
     "mcp": "tsx packages/mcp/src/main.ts",
     "api": "tsx packages/agent/src/api.ts",
     "trueforge": "tsx packages/agent/src/startTrueForge.ts",
+    "inbound": "tsx packages/agent/src/inbound.ts",
     "run-case": "tsx packages/agent/src/cli.ts",
     "schedule": "tsx packages/agent/src/scheduleCli.ts",
     "mailpit": "tsx scripts/mailpit.ts",
+    "mail:test": "tsx scripts/mail-test.ts",
     "doctor": "tsx scripts/doctor.ts",
     "eval": "tsx scripts/eval.ts",
     "eval:smoke": "tsx scripts/eval.ts --suite smoke",
@@ -40,6 +42,7 @@
     "@types/nodemailer": "^8.0.2",
     "@types/papaparse": "^5.5.3",
     "@types/pdfkit": "^0.17.7",
+    "@types/smtp-server": "^3.5.13",
     "pdfkit": "^0.21.0",
     "sharp": "^0.35.6",
     "tsx": "^4.19.0",
@@ -48,5 +51,11 @@
   },
   "overrides": {
     "zustand": "^5.0.14"
+  },
+  "allowScripts": {
+    "@openuidev/lang-core@0.2.18": true,
+    "better-sqlite3@13.2.0": true,
+    "esbuild@0.28.2": true,
+    "protobufjs@7.6.6": true
   }
 }
