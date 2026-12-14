@@ -5,7 +5,7 @@ import { CURRENCIES, majorUnits, money, parseMajor } from '../../lib/format';
 import { PACK_LABEL, RAIL_OPTIONS, railLabel } from '../../lib/labels';
 import { changed, useLoad } from '../../lib/load';
 import type { Ccy, Settings as S } from '../../lib/types';
-import { Head, LoadError, Skeleton } from '../ui';
+import { Head, LoadError, SettingsTabs, Skeleton } from '../ui';
 import { cronText } from './Connect';
 
 type Limits = Record<Ccy, string>;
@@ -74,7 +74,7 @@ export function Settings() {
 
   return (
     <>
-      <Head crumbs={[['Settings']]} title="Settings" sub="Workspace defaults. A run can choose its own model." />
+      <Head crumbs={[['Settings']]} title="Settings" sub="Workspace defaults. A run can choose its own model." acts={<SettingsTabs value="workspace" />} />
       <form className="pn" id="setf" onSubmit={(e) => { e.preventDefault(); void save(); }}>
         <div className="sgrid2"><div><h3>Workspace</h3><p className="d">The name shown in the sidebar and in emails.</p></div>
           <div><label className="fl" htmlFor="wsn">Workspace name</label>

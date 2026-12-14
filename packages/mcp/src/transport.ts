@@ -9,6 +9,8 @@ export interface OutMail {
   /** Used when PAYLOCK_MAIL_FROM is not set. */
   from?: string;
   headers?: Record<string, string>;
+  /** Skips PAYLOCK_MAIL_ALLOW_DOMAINS. Only for mail to the person who asked for it, such as a sign-in code. */
+  bypassGuard?: boolean;
 }
 
 export interface TransportOptions {
@@ -65,7 +67,7 @@ export function guardRecipients(to: string[], subject: string, env: NodeJS.Proce
 export async function sendMail(m: OutMail, opts: TransportOptions = {}): Promise<Sent> {
   const env = opts.env ?? process.env;
   const key = env.RESEND_API_KEY?.trim();
-  const guarded = key ? guardRecipients(Array.isArray(m.to) ? m.to : [m.to], m.subject, env) : { to: Array.isArray(m.to) ? m.to : [m.to], subject: m.subject };
+  const guarded = key && !m.bypassGuard ? guardRecipients(Array.isArray(m.to) ? m.to : [m.to], m.subject, env) : { to: Array.isArray(m.to) ? m.to : [m.to], subject: m.subject };
   const to = guarded.to;
   const subject = guarded.subject.slice(0, 200);
   if (key && !to.length) return { provider: 'resend' };

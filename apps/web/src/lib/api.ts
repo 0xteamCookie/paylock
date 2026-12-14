@@ -1,5 +1,5 @@
 import type { Api, CaseEntry, ResultPayload, RunEvent, Settings, XeroStatus } from './types';
-import { ApiDown, NoSession } from './errors';
+import { ApiDown, NoSession, NotSignedIn } from './errors';
 
 const BASE = '/api';
 
@@ -13,7 +13,19 @@ async function call(input: string, init?: RequestInit): Promise<Response> {
     throw new ApiDown();
   }
   if (res.status === 502 || res.status === 503 || res.status === 504) throw new ApiDown();
+  if ((res.status === 401 || res.status === 403) && !input.includes('/auth/')) {
+    const body = await res.clone().json().catch(() => ({})) as { error?: string };
+    if (res.status === 401 || /invite/i.test(body.error ?? '')) throw new NotSignedIn(res.status === 403, body.error ?? 'Sign in to continue.');
+  }
   return res;
+}
+
+/** Better Auth answers errors as {message, code}. */
+async function authCall(p: string, body: unknown): Promise<void> {
+  const res = await call(`${BASE}/auth${p}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  if (res.ok) return;
+  const b = await res.json().catch(() => ({})) as { message?: string; code?: string };
+  throw Object.assign(new Error(b.message || 'Something went wrong. Try again.'), { code: b.code, status: res.status });
 }
 
 async function j<T>(res: Response): Promise<T> {
@@ -68,9 +80,8 @@ const realApi: Api = {
     if (res.status === 404) throw new NoSession('No live session for this run.');
     return readSse(res, onEvent, signal);
   },
-  approve: async (runId, toolCallId, decision, reason, secondApprover) => {
-    await send('POST', `/runs/${runId}/approvals`, { toolCallId, decision, ...(reason ? { reason } : {}), ...(secondApprover ? { secondApprover } : {}) });
-  },
+  approve: (runId, toolCallId, decision, reason) =>
+    send('POST', `/runs/${runId}/approvals`, { toolCallId, decision, ...(reason ? { reason } : {}) }),
   getResult: async (runId) => {
     const res = await call(`${BASE}/runs/${runId}/result`);
     if (res.status === 404 || res.status === 409) return null;
@@ -80,6 +91,13 @@ const realApi: Api = {
   fileUrl: (runId, name) => `${BASE}/runs/${runId}/files/${name}`,
 
   me: () => get('/me'),
+  requestCode: (email) => authCall('/email-otp/send-verification-otp', { email, type: 'sign-in' }),
+  verifyCode: (email, otp) => authCall('/sign-in/email-otp', { email, otp }),
+  signOut: () => authCall('/sign-out', {}),
+  listPeople: () => get('/people'),
+  invitePerson: (email, role) => send('POST', '/people', { email, role }),
+  setPersonRole: (email, role) => send('PUT', '/people', { email, role }),
+  removePerson: async (email) => { await j(await call(`${BASE}/people${qs({ email })}`, { method: 'DELETE' })); },
   getWorkspace: () => get('/workspace'),
   listRuns: (status) => get(`/runs${qs({ status })}`),
   runPayouts: (runId) => get(`/runs/${runId}/payouts`),

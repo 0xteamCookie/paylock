@@ -207,7 +207,7 @@ export function auditEntries(ctx: WorkspaceCtx, filter: { runId?: string; actor?
   }
   for (const e of readList<WorkspaceEvent>(ctx, 'events.json')) {
     if (filter.runId && e.runId !== filter.runId) continue;
-    out.push({ at: e.at, actor: e.actor, action: e.action, ...(e.runId ? { runId: e.runId } : {}), detail: e.detail });
+    out.push({ at: e.at, actor: e.actor, action: e.action, ...(e.runId ? { runId: e.runId } : {}), detail: e.detail, ...(e.hash ? { hash: e.hash } : {}) });
   }
   return out
     .filter((e) => e.at && (!filter.actor || e.actor === filter.actor))

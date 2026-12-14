@@ -24,7 +24,8 @@ import { Store } from '../../mcp/src/store.js';
 import { workspaceRunsDir } from '../../mcp/src/workspaceData.js';
 import { handleXero, xeroAfterRun } from './connectors/xero/routes.js';
 import { loadEnv, REPO_ROOT } from './env.js';
-import { makeCtx, noticePayoutsFailed, noticeRunReady, noticeWatchdog, startInboxPoller, workspaceRoute, writeMeta, addEvent, currentUser, defaultRunName, readStored, type LiveRun, type WorkspaceCtx } from './workspace/index.js';
+import { makeCtx, noticePayoutsFailed, noticeRunReady, noticeWatchdog, startInboxPoller, workspaceRoute, writeMeta, addEvent, devUser, defaultRunName, readStored, type CurrentUser, type LiveRun, type WorkspaceCtx } from './workspace/index.js';
+import { canApprove, createAuthService, type AuthOptions, type AuthService } from './auth/index.js';
 import type { RunTrigger } from './workspace/types.js';
 import { newRunId, runCase, type ApprovalRequest, type RunOutcome } from './runCase.js';
 import { effectiveModel, listModels, setupAll, type ModelChoice } from './setup.js';
@@ -36,6 +37,8 @@ import type { RunEvent } from './turnRunner.js';
 export const API_PORT = 8788;
 const apiPort = () => Number(process.env.PAYLOCK_API_PORT || API_PORT);
 
+interface Signer { id: string; name: string; email: string; at: string }
+
 interface Run {
   id: string;
   caseDir: string;
@@ -43,7 +46,7 @@ interface Run {
   startedAt: number;
   events: RunEvent[];
   listeners: Set<ServerResponse>;
-  pending: Map<string, { resolve: (d: ApprovalDecision) => void; req: ApprovalRequest }>;
+  pending: Map<string, { resolve: (d: ApprovalDecision) => void; req: ApprovalRequest; first?: Signer }>;
   outcome?: RunOutcome;
   error?: string;
   noticedApproval?: boolean;
@@ -60,6 +63,8 @@ export interface ApiOptions {
   pollInbox?: boolean;
   /** Swap the outside world (fetch, SMTP, clock, env) for tests. */
   workspace?: Partial<Pick<WorkspaceCtx, 'fetch' | 'sendMail' | 'now' | 'env' | 'loadCase'>>;
+  /** Sign-in. Always on unless a test passes 'off', which serves everything as the dev user (PAYLOCK_DEV_USER_*). */
+  auth?: 'off' | Pick<AuthOptions, 'sendMail' | 'now' | 'otpPerMinute'>;
 }
 
 const TRIGGERS: RunTrigger[] = ['upload', 'schedule', 'connector', 'manual'];
@@ -258,7 +263,7 @@ async function runResult(runsDir: string, runId: string, run: Run | undefined) {
     sessionUrl: o?.sessionUrl,
     costUsd: o?.costUsd,
     summary: o?.summary,
-    waitingForApproval: [...(run?.pending.values() ?? [])].map((p) => p.req),
+    waitingForApproval: [...(run?.pending.values() ?? [])].map((p) => ({ ...p.req, ...(p.first ? { firstSigner: { name: p.first.name, email: p.first.email, at: p.first.at } } : {}) })),
     stage: dec ? 'final' : prov ? 'provisional' : undefined,
     finalisedBy: dec ? (dec.finalisedBy ?? 'agent') : undefined,
     result: board?.result,
@@ -280,6 +285,13 @@ function ensureReady(): Promise<void> {
     throw e;
   });
   return ready;
+}
+
+/** Parks an approval on a run the way a live run does. For tests, which have no TrueForge. */
+export function parkApproval(runId: string, req: ApprovalRequest): Promise<ApprovalDecision> {
+  const run = runs.get(runId) ?? { id: runId, caseDir: '', model: 'test', startedAt: Date.now(), events: [], listeners: new Set(), pending: new Map() };
+  runs.set(runId, run);
+  return new Promise((resolve) => run.pending.set(req.toolCallId, { resolve, req }));
 }
 
 function liveRuns(): Map<string, LiveRun> {
@@ -345,10 +357,10 @@ function startRun(ctx: WorkspaceCtx, caseDir: string, o: { model?: string; name?
   return run;
 }
 
-async function handle(req: IncomingMessage, res: ServerResponse, repoRoot: string, runsDir: string, ctx: WorkspaceCtx): Promise<void> {
+async function handle(req: IncomingMessage, res: ServerResponse, repoRoot: string, runsDir: string, ctx: WorkspaceCtx, svc: AuthService | undefined): Promise<void> {
   res.setHeader('access-control-allow-origin', '*');
   res.setHeader('access-control-allow-headers', 'content-type');
-  res.setHeader('access-control-allow-methods', 'GET,POST,PUT,OPTIONS');
+  res.setHeader('access-control-allow-methods', 'GET,POST,PUT,DELETE,OPTIONS');
   if (req.method === 'OPTIONS') return void res.writeHead(204).end();
   const url = new URL(req.url ?? '/', 'http://127.0.0.1');
   const parts = url.pathname.split('/').filter(Boolean);
@@ -359,15 +371,56 @@ async function handle(req: IncomingMessage, res: ServerResponse, repoRoot: strin
     return json(res, mcp && trueforge ? 200 : 503, { ok: mcp && trueforge, api: true, mcp, trueforge });
   }
 
+  if (svc && (url.pathname === '/auth' || url.pathname.startsWith('/auth/'))) {
+    await svc.ready;
+    req.url = `/api${req.url}`;
+    return svc.handler(req, res);
+  }
+
+  // Everything below needs a signed-in member. The Xero callback is Xero's redirect and carries its own state check.
+  let user: CurrentUser;
+  if (!svc) user = devUser(ctx.env);
+  else if (url.pathname !== '/connect/xero/callback') {
+    const who = await svc.whoIs(req);
+    if (who === null) return json(res, 401, { error: 'Sign in to continue.' });
+    if (who === 'no-invite') return json(res, 403, { error: 'Ask your workspace owner for an invite.' });
+    user = who;
+  } else user = devUser(ctx.env);
+
   // Xero connector routes (connectors/xero/routes.ts)
   if (await handleXero(req, res, url, { repoRoot, runsDir })) return;
+
+  if (parts[0] === 'people' && svc) {
+    await svc.ready;
+    if (req.method === 'GET' && parts.length === 1) return json(res, 200, svc.people());
+    if (user.role !== 'owner') return json(res, 403, { error: 'Only the workspace owner can manage people.' });
+    const reply = (r: ReturnType<AuthService['invite']>) => (r.ok ? json(res, 200, r.person ?? { ok: true }) : json(res, r.status, { error: r.error }));
+    if (req.method === 'POST' && parts.length === 1) {
+      const b = await readBody(req);
+      const r = svc.invite(user, String(b.email ?? ''), b.role);
+      if (r.ok) try { addEvent(ctx, { actor: 'owner', action: 'person_invited', detail: `${user.name} invited ${r.person!.email} as ${r.person!.role}.` }); } catch { /* the audit note never blocks */ }
+      return reply(r);
+    }
+    if (req.method === 'PUT' && parts.length === 1) {
+      const b = await readBody(req);
+      const r = svc.setRole(String(b.email ?? ''), b.role);
+      if (r.ok) try { addEvent(ctx, { actor: 'owner', action: 'person_role_changed', detail: `${user.name} made ${r.person!.email} ${r.person!.role}.` }); } catch { /* the audit note never blocks */ }
+      return reply(r);
+    }
+    if (req.method === 'DELETE' && parts.length === 1) {
+      const email = url.searchParams.get('email') ?? '';
+      const r = svc.remove(user, email);
+      if (r.ok) try { addEvent(ctx, { actor: 'owner', action: 'person_removed', detail: `${user.name} removed ${email.trim().toLowerCase()}.` }); } catch { /* the audit note never blocks */ }
+      return reply(r);
+    }
+  }
 
   if (req.method === 'GET' && url.pathname === '/models') {
     const def = effectiveModel(readStored(ctx).defaultModel).replace(/^tfgateway\//, '');
     return json(res, 200, { default: def, models: await cachedModels() });
   }
 
-  if (await workspaceRoute(ctx, { json, readBody, live: liveRuns }, req, res, url, parts)) return;
+  if (await workspaceRoute(ctx, { json, readBody, live: liveRuns, user }, req, res, url, parts)) return;
 
   if (req.method === 'GET' && url.pathname === '/cases') return json(res, 200, listCases());
 
@@ -421,15 +474,27 @@ async function handle(req: IncomingMessage, res: ServerResponse, repoRoot: strin
       const id = String(body.toolCallId ?? '');
       const slot = run.pending.get(id);
       if (!slot) return json(res, 404, { error: 'No approval is waiting for that tool call.' });
-      const who = currentUser(req, ctx.env).name;
       const call = slot.req;
-      const second = typeof body.secondApprover === 'string' ? body.secondApprover.trim() : '';
-      const dual = body.decision === 'allow' && call.name === 'release_payments' && (call.args as { dualApproval?: unknown } | null)?.dualApproval === true;
-      if (dual && (!second || second.toLowerCase() === who.toLowerCase())) return json(res, 400, { error: 'A second approver is needed, and it must be a different person.' });
+      const allow = body.decision === 'allow';
+      const gated = call.name === 'release_payments' || call.name === 'update_vendor_bank';
+      if (allow && gated && !canApprove(user.role)) return json(res, 403, { error: `Only an approver or the owner can approve ${call.name === 'release_payments' ? 'a payment release' : 'a bank detail change'}.` });
+      const args = (call.args ?? {}) as { dualApproval?: unknown; decisionsHash?: unknown };
+      const hash = typeof args.decisionsHash === 'string' ? args.decisionsHash : undefined;
+      const dual = allow && call.name === 'release_payments' && args.dualApproval === true;
+      const note = (e: { action: string; detail: string }) => { try { addEvent(ctx, { actor: 'approver', runId: run.id, ...e, ...(hash ? { hash } : {}) }); } catch { /* the audit note never blocks a decision */ } };
+      if (dual && !slot.first) {
+        slot.first = { id: user.id, name: user.name, email: user.email, at: ctx.now().toISOString() };
+        note({ action: 'release_payments_first_signature', detail: `${user.name} signed release_payments. Waiting for a second approver.` });
+        const ev: RunEvent = { kind: 'approvalSigned', runId: run.id, toolCallId: id, signer: { name: user.name, email: user.email } };
+        run.events.push(ev);
+        for (const l of run.listeners) send(l, ev);
+        return json(res, 200, { ok: true, awaitingSecond: true, firstSigner: { name: user.name, email: user.email } });
+      }
+      if (dual && slot.first && slot.first.id === user.id) return json(res, 400, { error: `You already signed as ${user.name}. A different approver must sign next.` });
       run.pending.delete(id);
-      try { addEvent(ctx, { actor: 'approver', action: `${call.name}_${body.decision === 'allow' ? 'approved' : 'denied'}`, runId: run.id, detail: `${who} ${body.decision === 'allow' ? 'approved' : 'rejected'} ${call.name}${dual ? `, second approver ${second}` : ''}.` }); } catch { /* the audit note never blocks a decision */ }
+      note({ action: `${call.name}_${allow ? 'approved' : 'denied'}`, detail: dual && slot.first ? `${slot.first.name} and ${user.name} approved release_payments.` : `${user.name} ${allow ? 'approved' : 'rejected'} ${call.name}.` });
       const decision: ApprovalDecision =
-        body.decision === 'allow'
+        allow
           ? { status: 'allow' }
           : { status: 'deny', reason: String(body.reason ?? '').trim() || 'Denied by the reviewer.' };
       slot.resolve(decision);
@@ -452,14 +517,15 @@ export function startApi(port = API_PORT, opts: ApiOptions = {}) {
   const repoRoot = opts.repoRoot ?? REPO_ROOT;
   const runsDir = opts.runsDir ?? workspaceRunsDir(process.env, opts.dataDir);
   const ctx = makeCtx({ repoRoot, runsDir, ...(opts.dataDir ? { dataDir: opts.dataDir } : {}), ...opts.workspace }, (dir) => loadCase(dir));
+  const svc = opts.auth === 'off' ? undefined : createAuthService({ dataDir: ctx.dataDir, env: ctx.env, workspaceName: () => readStored(ctx).workspaceName ?? 'Workspace', ...(opts.auth ?? {}) });
   if (opts.pollInbox) stopPoller = startInboxPoller(ctx);
   const server = createServer((req, res) => {
-    handle(req, res, repoRoot, runsDir, ctx).catch((e) => {
+    handle(req, res, repoRoot, runsDir, ctx, svc).catch((e) => {
       if (!res.headersSent) json(res, 500, { error: e instanceof Error ? e.message : String(e) });
       else res.end();
     });
   });
-  server.on('close', () => stopPoller?.());
+  server.on('close', () => { stopPoller?.(); svc?.close(); });
   server.listen(port, '127.0.0.1', () => console.log(`Paylock agent API on http://127.0.0.1:${port}`));
   return server;
 }

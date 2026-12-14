@@ -67,10 +67,20 @@ The local sandbox needs `bubblewrap` and `socat`, and unprivileged user namespac
 Set in `/etc/paylock/paylock.env` (names only):
 
 - General: `NODE_ENV`, `PAYLOCK_ENV`, `PAYLOCK_PUBLIC_URL`, `PAYLOCK_API_PORT`, `PAYLOCK_MCP_PORT`, `PAYLOCK_DATA_DIR`, `PAYLOCK_RUNS_DIR`, `PAYLOCK_TRUEFORGE_DIR`, `PAYLOCK_MODEL`
+- Sign-in: `BETTER_AUTH_SECRET`, `PAYLOCK_ALLOW_SIGNUP`
 - Outgoing mail: `RESEND_API_KEY`, `PAYLOCK_MAIL_FROM`, `RESEND_DOMAIN_ID`, `PAYLOCK_NOTIFY_EMAIL`, `SLACK_WEBHOOK_URL`
 - Incoming mail: `PAYLOCK_INBOX_SOURCE`, `PAYLOCK_INBOUND_DOMAIN`, `PAYLOCK_INBOUND_PORT`, `PAYLOCK_INBOUND_HOST`, `PAYLOCK_INBOUND_WORKSPACES`, `PAYLOCK_INBOUND_PREFIX`, `PAYLOCK_INBOUND_DIR`, `PAYLOCK_INBOUND_MAX_CONNECTIONS`, `PAYLOCK_INBOUND_MAX_PER_IP`, `PAYLOCK_INBOUND_PER_MINUTE`, `PAYLOCK_INBOX_ADDRESS`, `PAYLOCK_INBOX_POLL_SECONDS`
 - TrueForge: `TF_HOST`, `TF_API_KEY`, `DAYTON_API_KEY`
 - Rails and connectors: `PAYLOCK_BANK`, `PAYLOCK_BANK_GBP`, `PAYLOCK_BANK_EUR`, `PAYLOCK_BANK_USD`, `CASHFREE_CLIENT_ID`, `CASHFREE_CLIENT_SECRET`, `WISE_SANDBOX_TOKEN`, `WISE_PROFILE_ID`, `INCREASE_API_KEY`, `AIRWALLEX_CLIENT_ID`, `AIRWALLEX_API_KEY`, `XERO_CLIENT_ID`, `XERO_CLIENT_SECRET`, `XERO_REDIRECT_URI`
+
+## Sign-in
+
+People sign in with a 6-digit email code (Better Auth). Users, sessions and roles are in `$PAYLOCK_DATA_DIR/auth.db`, which `backup.sh` should cover along with the rest of the data dir.
+
+- `BETTER_AUTH_SECRET` is required in production; the API refuses to start without it. Generate it with `openssl rand -base64 32` and keep it. Changing it signs everyone out.
+- `PAYLOCK_PUBLIC_URL` is the base URL for cookies and origin checks (`https://paylock.ml.run`). Cookies are `httpOnly`, `secure` and `sameSite=lax`.
+- The first person to sign in becomes the owner. After that, sign-in is invite-only: the owner adds people under Settings, People. `PAYLOCK_ALLOW_SIGNUP=1` opens sign-up as clerk for a demo; leave it empty otherwise.
+- Sign-in codes are sent through Resend and are exempt from `PAYLOCK_MAIL_ALLOW_DOMAINS`, because they go only to the person signing in.
 
 ## Forwarding address
 

@@ -34,6 +34,8 @@ export interface ApprovalCall {
   reason?: string;
   error?: string;
   decidedAt?: number;
+  /** Dual approval: the first person who signed. The release waits for a different approver. */
+  firstSigner?: { name: string; email: string };
 }
 
 export interface RunState {
@@ -70,7 +72,7 @@ export type Action =
   | { t: 'error'; msg: string }
   | { t: 'watch' }
   | { t: 'nosession' }
-  | { t: 'approval'; id: string; state: ApprovalCall['state']; reason?: string; error?: string; now?: number };
+  | { t: 'approval'; id: string; state: ApprovalCall['state']; reason?: string; error?: string; now?: number; firstSigner?: ApprovalCall['firstSigner'] };
 
 const str = (v: unknown): string | undefined => (typeof v === 'string' && v ? v : undefined);
 const num = (v: unknown): number | undefined => (typeof v === 'number' ? v : undefined);
@@ -119,7 +121,7 @@ export function reduce(s: RunState, a: Action): RunState {
     case 'nosession': return { ...s, noSession: true, status: s.status === 'starting' || s.status === 'idle' ? 'done' : s.status };
     case 'approval': {
       const approvals = s.approvals.map((x) => x.id === a.id
-        ? { ...x, state: a.state, ...(a.reason !== undefined ? { reason: a.reason } : {}), error: a.error, ...(a.now ? { decidedAt: a.now } : {}) }
+        ? { ...x, state: a.state, ...(a.reason !== undefined ? { reason: a.reason } : {}), error: a.error, ...(a.now ? { decidedAt: a.now } : {}), ...(a.firstSigner ? { firstSigner: a.firstSigner } : {}) }
         : x);
       return afterApprovalChange({ ...s, approvals });
     }
@@ -159,6 +161,10 @@ function applyEvent(s0: RunState, ev: RunEvent, now: number): RunState {
     out = { ...out, cost: m?.costUsd ?? out.cost, tokens: m?.totalTokens ?? ((m?.inputTokens ?? 0) + (m?.outputTokens ?? 0) || out.tokens), ...(m?.inputTokens !== undefined ? { inputTokens: m.inputTokens } : {}), ...(m?.outputTokens !== undefined ? { outputTokens: m.outputTokens } : {}) };
     for (const id of out.laneOrder) out = withLane(out, id, (l) => ({ ...endSteps(l, now), status: 'done' }));
     return out;
+  }
+
+  if (ev.kind === 'approvalSigned') {
+    return { ...s0, approvals: s0.approvals.map((x) => (x.id === ev.toolCallId ? { ...x, firstSigner: ev.signer } : x)) };
   }
 
   const thread = ev.threadId;

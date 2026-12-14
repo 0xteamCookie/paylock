@@ -31,7 +31,7 @@ beforeAll(async () => {
   store.addPayout({ runId: RUN, rowId: 1, vendorId: 'V1', amount: 100000, currency: 'INR', payoutId: 'P1', status: 'SUCCESS', provider: 'mock', at: '2026-12-14T00:00:00Z' });
   store.db.close();
   fs.mkdirSync(path.join(tmp, 'outside'));
-  server = startApi(0, { repoRoot: REPO_ROOT, runsDir });
+  server = startApi(0, { auth: 'off', repoRoot: REPO_ROOT, runsDir });
   await new Promise((r) => server.once('listening', r));
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 });
