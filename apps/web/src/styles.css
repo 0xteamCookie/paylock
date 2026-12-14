@@ -622,3 +622,24 @@ dl.kv2.inv dd{text-align:left}
 .signin-box{width:min(400px,100%)}
 .signin-box h1{font-weight:500;font-size:22px;letter-spacing:-.02em;line-height:1.2;margin-bottom:6px}
 .signin-box .btns .b{width:100%}
+/* run review */
+:root{--adj-ink:#6b4a00;--hold-ink:#a8200e;--rel-ink:#06603a}
+.dsum .rel b{color:var(--rel-ink)}
+.dsum .adj b{color:var(--adj-ink)}
+.dsum .hold b{color:var(--hold-ink)}
+.rv-neg{color:var(--hold-ink)}
+.rv-gap{margin-top:12px}
+.rv-gap-s{margin-top:8px}
+.rv-why{margin-bottom:6px}
+.rv-flush{padding-top:0;margin-top:0}
+.rv-banner{margin-bottom:16px}
+.rv-find{margin-top:16px}
+.rv-find summary{cursor:pointer}
+.rv-kv{margin-bottom:16px}
+.rv-kv dd{text-align:left}
+.rv-panel{display:grid;gap:16px}
+.rv-src{display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom;cursor:help}
+.rv-tabs .ui-tablist{margin-top:16px}
+.rside.is-docked{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow-y:auto}
+.ui-drawer .mail{white-space:pre-wrap}
+.ui-drawer .ev{padding:0}
