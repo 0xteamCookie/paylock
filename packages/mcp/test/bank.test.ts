@@ -1,11 +1,14 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { describe, expect, it } from 'vitest';
-import { bankFor } from '../src/bank/index.js';
+import { describe, expect, it, vi } from 'vitest';
+import { bankFor, railSetting } from '../src/bank/index.js';
 import { CashfreeBank, transferIdFor } from '../src/bank/cashfree.js';
 import { mapWiseStatus, WiseBank } from '../src/bank/wise.js';
+import { IncreaseBank, mapIncreaseStatus } from '../src/bank/increase.js';
+import { AirwallexBank, mapAirwallexStatus, railFor } from '../src/bank/airwallex.js';
 import { MockBank } from '../src/bank/mock.js';
+import type { Currency } from '../../core/src/types.js';
 import type { BankPayRow } from '../src/bank/types.js';
 
 const row = (rowId: number, account: string): BankPayRow => ({
@@ -190,10 +193,177 @@ describe('bank selection', () => {
   it('defaults everything to mock', () => {
     for (const c of ['INR', 'GBP', 'EUR'] as const) expect(bankFor(c, db(), 'mock', 'mock').name).toBe('mock');
   });
+  it('routes USD and EUR from PAYLOCK_BANK_<CCY>, falling back to mock without keys', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const env = (e: Record<string, string>) => e as NodeJS.ProcessEnv;
+    expect(railSetting('USD', env({ PAYLOCK_BANK_USD: 'Increase' }))).toBe('increase');
+    expect(railSetting('INR', env({ PAYLOCK_BANK: 'cashfree' }))).toBe('cashfree');
+    expect(bankFor('USD', db(), undefined, undefined, env({ PAYLOCK_BANK_USD: 'increase', INCREASE_API_KEY: 'k' })).name).toBe('increase');
+    expect(bankFor('USD', db(), undefined, undefined, env({ PAYLOCK_BANK_USD: 'airwallex', AIRWALLEX_CLIENT_ID: 'a', AIRWALLEX_API_KEY: 'b' })).name).toBe('airwallex');
+    expect(bankFor('EUR', db(), undefined, undefined, env({ PAYLOCK_BANK_EUR: 'airwallex', AIRWALLEX_CLIENT_ID: 'a', AIRWALLEX_API_KEY: 'b' })).name).toBe('airwallex');
+    expect(bankFor('GBP', db(), undefined, undefined, env({ PAYLOCK_BANK_GBP: 'wise' })).name).toBe('wise');
+    const mocked: [Currency, Record<string, string>][] = [['USD', { PAYLOCK_BANK_USD: 'increase' }], ['USD', { PAYLOCK_BANK_USD: 'airwallex' }], ['USD', { PAYLOCK_BANK_USD: 'wise' }], ['EUR', { PAYLOCK_BANK_EUR: 'increase' }], ['USD', {}]];
+    for (const [c, e] of mocked) expect(bankFor(c, db(), undefined, undefined, env(e)).name).toBe('mock');
+    expect(warn).toHaveBeenCalled();
+    for (const c of warn.mock.calls) expect(String(c[0])).not.toMatch(/key=|secret/i);
+    warn.mockRestore();
+  });
   it('routes INR to cashfree and GBP to wise only when asked', () => {
     expect(bankFor('INR', db(), 'cashfree', 'mock').name).toBe('cashfree');
     expect(bankFor('GBP', db(), 'mock', 'wise').name).toBe('wise');
     expect(bankFor('GBP', db(), 'cashfree', 'mock').name).toBe('mock');
     expect(bankFor('EUR', db(), 'mock', 'wise').name).toBe('mock');
+  });
+});
+
+describe('increase (fixtures, no network)', () => {
+  const usd = (rowId: number, mode: BankPayRow['mode'] = 'NEFT'): BankPayRow => ({ ...row(rowId, '987654321'), ifscOrIban: '101050001', currency: 'USD', mode, amount: 100 });
+  const fixed = (ach: unknown, wire: unknown): Route[] => [
+    on('GET', '/accounts', 200, fx.increase.accounts),
+    on('POST', '/simulations/ach_transfers/sandbox_ach_transfer_1/submit', 200, ach),
+    on('POST', '/simulations/ach_transfers/sandbox_ach_transfer_1/acknowledge', 200, ach),
+    on('POST', '/simulations/ach_transfers/sandbox_ach_transfer_1/settle', 200, fx.increase.achSettled),
+    on('POST', '/simulations/wire_transfers/sandbox_wire_transfer_1/submit', 200, wire),
+    on('POST', '/ach_transfers', 200, fx.increase.achPending),
+    on('POST', '/wire_transfers', 200, fx.increase.wirePending),
+  ];
+  const mk = (routes: Route[], key: string | undefined = 'k', base = 'https://sandbox.increase.com') => {
+    const t = fakeFetch(routes);
+    return { ...t, bank: new IncreaseBank(new MockBank(new DatabaseSync(':memory:')), key, base, t.f) };
+  };
+
+  it('sends an ACH with bearer auth and idempotency key, then settles it in the sandbox', async () => {
+    const { bank, calls } = mk(fixed(fx.increase.achPending, fx.increase.wireComplete));
+    const [r] = await bank.pay([usd(1)]);
+    expect(r).toMatchObject({ payoutId: 'sandbox_ach_transfer_1', status: 'SUCCESS', provider: 'increase' });
+    const create = calls.find((c) => c.method === 'POST' && c.url.endsWith('/ach_transfers'))!;
+    expect(create.headers.authorization).toBe('Bearer k');
+    expect(create.headers['idempotency-key']).toBe('run-1');
+    expect(create.body).toMatchObject({ account_id: 'sandbox_account_1', amount: 100, routing_number: '101050001', account_number: '987654321' });
+  });
+  it('sends a wire for mode SWIFT', async () => {
+    const { bank, calls } = mk(fixed(fx.increase.achPending, fx.increase.wireComplete));
+    const [r] = await bank.pay([usd(2, 'SWIFT')]);
+    expect(r).toMatchObject({ payoutId: 'sandbox_wire_transfer_1', status: 'SUCCESS' });
+    expect(calls.some((c) => c.url.endsWith('/wire_transfers'))).toBe(true);
+  });
+  it('creates the account once when none exists, and caches it', async () => {
+    const { bank, calls } = mk([
+      on('GET', '/accounts', 200, fx.increase.accountsEmpty),
+      on('GET', '/programs', 200, fx.increase.programs),
+      on('GET', '/entities', 200, fx.increase.entities),
+      on('POST', '/accounts', 200, fx.increase.account),
+      on('POST', '/account_numbers', 200, fx.increase.accountNumber),
+      on('POST', '/simulations/inbound_ach_transfers', 200, {}),
+      ...fixed(fx.increase.achPending, fx.increase.wireComplete).slice(1),
+    ]);
+    await bank.pay([usd(1), usd(2)]);
+    expect(calls.filter((c) => c.method === 'POST' && c.url.endsWith('/accounts'))).toHaveLength(1);
+    expect(calls.find((c) => c.url.endsWith('/accounts') && c.method === 'POST')!.body).toMatchObject({ program_id: 'sandbox_program_1', entity_id: 'sandbox_entity_1' });
+  });
+  it('does not simulate against a live host', async () => {
+    const { bank, calls } = mk(fixed(fx.increase.achPending, fx.increase.wireComplete), 'k', 'https://api.increase.example');
+    const [r] = await bank.pay([usd(1)]);
+    expect(r).toMatchObject({ status: 'PENDING' });
+    expect(calls.some((c) => c.url.includes('/simulations/'))).toBe(false);
+  });
+  it('reports a refused transfer as FAILED without leaking the key', async () => {
+    const { bank } = mk([on('GET', '/accounts', 200, fx.increase.accounts), on('POST', '/ach_transfers', 400, fx.increase.invalid)], 'sekrit');
+    const [r] = await bank.pay([usd(1)]);
+    expect(r).toMatchObject({ status: 'FAILED' });
+    expect(r!.reason).toContain('HTTP 400');
+    expect(JSON.stringify(r)).not.toContain('sekrit');
+  });
+  it('rejects non-USD rows and bad routing numbers before calling out', async () => {
+    const { bank, calls } = mk([]);
+    expect((await bank.pay([{ ...usd(1), currency: 'GBP' }]))[0]).toMatchObject({ status: 'FAILED', reason: 'UNSUPPORTED_CURRENCY: GBP' });
+    expect((await bank.pay([{ ...usd(2), ifscOrIban: '123' }]))[0]).toMatchObject({ status: 'FAILED', reason: 'INVALID_ROUTING_NUMBER' });
+    expect(calls).toHaveLength(0);
+  });
+  it('reads status and maps states', async () => {
+    const { bank } = mk([on('GET', '/ach_transfers/sandbox_ach_transfer_1', 200, fx.increase.achSettled)]);
+    expect(await bank.status('sandbox_ach_transfer_1')).toEqual({ status: 'SUCCESS', reason: undefined });
+    expect(mapIncreaseStatus('ach', fx.increase.achPending)).toBe('PENDING');
+    expect(mapIncreaseStatus('ach', { status: 'returned' })).toBe('REVERSED');
+    expect(mapIncreaseStatus('wire', { status: 'rejected' })).toBe('FAILED');
+    expect(mapIncreaseStatus('wire', fx.increase.wireComplete)).toBe('SUCCESS');
+  });
+  it('has no account check, and falls back to the mock without a key', async () => {
+    const { bank } = mk([], '');
+    expect(await bank.verifyAccount()).toMatchObject({ ok: true, notAvailable: true });
+    expect((await bank.pay([usd(1)]))[0]).toMatchObject({ status: 'SUCCESS', provider: 'increase(mock)' });
+  });
+});
+
+describe('airwallex (fixtures, no network)', () => {
+  const gbp = (rowId: number): BankPayRow => ({ ...row(rowId, '28821822'), ifscOrIban: '23-14-70', currency: 'GBP', mode: 'NEFT', amount: 1050 });
+  const flow = (transfer: unknown = fx.airwallex.transferCreated): Route[] => [
+    on('POST', '/authentication/login', 201, fx.airwallex.login),
+    on('POST', '/beneficiaries/create', 201, fx.airwallex.beneficiary),
+    on('POST', '/transfers/create', 201, transfer),
+    (url, init) => (url.includes('/simulation/transfers/tr_1/transition') ? (JSON.parse(init.body).next_status === 'PROCESSING' ? { status: fx.airwallex.simProcessingStatus, body: fx.airwallex.simProcessingRefused } : { status: 200, body: fx.airwallex.sim.paid }) : undefined),
+    on('GET', '/transfers/tr_1', 200, fx.airwallex.transferPaid),
+  ];
+  const mk = (routes: Route[], simulate = false, base = 'https://api-demo.airwallex.com', id: string | undefined = 'cid') => {
+    const t = fakeFetch(routes);
+    return { ...t, bank: new AirwallexBank(new MockBank(new DatabaseSync(':memory:')), id, 'akey', base, simulate, t.f) };
+  };
+
+  it('logs in once, creates a beneficiary and a LOCAL transfer', async () => {
+    const { bank, calls } = mk(flow());
+    const res = await bank.pay([gbp(1), gbp(2)]);
+    expect(res[0]).toMatchObject({ payoutId: 'tr_1', status: 'PENDING', reason: 'airwallex:SCHEDULED', provider: 'airwallex' });
+    const login = calls.filter((c) => c.url.endsWith('/authentication/login'));
+    expect(login).toHaveLength(1);
+    expect(login[0]!.headers['x-client-id']).toBe('cid');
+    expect(login[0]!.headers['x-api-key']).toBe('akey');
+    const ben = calls.find((c) => c.url.endsWith('/beneficiaries/create'))!;
+    expect(ben.headers.authorization).toBe('Bearer tok_fake');
+    expect(ben.body.transfer_methods).toEqual(['LOCAL']);
+    expect(ben.body.beneficiary.bank_details).toMatchObject({ account_number: '28821822', account_routing_type1: 'sort_code', account_routing_value1: '231470', bank_country_code: 'GB' });
+    expect(ben.body.beneficiary).toMatchObject({ type: 'BANK_ACCOUNT', address: { country_code: 'GB', street_address: expect.any(String), city: expect.any(String), postcode: expect.any(String) } });
+    const tr = calls.find((c) => c.url.endsWith('/transfers/create'))!;
+    expect(tr.body).toMatchObject({ beneficiary_id: 'ben_1', transfer_currency: 'GBP', transfer_amount: 10.5, transfer_method: 'LOCAL' });
+    expect(tr.body.request_id).toBe(calls.filter((c) => c.url.endsWith('/transfers/create'))[0]!.body.request_id);
+  });
+  it('re-logs in after the token expires', async () => {
+    const { bank, calls } = mk([
+      on('POST', '/authentication/login', 201, { token: 't', expires_at: '2000-01-01T00:00:00+0000' }),
+      ...flow().slice(1),
+    ]);
+    await bank.pay([gbp(1)]);
+    expect(calls.filter((c) => c.url.endsWith('/authentication/login')).length).toBeGreaterThan(1);
+  });
+  it('walks the transfer to PAID when AIRWALLEX_SIMULATE is on, only on the demo host', async () => {
+    const on1 = mk(flow(), true);
+    expect((await on1.bank.pay([gbp(1)]))[0]).toMatchObject({ status: 'SUCCESS' });
+    expect(on1.calls.filter((c) => c.url.includes('/simulation/')).map((c) => c.body.next_status)).toEqual(['PROCESSING', 'SENT', 'PAID']);
+    const live = mk(flow(), true, 'https://api.airwallex.example');
+    expect((await live.bank.pay([gbp(1)]))[0]).toMatchObject({ status: 'PENDING' });
+    expect(live.calls.some((c) => c.url.includes('/simulation/'))).toBe(false);
+  });
+  it('reads status and maps states', async () => {
+    const { bank } = mk(flow());
+    expect(await bank.status('tr_1')).toEqual({ status: 'SUCCESS', reason: undefined });
+    expect(['CREATED', 'SCHEDULED', 'IN_APPROVAL', 'PROCESSING', 'SENT', 'OVERDUE', 'x'].map(mapAirwallexStatus)).toEqual(Array(7).fill('PENDING'));
+    expect(['FAILED', 'CANCELLED'].map(mapAirwallexStatus)).toEqual(['FAILED', 'FAILED']);
+    expect(mapAirwallexStatus('RETURNED')).toBe('REVERSED');
+  });
+  it('reports a refused beneficiary as FAILED', async () => {
+    const { bank } = mk([on('POST', '/authentication/login', 201, fx.airwallex.login), on('POST', '/beneficiaries/create', 400, fx.airwallex.badBeneficiary)]);
+    const [r] = await bank.pay([gbp(1)]);
+    expect(r).toMatchObject({ status: 'FAILED' });
+    expect(r!.reason).toMatch(/^BENEFICIARY: HTTP 400 validation_failed/);
+  });
+  it('picks the rail per currency and falls back to SWIFT', () => {
+    const base = row(1, 'DE89370400440532013000');
+    expect(railFor({ ...base, currency: 'EUR', ifscOrIban: 'x', mode: 'NEFT' })).toMatchObject({ method: 'LOCAL', beneficiary: { bank_details: { iban: 'DE89370400440532013000', bank_country_code: 'DE' } } });
+    expect(railFor({ ...row(1, '987654321'), ifscOrIban: '101050001', currency: 'USD', mode: 'NEFT' })).toMatchObject({ method: 'LOCAL', beneficiary: { bank_details: { account_routing_type1: 'aba', bank_country_code: 'US', bank_account_category: 'Checking' }, address: { state: 'US-NY' } } });
+    expect(railFor({ ...base, currency: 'EUR', ifscOrIban: 'x', mode: 'SWIFT', bic: 'COBADEFF' })).toMatchObject({ method: 'SWIFT', beneficiary: { bank_details: { swift_code: 'COBADEFF' } } });
+    expect(railFor({ ...base, currency: 'EUR', ifscOrIban: 'x', mode: 'SWIFT' })).toEqual({ error: 'SWIFT_NEEDS_BIC' });
+  });
+  it('falls back to the mock without keys', async () => {
+    const { bank } = mk([], false, 'https://api-demo.airwallex.com', '');
+    expect((await bank.pay([gbp(1)]))[0]).toMatchObject({ status: 'SUCCESS', provider: 'airwallex(mock)' });
   });
 });

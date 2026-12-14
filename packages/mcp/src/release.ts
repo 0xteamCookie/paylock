@@ -47,10 +47,11 @@ export interface ReleaseArgs extends ReleaseCard {
   approverNote?: string;
 }
 
-/** Bank mode: the INR adapter, plus Wise when GBP is routed to it. Anything but "mock" calls a real provider. */
+/** Bank mode: the INR adapter, plus any other rail a currency is routed to. Anything but "mock" calls a real provider. */
 export function bankMode(): string {
   const inr = process.env.PAYLOCK_BANK ?? 'mock';
-  if (inr === 'mock' && process.env.PAYLOCK_BANK_GBP === 'wise') return 'mock+wise';
+  const extra = (['GBP', 'EUR', 'USD'] as const).map((c) => process.env[`PAYLOCK_BANK_${c}`]?.trim().toLowerCase()).filter((r) => r && r !== 'mock');
+  if (inr === 'mock' && extra.length) return `mock+${[...new Set(extra)].join('+')}`;
   return inr;
 }
 
