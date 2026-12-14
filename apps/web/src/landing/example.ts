@@ -1,4 +1,4 @@
-// Demo data for mock mode and the landing page, read from the real sample cases (samples/global-run and
+// Demo data for the landing page, read from the real sample cases (samples/global-run and
 // what the checks and the agent find in those files.
 import grPayments from '../../../../samples/global-run/payment_run.csv?raw';
 import grVendors from '../../../../samples/global-run/vendors.csv?raw';
