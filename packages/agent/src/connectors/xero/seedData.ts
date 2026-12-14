@@ -76,7 +76,7 @@ export const BILLS: SeedBill[] = [
   { key: 'MP-2', vendor: 'MP', number: 'MPW-3309', amount: 2175, currency: 'GBP', billDaysAgo: 31, note: 'Print run, November' },
   { key: 'WS-1', vendor: 'WS', number: 'WS-5498', amount: 960, currency: 'GBP', billDaysAgo: 73, paid: { daysAgo: 45 }, note: 'Stationery, October' },
   // Duplicate: the same number and amount as a bill that was already paid.
-  { key: 'WS-DUP', vendor: 'WS', number: 'WS-5498', amount: 960, currency: 'GBP', billDaysAgo: 20, attach: true, note: 'Stationery, October (sent again)' },
+  { key: 'WS-DUP', vendor: 'WS', number: 'WS5498', amount: 960, currency: 'GBP', billDaysAgo: 20, attach: true, note: 'Stationery, October (sent again)' },
   { key: 'LQ-1', vendor: 'LQ', number: 'LQ-1398', amount: 18400, currency: 'GBP', billDaysAgo: 98, paid: { daysAgo: 68 }, note: 'Consulting, September' },
   { key: 'LQ-2', vendor: 'LQ', number: 'LQ-1456', amount: 19260, currency: 'GBP', billDaysAgo: 28, note: 'Consulting, November' },
   { key: 'TA-1', vendor: 'TA', number: 'TA-2026-0344', amount: 13900, currency: 'GBP', billDaysAgo: 100, paid: { daysAgo: 70 }, note: 'Analytics, September' },
