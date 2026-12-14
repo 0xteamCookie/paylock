@@ -47,7 +47,7 @@ export function Runs() {
 
   const list = usePaginatedQuery(
     (cur, signal) => pagedApi.runs(cur, { status: status ?? undefined, trigger: trigger ?? undefined, q: qUrl ?? undefined, sort: sortParam }, signal),
-    { pageSize: 50, deps: [status, trigger, qUrl, sortParam] },
+    { pageSize: 50, deps: [status, trigger, qUrl, sortParam], urlParam: 'page' },
   );
   useAutoRefresh(list.reload);
 
@@ -67,7 +67,7 @@ export function Runs() {
     const month = items.filter((r) => { const d = new Date(r.startedAt); return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth(); });
     const base = month.length ? month : items;
     const capped = (recent.total ?? items.length) > items.length && base.length === items.length;
-    const label = capped ? `the latest ${items.length} runs` : month.length ? now.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }) : 'all runs';
+    const label = capped ? `Last ${items.length} runs` : month.length ? now.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }) : 'All runs';
     const costed = base.filter((r) => r.costUsd !== undefined);
     const pendingIds = (pending.total ?? 0) <= pending.items.length ? new Set(pending.items.map((a) => a.runId)) : null;
     return {
@@ -113,11 +113,11 @@ export function Runs() {
         acts={<Button variant="primary" onClick={openNewRun}>New run</Button>} />
       {kpi.error && !kpi.data && <Banner tone="error" title="Could not load the totals." onRetry={kpi.reload}>{kpi.error}</Banner>}
       <div className="kpis">
-        <div><b>Runs</b>{stats ? <><div className="v">{stats.total}</div><div className="s">{stats.runs} in {stats.label}</div></> : <Skeleton lines={2} />}</div>
-        <div><b>Payments reviewed</b>{stats ? <><div className="v">{stats.payments}</div><div className="s">{stats.holds} held</div></> : <Skeleton lines={2} />}</div>
-        <div><b>Held</b>{stats ? <div className="v sm">{stats.held.length ? stats.held.map((m) => <div key={m.currency}>{fmtMoney(m)}</div>) : <span className="dim">none</span>}</div> : <Skeleton lines={2} />}</div>
+        <div><b>Runs</b>{stats ? <><div className="v">{stats.total}</div><div className="s">{stats.runs === stats.total ? 'All runs' : `All runs. ${stats.label}: ${stats.runs}`}</div></> : <Skeleton lines={2} />}</div>
+        <div><b>Payments reviewed</b>{stats ? <><div className="v">{stats.payments}</div><div className="s">{stats.label}: {stats.holds} held</div></> : <Skeleton lines={2} />}</div>
+        <div><b>Held</b>{stats ? <><div className="v sm">{stats.held.length ? stats.held.map((m) => <div key={m.currency}>{fmtMoney(m)}</div>) : <span className="dim">none</span>}</div><div className="s">{stats.label}</div></> : <Skeleton lines={2} />}</div>
         <div><b>Awaiting approval</b>{stats ? <><div className="v">{stats.awaiting}</div><div className="s">{stats.awaiting === 1 ? 'request' : 'requests'}, see <Link to="/app/approvals">approvals</Link></div></> : <Skeleton lines={2} />}</div>
-        <div><b>Avg cost per run</b>{stats ? <><div className="v">{stats.avgCost !== null ? usd(stats.avgCost) : 'n/a'}</div><div className="s">{stats.avgCost !== null ? stats.label : 'No cost data'}</div></> : <Skeleton lines={2} />}</div>
+        <div><b>Avg cost per run</b>{stats ? <><div className="v">{stats.avgCost !== null ? usd(stats.avgCost) : 'n/a'}</div><div className="s">{stats.avgCost !== null ? `${stats.label}, per run` : 'No cost data'}</div></> : <Skeleton lines={2} />}</div>
       </div>
       <div className="pn">
         <div className="tools">
