@@ -135,6 +135,17 @@ export function sessionUrlFor(sessionId: string, base = TRUEFORGE_URL): string {
   return `${base}/sessions/${sessionId}`;
 }
 
+/** The first user message for a run. Shared by runCase and the schedule command so both start the agent the same way. */
+export function buildTaskText(caseDir: string, runId: string, attached: string[]): string {
+  return [
+    `Review the payment run in this case folder: ${caseDir}`,
+    `Run id: ${runId}. Pass exactly this value as runId when you call load_case.`,
+    attached.length
+      ? `Scanned documents attached to this message, read them yourself: ${attached.join(', ')}.`
+      : 'No scans are attached to this message.',
+  ].join('\n');
+}
+
 export async function runCase(caseDirArg: string, opts: RunOptions = {}): Promise<RunOutcome> {
   if (opts.evalAutoApprove) assertMockBank('evalAutoApprove');
   const caseDir = path.resolve(caseDirArg);
@@ -168,13 +179,7 @@ export async function runCase(caseDirArg: string, opts: RunOptions = {}): Promis
   emit({ kind: 'runStart', runId, sessionId, sessionUrl, model: effectiveModel(opts.model) });
 
   const { parts, names } = await collectAttachments(caseDir);
-  const text = [
-    `Review the payment run in this case folder: ${caseDir}`,
-    `Run id: ${runId}. Pass exactly this value as runId when you call load_case.`,
-    names.length
-      ? `Scanned documents attached to this message, read them yourself: ${names.join(', ')}.`
-      : 'No scans are attached to this message.',
-  ].join('\n');
+  const text = buildTaskText(caseDir, runId, names);
 
   const ctl = new AbortController();
   opts.signal?.addEventListener('abort', () => ctl.abort(), { once: true });
