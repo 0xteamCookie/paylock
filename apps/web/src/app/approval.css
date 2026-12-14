@@ -1,0 +1,17 @@
+.ap-title{font-weight:500;font-size:17px;letter-spacing:-.01em;line-height:1.25}
+.ap-ctx{margin-top:6px;color:#222;max-width:80ch}
+.ap-sub{margin-top:4px;font-size:13px;white-space:normal}
+.ap-acts{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap;align-items:center}
+.ap-acts .hint{margin:0}
+.ap-more{margin-top:8px}
+.ap-scroll{max-height:240px;overflow:auto;border:1px solid var(--hair);padding:0 10px;margin-top:12px}
+.ap-scroll .rails{margin-top:0}
+.ap-sec{margin-top:16px}
+.ap-sec:first-child{margin-top:0}
+.ap-h{font:500 11px/1.4 var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--soft);margin:0}
+.ap-signing{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;margin-top:6px;font-size:13px}
+.rails .ra{text-align:right}
+.ap-mail{margin-top:10px}
+.ap-filters{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:16px 0 12px}
+.ap-filters .ui-select,.ap-filters [role=combobox]{min-width:200px}
+.ap-expired{margin-top:10px}

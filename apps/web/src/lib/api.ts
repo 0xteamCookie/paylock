@@ -82,6 +82,7 @@ const realApi: Api = {
   },
   approve: (runId, toolCallId, decision, reason) =>
     send('POST', `/runs/${runId}/approvals`, { toolCallId, decision, ...(reason ? { reason } : {}) }),
+  listApprovals: async (query, signal) => j(await call(`${BASE}/approvals${query}`, signal ? { signal } : undefined)),
   getResult: async (runId) => {
     const res = await call(`${BASE}/runs/${runId}/result`);
     if (res.status === 404 || res.status === 409) return null;

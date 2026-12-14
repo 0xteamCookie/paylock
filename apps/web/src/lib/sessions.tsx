@@ -3,15 +3,18 @@ import { api } from './api';
 import { NoSession, errText } from './errors';
 import { changed } from './load';
 import { initialRun, reduce, type Action, type RunState } from './run';
-import type { StartOptions } from './types';
+import type { Signer, StartOptions } from './types';
 
 interface Ctx {
   sessions: Record<string, RunState>;
   /** Opens the run's event stream once; the server replays earlier events first. */
   watch(runId: string): void;
   start(opts: StartOptions): Promise<string | undefined>;
-  decide(runId: string, toolCallId: string, decision: 'allow' | 'deny', reason?: string): Promise<void>;
+  decide(runId: string, toolCallId: string, decision: 'allow' | 'deny', reason?: string): Promise<DecideResult>;
 }
+
+/** What the server said to a decision. awaitingSecond: the first of two signatures was recorded. */
+export type DecideResult = { ok: true; awaitingSecond?: boolean; firstSigner?: Signer } | { ok: false; error: string };
 
 type Act = { runId: string; a: Action };
 function reduceAll(s: Record<string, RunState>, { runId, a }: Act): Record<string, RunState> {
@@ -49,19 +52,22 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     return started.runId;
   }, [watch]);
 
-  const decide = useCallback(async (runId: string, toolCallId: string, decision: 'allow' | 'deny', reason?: string) => {
+  const decide = useCallback(async (runId: string, toolCallId: string, decision: 'allow' | 'deny', reason?: string): Promise<DecideResult> => {
     dispatch({ runId, a: { t: 'approval', id: toolCallId, state: 'sending', ...(reason ? { reason } : {}) } });
     try {
       const r = await api.approve(runId, toolCallId, decision, reason);
       if (r.awaitingSecond) {
         dispatch({ runId, a: { t: 'approval', id: toolCallId, state: 'pending', ...(r.firstSigner ? { firstSigner: r.firstSigner } : {}) } });
         changed();
-        return;
+        return { ok: true, awaitingSecond: true, ...(r.firstSigner ? { firstSigner: r.firstSigner } : {}) };
       }
       dispatch({ runId, a: { t: 'approval', id: toolCallId, state: decision === 'allow' ? 'allowed' : 'denied', ...(reason ? { reason } : {}), now: Date.now() } });
       changed();
+      return { ok: true };
     } catch (e) {
-      dispatch({ runId, a: { t: 'approval', id: toolCallId, state: 'pending', error: errText(e) } });
+      const error = errText(e);
+      dispatch({ runId, a: { t: 'approval', id: toolCallId, state: 'pending', error } });
+      return { ok: false, error };
     }
   }, []);
 
