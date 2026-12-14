@@ -4,8 +4,8 @@ import path from 'node:path';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { describe, expect, it } from 'vitest';
-import { emailHolds, finaliseRun, readProvisional } from '../src/board.js';
-import { loadCase } from '../../core/src/index.js';
+import { finaliseRun, readProvisional } from '../src/board.js';
+import { loadCase, runChecks } from '../../core/src/index.js';
 import { createPaylockServer } from '../src/server.js';
 import { Store } from '../src/store.js';
 
@@ -86,11 +86,14 @@ describe('finaliseRun (watchdog)', () => {
   });
 });
 
-describe('watchdog email holds', () => {
+describe('code email holds in runChecks (the watchdog fallback)', () => {
+  const held = (input: Awaited<ReturnType<typeof loadCase>>) =>
+    runChecks(input, { findings: [], extractions: [] }).decisions
+      .filter((d) => d.hits.some((h) => h.origin === 'code' && (h.code === 'SOCIAL_ENGINEERING' || h.code === 'UNVERIFIED_BANK_CHANGE')))
+      .map((d) => d.rowId).sort((a, b) => a - b);
   it('holds only the vendors whose emails carry strong code signals', async () => {
-    const fraud = await loadCase(path.resolve(__dirname, '../../../samples/fraud-week'));
-    expect([...emailHolds(fraud).keys()].sort((a, b) => a - b)).toEqual([3, 4, 9, 10]);
-    const clean = await loadCase(path.resolve(__dirname, '../../../samples/clean-week'));
-    expect(emailHolds(clean).size).toBe(0);
+    expect(held(await loadCase(path.resolve(__dirname, '../../../samples/fraud-week')))).toEqual([3, 4, 9, 10]);
+    expect(held(await loadCase(path.resolve(__dirname, '../../../samples/clean-week')))).toEqual([]);
+    expect(held(await loadCase(path.resolve(__dirname, '../../../samples/messy-week')))).toEqual([]);
   });
 });
