@@ -1,0 +1,21 @@
+.ls-tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--hair)}
+.ls-search{flex:1 1 240px;max-width:360px}
+.ls-pager{padding:10px 12px;border-top:1px solid var(--hair)}
+.ls-err{padding:12px}
+.ls-flags{display:flex;flex-wrap:wrap;gap:4px}
+.ls-flagbtn{all:unset;cursor:help;display:inline-flex}
+.ls-flagbtn:focus-visible{outline:2px solid var(--cb);outline-offset:2px}
+.ls-sec{min-width:0}
+.ls-sec h4{margin-bottom:8px}
+.ls-flagrow{display:grid;gap:4px;margin-bottom:12px;font-size:13px}
+.ls-meta{font-size:12px;color:var(--soft)}
+.ls-wrap{overflow-wrap:anywhere}
+.ls-note{margin-top:14px}
+.ls-alert{border:1px solid var(--hold);background:var(--hold-t);padding:10px 12px;margin-top:12px;font-size:13px}
+.ls-alert .ls-act{margin-top:10px}
+.ls-mail{border:1px solid var(--hair);background:#fafafa;padding:10px 12px;font:400 12px/1.6 var(--mono);color:#222;overflow-wrap:anywhere;white-space:pre-wrap}
+.ls-mail mark{background:var(--hold-t);color:#000;outline:1px solid var(--hold);padding:0 1px}
+.ls-mail .ls-hd{color:var(--soft)}
+.ls-sig{display:flex;flex-wrap:wrap;gap:6px}
+.ls-sig-risk{font-weight:500}
+.ls-link{color:var(--cb-d);text-decoration:underline;text-underline-offset:2px}
