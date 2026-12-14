@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { Badge, Banner, Button, EmptyState, Pagination, Select, Skeleton, Tabs, cursorQuery, toast, useUrlState, usePaginatedQuery } from '../../components';
-import { api } from '../../lib/api';
+import { api, pagedRaw } from '../../lib/api';
 import { dateTime, moneyList } from '../../lib/format';
 import { useLoad } from '../../lib/load';
 import { Link } from '../../lib/router';
 import { useSessions } from '../../lib/sessions';
-import type { ApprovalItem, Vendor } from '../../lib/types';
+import type { ApprovalItem } from '../../lib/types';
 import { asReleaseCard, ExpiredNote, SignReleaseDialog, SignToolDialog, toolLabel, TOOL_LABEL, useMe, useReject } from '../approval';
 import { Head, TagBar } from '../ui';
 import { focusAfterRemoval } from '../focusAfterRemoval';
@@ -13,14 +13,15 @@ import { focusAfterRemoval } from '../focusAfterRemoval';
 const TOOLS = [{ value: 'all', label: 'All tools' }, ...Object.entries(TOOL_LABEL).map(([value, label]) => ({ value, label }))];
 const POLL_MS = 30_000;
 
-function useVendorNames(wanted: boolean) {
-  const vendors = useRef<Vendor[] | null>(null);
-  const [, bump] = useState(0);
+function useVendorName(id: string | undefined) {
+  const [name, setName] = useState<{ id: string; name: string } | null>(null);
   useEffect(() => {
-    if (!wanted || vendors.current) return;
-    api.listVendors().then((v) => { vendors.current = v; bump((n) => n + 1); }, () => { vendors.current = []; });
-  }, [wanted]);
-  return (id: string) => vendors.current?.find((v) => v.id === id)?.name ?? id;
+    if (!id) return;
+    let live = true;
+    pagedRaw.vendorsByIds([id]).then((v) => { if (live && v[0]) setName({ id, name: v[0].name }); }, () => {});
+    return () => { live = false; };
+  }, [id]);
+  return (v: string) => (name && name.id === v ? name.name : v);
 }
 
 function Row({ item, onSign, onAct }: { item: ApprovalItem; onSign(i: ApprovalItem): void; onAct(i: ApprovalItem): void }) {
@@ -103,13 +104,13 @@ export function Approvals() {
   const [active, setActive] = useState<ApprovalItem | null>(null);
   const count = useLoad(() => api.listApprovals(cursorQuery({ limit: 1 }, { status: 'pending' })).then((p) => p.total ?? p.items.length), []);
   const toolValue = tool && TOOL_LABEL[tool] ? tool : 'all';
-  const nameOf = useVendorNames(!!active && active.tool !== 'release_payments');
 
   const onSign = (i: ApprovalItem) => {
     watch(i.runId);
     setActive(i);
   };
   const live = active ? sessions[active.runId]?.approvals.find((c) => c.id === active.toolCallId) : undefined;
+  const nameOf = useVendorName(active && active.tool !== 'release_payments' && typeof live?.args?.['vendorId'] === 'string' ? live.args['vendorId'] as string : undefined);
   const card = live ? asReleaseCard(live.args) : null;
   const firstSigner = live?.firstSigner ?? active?.firstSigner;
   const close = () => { setActive(null); };
