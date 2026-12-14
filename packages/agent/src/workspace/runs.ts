@@ -124,16 +124,6 @@ export function summarise(ctx: WorkspaceCtx, id: string, live?: LiveRun): RunSum
   };
 }
 
-export function listRuns(ctx: WorkspaceCtx, live: Map<string, LiveRun>, status?: string): RunSummary[] {
-  const ids = new Set([...runDirs(ctx), ...live.keys()]);
-  const out: RunSummary[] = [];
-  for (const id of ids) {
-    const s = summarise(ctx, id, live.get(id));
-    if (s && (!status || s.status === status)) out.push(s);
-  }
-  return out.sort((a, b) => b.startedAt.localeCompare(a.startedAt));
-}
-
 const PAYOUT_STATUS: Record<string, Payout['status']> = { SUCCESS: 'paid', PENDING: 'sent', FAILED: 'failed', REVERSED: 'reversed' };
 
 export function runPayouts(ctx: WorkspaceCtx, runId: string): Payout[] {
@@ -161,56 +151,46 @@ export function runPayouts(ctx: WorkspaceCtx, runId: string): Payout[] {
   }
 }
 
-export function allPayouts(ctx: WorkspaceCtx): (Payout & { runId: string })[] {
-  return runDirs(ctx)
-    .flatMap((id) => runPayouts(ctx, id).map((p) => ({ ...p, runId: id })))
-    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
-}
-
 const str = (v: unknown): string => (typeof v === 'string' ? v : v === undefined || v === null ? '' : String(v));
 
-export function auditEntries(ctx: WorkspaceCtx, filter: { runId?: string; actor?: string }): AuditEntry[] {
+export function runAuditEntries(ctx: WorkspaceCtx, runId: string): AuditEntry[] {
   const out: AuditEntry[] = [];
-  const ids = filter.runId ? (RUN_ID_RE.test(filter.runId) ? [filter.runId] : []) : runDirs(ctx);
-  for (const runId of ids) {
-    const dir = path.join(ctx.runsDir, runId);
-    const audit = readJson<AuditJson>(path.join(dir, 'audit.json'));
-    if (!audit) continue;
-    const dec = readDecisions(dir);
-    const hash = dec ? decisionsHash(dec) : undefined;
-    const lastDecision = (audit.decisions?.length ?? 0) - 1;
-    (audit.decisions ?? []).forEach((e, i) => {
-      const rows = Array.isArray(e.rows) ? (e.rows as { decision?: string }[]) : [];
-      const n = (k: string) => rows.filter((r) => r.decision === k).length;
-      out.push({
-        at: str(e.at), actor: e.finalisedBy === 'watchdog' ? 'watchdog' : 'agent', action: 'decisions_written', runId,
-        detail: `${rows.length} payments: ${n('RELEASE')} release, ${n('ADJUST')} adjust, ${n('HOLD')} hold.`,
-        ...(hash && i === lastDecision ? { hash } : {}),
-      });
+  const dir = path.join(ctx.runsDir, runId);
+  const audit = readJson<AuditJson>(path.join(dir, 'audit.json'));
+  if (!audit) return out;
+  const dec = readDecisions(dir);
+  const hash = dec ? decisionsHash(dec) : undefined;
+  const lastDecision = (audit.decisions?.length ?? 0) - 1;
+  (audit.decisions ?? []).forEach((e, i) => {
+    const rows = Array.isArray(e.rows) ? (e.rows as { decision?: string }[]) : [];
+    const n = (k: string) => rows.filter((r) => r.decision === k).length;
+    out.push({
+      at: str(e.at), actor: e.finalisedBy === 'watchdog' ? 'watchdog' : 'agent', action: 'decisions_written', runId,
+      detail: `${rows.length} payments: ${n('RELEASE')} release, ${n('ADJUST')} adjust, ${n('HOLD')} hold.`,
+      ...(hash && i === lastDecision ? { hash } : {}),
     });
-    for (const e of audit.approvals ?? []) {
-      const note = str(e.reason) || str(e.approverNote);
-      out.push({ at: str(e.at), actor: 'approver', action: `${str(e.tool)}_${str(e.outcome)}`, runId, detail: `${str(e.tool)} ${str(e.outcome)}${note ? `: ${note}` : ''}.` });
-    }
-    for (const e of audit.payouts ?? []) {
-      out.push({
-        at: str(e.at), actor: 'code', action: `payout_${PAYOUT_STATUS[str(e.status)] ?? 'queued'}`, runId,
-        detail: `Row ${str(e.rowId)}, vendor ${str(e.vendorId)}, ${(Number(e.amount) / 100).toFixed(2)} ${str(e.currency)} via ${str(e.provider)}${e.detail ? `: ${str(e.detail)}` : ''}.`,
-      });
-    }
-    for (const e of audit.emails ?? []) {
-      out.push({ at: str(e.at), actor: 'agent', action: 'supplier_email_sent', runId, detail: `To ${str(e.to)} (${str(e.delivery)}).` });
-    }
-    for (const e of audit.events ?? []) {
-      out.push({ at: str(e.at), actor: 'agent', action: str(e.kind), runId, detail: e.caseDir ? `Case ${path.relative(ctx.repoRoot, str(e.caseDir)) || str(e.caseDir)}.` : str(e.kind).replace(/_/g, ' ') + '.' });
-    }
+  });
+  for (const e of audit.approvals ?? []) {
+    const note = str(e.reason) || str(e.approverNote);
+    out.push({ at: str(e.at), actor: 'approver', action: `${str(e.tool)}_${str(e.outcome)}`, runId, detail: `${str(e.tool)} ${str(e.outcome)}${note ? `: ${note}` : ''}.` });
   }
-  for (const e of readList<WorkspaceEvent>(ctx, 'events.json')) {
-    if (filter.runId && e.runId !== filter.runId) continue;
-    out.push({ at: e.at, actor: e.actor, action: e.action, ...(e.runId ? { runId: e.runId } : {}), detail: e.detail, ...(e.hash ? { hash: e.hash } : {}) });
+  for (const e of audit.payouts ?? []) {
+    out.push({
+      at: str(e.at), actor: 'code', action: `payout_${PAYOUT_STATUS[str(e.status)] ?? 'queued'}`, runId,
+      detail: `Row ${str(e.rowId)}, vendor ${str(e.vendorId)}, ${(Number(e.amount) / 100).toFixed(2)} ${str(e.currency)} via ${str(e.provider)}${e.detail ? `: ${str(e.detail)}` : ''}.`,
+    });
   }
-  return out
-    .filter((e) => e.at && (!filter.actor || e.actor === filter.actor))
-    .sort((a, b) => b.at.localeCompare(a.at))
-    .slice(0, 1000);
+  for (const e of audit.emails ?? []) {
+    out.push({ at: str(e.at), actor: 'agent', action: 'supplier_email_sent', runId, detail: `To ${str(e.to)} (${str(e.delivery)}).` });
+  }
+  for (const e of audit.events ?? []) {
+    out.push({ at: str(e.at), actor: 'agent', action: str(e.kind), runId, detail: e.caseDir ? `Case ${path.relative(ctx.repoRoot, str(e.caseDir)) || str(e.caseDir)}.` : str(e.kind).replace(/_/g, ' ') + '.' });
+  }
+  return out.filter((e) => e.at);
+}
+
+export function workspaceEventEntries(ctx: WorkspaceCtx): AuditEntry[] {
+  return readList<WorkspaceEvent>(ctx, 'events.json')
+    .filter((e) => e.at)
+    .map((e) => ({ at: e.at, actor: e.actor, action: e.action, ...(e.runId ? { runId: e.runId } : {}), detail: e.detail, ...(e.hash ? { hash: e.hash } : {}) }));
 }

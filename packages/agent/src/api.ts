@@ -24,7 +24,7 @@ import { Store } from '../../mcp/src/store.js';
 import { workspaceRunsDir } from '../../mcp/src/workspaceData.js';
 import { handleXero, xeroAfterRun } from './connectors/xero/routes.js';
 import { loadEnv, REPO_ROOT } from './env.js';
-import { makeCtx, noticePayoutsFailed, noticeRunReady, noticeWatchdog, startInboxPoller, workspaceRoute, writeMeta, addEvent, devUser, defaultRunName, readStored, type CurrentUser, type LiveRun, type WorkspaceCtx } from './workspace/index.js';
+import { makeCtx, noticePayoutsFailed, noticeRunReady, noticeWatchdog, startInboxPoller, workspaceRoute, writeMeta, addEvent, devUser, defaultRunName, readStored, BadQuery, parsePageQuery, pageArray, emit, getIndex, recordApprovalRequested, recordFirstSignature, recordDecision, expirePending, type CurrentUser, type LiveRun, type WorkspaceCtx } from './workspace/index.js';
 import { canApprove, createAuthService, type AuthOptions, type AuthService } from './auth/index.js';
 import type { RunTrigger } from './workspace/types.js';
 import { newRunId, runCase, type ApprovalRequest, type RunOutcome } from './runCase.js';
@@ -320,7 +320,9 @@ function startRun(ctx: WorkspaceCtx, caseDir: string, o: { model?: string; name?
   const push = (ev: RunEvent) => {
     run.events.push(ev);
     for (const l of run.listeners) send(l, ev);
+    emit(ctx, { type: 'run.event', runId: run.id, event: ev });
   };
+  emit(ctx, { type: 'runs.changed' });
   void (async () => {
     try {
       await ensureReady();
@@ -332,6 +334,7 @@ function startRun(ctx: WorkspaceCtx, caseDir: string, o: { model?: string; name?
         runsDir: ctx.runsDir,
         onEvent: push,
         onApproval: (req) => {
+          safely(() => recordApprovalRequested(ctx, req));
           if (!run.noticedApproval) {
             run.noticedApproval = true;
             safely(() => noticeRunReady(ctx, run.id));
@@ -352,6 +355,8 @@ function startRun(ctx: WorkspaceCtx, caseDir: string, o: { model?: string; name?
         safely(() => noticeWatchdog(ctx, run.id));
       }
       safely(() => noticePayoutsFailed(ctx, run.id));
+      safely(() => expirePending(ctx, run.id));
+      emit(ctx, { type: 'runs.changed' });
     }
   })();
   return run;
@@ -392,7 +397,21 @@ async function handle(req: IncomingMessage, res: ServerResponse, repoRoot: strin
 
   if (parts[0] === 'people' && svc) {
     await svc.ready;
-    if (req.method === 'GET' && parts.length === 1) return json(res, 200, svc.people());
+    if (req.method === 'GET' && parts.length === 1) {
+      try {
+        const sp = url.searchParams;
+        const q = (sp.get('q') ?? '').trim().toLowerCase();
+        const role = sp.get('role');
+        const rows = svc.people().filter((p) => (!role || p.role === role) && (!q || p.email.includes(q) || p.name.toLowerCase().includes(q)));
+        const by = sp.get('sort')?.replace(/^-/, '') ?? 'email';
+        if (!['email', 'name', 'lastSignIn'].includes(by)) throw new BadQuery('sort must be one of: email, name, lastSignIn.');
+        const pq = parsePageQuery(sp, { cols: { email: 'email', name: 'name', lastSignIn: 'lastSignIn' }, default: 'email' });
+        return json(res, 200, pageArray(rows, pq, (p) => String(p[by as 'email' | 'name' | 'lastSignIn'] ?? ''), (p) => p.email));
+      } catch (e) {
+        if (e instanceof BadQuery) return json(res, 400, { error: e.message });
+        throw e;
+      }
+    }
     if (user.role !== 'owner') return json(res, 403, { error: 'Only the workspace owner can manage people.' });
     const reply = (r: ReturnType<AuthService['invite']>) => (r.ok ? json(res, 200, r.person ?? { ok: true }) : json(res, r.status, { error: r.error }));
     if (req.method === 'POST' && parts.length === 1) {
@@ -418,6 +437,17 @@ async function handle(req: IncomingMessage, res: ServerResponse, repoRoot: strin
   if (req.method === 'GET' && url.pathname === '/models') {
     const def = effectiveModel(readStored(ctx).defaultModel).replace(/^tfgateway\//, '');
     return json(res, 200, { default: def, models: await cachedModels() });
+  }
+
+  if (req.method === 'GET' && url.pathname === '/events') {
+    res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache', connection: 'keep-alive' });
+    let n = 0;
+    const push = (e: unknown) => res.write(`id: ${++n}\ndata: ${JSON.stringify(e)}\n\n`);
+    push({ type: 'hello' });
+    ctx.state.bus.add(push);
+    const beat = setInterval(() => res.write(': keep-alive\n\n'), 25_000);
+    res.on('close', () => { clearInterval(beat); ctx.state.bus.delete(push); });
+    return;
   }
 
   if (await workspaceRoute(ctx, { json, readBody, live: liveRuns, user }, req, res, url, parts)) return;
@@ -488,6 +518,8 @@ async function handle(req: IncomingMessage, res: ServerResponse, repoRoot: strin
         const ev: RunEvent = { kind: 'approvalSigned', runId: run.id, toolCallId: id, signer: { name: user.name, email: user.email } };
         run.events.push(ev);
         for (const l of run.listeners) send(l, ev);
+        emit(ctx, { type: 'run.event', runId: run.id, event: ev });
+        try { recordFirstSignature(ctx, run.id, id, { name: user.name, email: user.email }); } catch { /* the list view never blocks a decision */ }
         return json(res, 200, { ok: true, awaitingSecond: true, firstSigner: { name: user.name, email: user.email } });
       }
       if (dual && slot.first && slot.first.id === user.id) return json(res, 400, { error: `You already signed as ${user.name}. A different approver must sign next.` });
@@ -498,6 +530,8 @@ async function handle(req: IncomingMessage, res: ServerResponse, repoRoot: strin
           ? { status: 'allow' }
           : { status: 'deny', reason: String(body.reason ?? '').trim() || 'Denied by the reviewer.' };
       slot.resolve(decision);
+      try { recordDecision(ctx, run.id, id, allow ? 'approved' : 'denied', user.name); } catch { /* the list view never blocks a decision */ }
+      emit(ctx, { type: 'runs.changed' });
       return json(res, 200, { ok: true });
     }
 
@@ -518,6 +552,11 @@ export function startApi(port = API_PORT, opts: ApiOptions = {}) {
   const runsDir = opts.runsDir ?? workspaceRunsDir(process.env, opts.dataDir);
   const ctx = makeCtx({ repoRoot, runsDir, ...(opts.dataDir ? { dataDir: opts.dataDir } : {}), ...opts.workspace }, (dir) => loadCase(dir));
   const svc = opts.auth === 'off' ? undefined : createAuthService({ dataDir: ctx.dataDir, env: ctx.env, workspaceName: () => readStored(ctx).workspaceName ?? 'Workspace', ...(opts.auth ?? {}) });
+  try { expirePending(ctx); } catch { /* a fresh data dir has nothing to expire */ }
+  const watch = setInterval(() => {
+    if (ctx.state.bus.size) try { getIndex(ctx).sync(ctx, liveRuns()); } catch { /* the next list request retries */ }
+  }, Number(ctx.env.PAYLOCK_INDEX_WATCH_MS ?? 2000));
+  watch.unref();
   if (opts.pollInbox) stopPoller = startInboxPoller(ctx);
   const server = createServer((req, res) => {
     handle(req, res, repoRoot, runsDir, ctx, svc).catch((e) => {
@@ -525,7 +564,7 @@ export function startApi(port = API_PORT, opts: ApiOptions = {}) {
       else res.end();
     });
   });
-  server.on('close', () => { stopPoller?.(); svc?.close(); });
+  server.on('close', () => { clearInterval(watch); ctx.state.index?.close(); stopPoller?.(); svc?.close(); });
   server.listen(port, '127.0.0.1', () => console.log(`Paylock agent API on http://127.0.0.1:${port}`));
   return server;
 }
