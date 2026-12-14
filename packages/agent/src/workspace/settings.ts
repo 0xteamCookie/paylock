@@ -57,7 +57,10 @@ export async function readSettings(ctx: WorkspaceCtx): Promise<Settings> {
   const s = readStored(ctx);
   const policy = (await activeCase(ctx))?.policy ?? defaultPolicy();
   const rails = Object.fromEntries(CCYS.map((c) => [c, s.railsByCurrency?.[c] ?? railSetting(c, ctx.env)])) as Record<Ccy, string>;
+  const demoEnv = ctx.env.PAYLOCK_DEMO?.trim().toLowerCase();
   const out: Settings = {
+    workspaceName: s.workspaceName?.trim() || ctx.env.PAYLOCK_WORKSPACE_NAME?.trim() || 'Paylock workspace',
+    demo: s.demo ?? (demoEnv ? ['1', 'true', 'yes'].includes(demoEnv) : false),
     defaultModel: s.defaultModel ?? effectiveModel().replace(/^tfgateway\//, ''),
     railsByCurrency: rails,
     countryPacks: s.countryPacks ?? policy.countryPacks,
@@ -94,6 +97,16 @@ export function validatePatch(ctx: WorkspaceCtx, body: Record<string, unknown>):
   const p: StoredSettings = {};
   for (const [k, v] of Object.entries(body)) {
     switch (k) {
+      case 'workspaceName': {
+        const n = typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim() : '';
+        if (!n || n.length > 80) return { error: 'workspaceName must be 1 to 80 characters.' };
+        p.workspaceName = n;
+        break;
+      }
+      case 'demo':
+        if (typeof v !== 'boolean') return { error: 'demo must be true or false.' };
+        p.demo = v;
+        break;
       case 'defaultModel':
         if (typeof v !== 'string' || !MODEL_RE.test(v) || v.includes('..')) return { error: 'defaultModel must be a model name from GET /models.' };
         p.defaultModel = v;

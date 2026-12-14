@@ -125,7 +125,7 @@ describe('POST /runs validation', () => {
 describe('workspace, vendors and settings', () => {
   it('reports the workspace with real connections', async () => {
     const w = await get<any>('/workspace');
-    expect(w).toMatchObject({ demo: true, homeCountry: expect.any(String) });
+    expect(w).toMatchObject({ name: 'Paylock workspace', demo: false, homeCountry: expect.any(String) });
     expect(w.connections.find((c: any) => c.kind === 'mailbox')).toMatchObject({ provider: 'forward', status: 'error' });
     expect(w.connections.find((c: any) => c.kind === 'accounting')).toMatchObject({ provider: 'files', status: 'connected', detail: 'samples/global-run' });
   });
@@ -263,5 +263,45 @@ describe('forwarding inbox and vendor flags', () => {
     const inbox = (await (await fetch(`${b}/inbox`)).json()) as any[];
     expect(inbox.map((i) => i.id)).toEqual(['m3', 'm2', 'm1']);
     api.close();
+  });
+});
+
+describe('identity, workspace name and the runs dir', () => {
+  it('serves /me from PAYLOCK_DEV_USER_* with a default', async () => {
+    expect(await get<any>('/me')).toEqual({ name: 'Workspace owner', email: '', role: 'owner' });
+    const d = fs.mkdtempSync(path.join(tmp, 'me-'));
+    const api = startApi(0, { repoRoot: REPO_ROOT, dataDir: d, workspace: { env: { PAYLOCK_DEV_USER_NAME: 'Asha Rao', PAYLOCK_DEV_USER_EMAIL: 'asha@example.com', PAYLOCK_DEV_USER_ROLE: 'approver' } } });
+    await new Promise((r) => api.once('listening', r));
+    const b = `http://127.0.0.1:${(api.address() as AddressInfo).port}`;
+    expect(await (await fetch(`${b}/me`)).json()).toEqual({ name: 'Asha Rao', email: 'asha@example.com', role: 'approver' });
+    api.close();
+  });
+
+  it('takes the workspace name and demo flag from settings', async () => {
+    expect((await put({ workspaceName: '  Acme   Ltd ' })).status).toBe(200);
+    expect(await get<any>('/workspace')).toMatchObject({ name: 'Acme Ltd', demo: false });
+    expect((await put({ demo: true })).status).toBe(200);
+    expect((await get<any>('/workspace')).demo).toBe(true);
+    expect((await put({ workspaceName: '' })).status).toBe(400);
+    expect((await put({ demo: 'yes' })).status).toBe(400);
+    await put({ demo: false });
+  });
+
+  it('keeps workspace runs in <data dir>/runs, apart from PAYLOCK_RUNS_DIR', async () => {
+    const d = fs.mkdtempSync(path.join(tmp, 'ws-'));
+    const other = fs.mkdtempSync(path.join(tmp, 'eval-'));
+    fs.mkdirSync(path.join(other, '20261201000000-eval01'));
+    fs.mkdirSync(path.join(d, 'runs', '20261202000000-ws0001'), { recursive: true });
+    const saved = process.env.PAYLOCK_RUNS_DIR;
+    process.env.PAYLOCK_RUNS_DIR = other;
+    const api = startApi(0, { repoRoot: REPO_ROOT, dataDir: d });
+    await new Promise((r) => api.once('listening', r));
+    try {
+      const b = `http://127.0.0.1:${(api.address() as AddressInfo).port}`;
+      expect(((await (await fetch(`${b}/runs`)).json()) as any[]).map((r) => r.id)).toEqual(['20261202000000-ws0001']);
+    } finally {
+      api.close();
+      if (saved === undefined) delete process.env.PAYLOCK_RUNS_DIR; else process.env.PAYLOCK_RUNS_DIR = saved;
+    }
   });
 });
