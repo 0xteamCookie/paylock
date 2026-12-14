@@ -56,6 +56,8 @@ const AGENT_HOLD_KINDS = new Set<string>(['dispute', 'bank_change_request', 'soc
 const LLM_ONLY_CHECKS = new Set<CheckId>(['C13', 'C14', 'C15']);
 const NO_SIGNAL = 'No sign of fraud was found by the code checks of the emails, so this is a warning and not a hold.';
 
+const trimNote = (n?: string) => (n ?? 'no note').slice(0, 160);
+
 const RANK: Record<DecisionKind, number> = { RELEASE: 0, ADJUST: 1, HOLD: 2 };
 
 const VALID_REASONS = new Set<string>([
@@ -184,6 +186,14 @@ export async function proposeDecisions(o: GateOptions): Promise<GateOutput> {
     const checks = p.reasons.filter((r) => VALID_REASONS.has(r)).map((r) => REASON_CHECK[r]);
     return p.decision === 'HOLD' && checks.length > 0 && checks.every((c) => c && LLM_ONLY_CHECKS.has(c));
   };
+  // A hold the agent calls "unverifiable" (C24, or no known reason) needs code to see something unclear on that row.
+  // Unread invoices are already C24 holds in code, so the agent cannot add one that code does not confirm.
+  const unclearOnly = (p: Proposal) => {
+    const checks = p.reasons.filter((r) => VALID_REASONS.has(r)).map((r) => REASON_CHECK[r] ?? 'C24');
+    return p.decision === 'HOLD' && checks.every((c) => c === 'C24');
+  };
+  const rowUnclear = (cd: PaymentDecision) =>
+    cd.hits.some((h) => h.check === 'C24') || o.input.inputProblems.some((x) => x.scope === 'row' && x.rowId === cd.rowId);
 
   const overrides: GateVerdict['overrides'] = [];
   const unproposedRows: number[] = [];
@@ -195,6 +205,15 @@ export async function proposeDecisions(o: GateOptions): Promise<GateOutput> {
       const hit: CheckHit = {
         check: 'C24', code: 'INPUT_UNCLEAR', severity: 'flag', origin: 'agent', sources: [],
         message: `Agent proposed a hold (${p.reasons.join(', ')}). ${NO_SIGNAL}`,
+      };
+      return { ...cd, hits: [...cd.hits, hit] };
+    }
+    if (!hpRows.has(cd.rowId) && cd.decision !== 'HOLD' && unclearOnly(p) && !rowUnclear(cd)) {
+      const why = 'Code found nothing unreadable or unclear on this row, so this is a warning and not a hold.';
+      downgraded.push({ rowId: cd.rowId, vendorId: cd.vendorId, kind: 'proposal', reason: why });
+      const hit: CheckHit = {
+        check: 'C24', code: 'INPUT_UNCLEAR', severity: 'flag', origin: 'agent', sources: [],
+        message: `Agent proposed a hold${p.reasons.length ? ` (${p.reasons.join(', ')})` : ''}: ${trimNote(p.note)}. ${why}`,
       };
       return { ...cd, hits: [...cd.hits, hit] };
     }
