@@ -1,5 +1,5 @@
-import type { Api, CaseEntry, InventoryFile, OutboxItem, Payout, ResultPayload, SessionEvent } from './types';
-import { casesFixture, inventoryFixture } from '../fixtures/cases';
+import type { Api, CaseEntry, CaseInspection, OutboxItem, Payout, ResultPayload, RunEvent } from './types';
+import { casesFixture, inspectionFixture } from '../fixtures/cases';
 import { outboxFixture, payments, resultFixture } from '../fixtures/result';
 import { runScript } from '../fixtures/events';
 
@@ -10,6 +10,7 @@ let approvedRows = new Set<number>();
 let decisionsReady = false;
 let outboxCount = 0;
 const rowsByCall = new Map<string, number[]>();
+const nameByCall = new Map<string, string>();
 
 function sleep(ms: number, signal: AbortSignal): Promise<void> {
   return new Promise((resolve) => {
@@ -22,20 +23,23 @@ const SPEED = 1;
 
 export const mockApi: Api = {
   async listCases(): Promise<CaseEntry[]> { return casesFixture; },
-  async inspectCase(): Promise<InventoryFile[]> { return inventoryFixture; },
+  async inspectCase(): Promise<CaseInspection> { return inspectionFixture; },
   async startRun() {
-    decided = new Map(); waiters = new Map(); approvedRows = new Set(); decisionsReady = false; outboxCount = 0; rowsByCall.clear();
+    decided = new Map(); waiters = new Map(); approvedRows = new Set(); decisionsReady = false; outboxCount = 0; rowsByCall.clear(); nameByCall.clear();
     return { runId: 'mock-run', sessionId: 'mock-session', sessionUrl: 'http://127.0.0.1:8790/sessions/mock-session' };
   },
   async openEvents(_runId, onEvent, signal) {
-    const emit = (e: SessionEvent) => {
+    const emit = (e: RunEvent) => {
       if (signal.aborted) return;
-      if (e.type === 'tool.call.created' && e['name'] === 'release_payments') {
-        const rows = (e['arguments'] as { row_ids?: number[] } | undefined)?.row_ids ?? [];
-        rowsByCall.set(String(e['tool_call_id']), rows);
+      if (e.kind === 'toolCall') {
+        nameByCall.set(e.id, e.name);
+        if (e.name === 'release_payments') rowsByCall.set(e.id, (e.args as { row_ids?: number[] } | undefined)?.row_ids ?? []);
       }
-      if (e.type === 'tool.call.done' && e['name'] === 'propose_decisions') decisionsReady = true;
-      if (e.type === 'tool.call.done' && e['name'] === 'send_supplier_query') outboxCount++;
+      if (e.kind === 'toolResult') {
+        const name = nameByCall.get(e.id);
+        if (name === 'propose_decisions') decisionsReady = true;
+        if (name === 'send_supplier_query') outboxCount++;
+      }
       onEvent(e);
     };
     await runScript(

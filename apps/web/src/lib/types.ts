@@ -1,5 +1,9 @@
 import type { RunResult, PaymentRow, Vendor, GateVerdict, Minor, Currency, CheckHit, PaymentDecision, SourceRef } from '../../../../packages/core/src/types';
 
+import type { RunEvent } from '../../../../packages/agent/src/turnRunner';
+import type { InputProblem } from '../../../../packages/core/src/types';
+
+export type { RunEvent, InputProblem };
 export type { RunResult, PaymentRow, Vendor, GateVerdict, Minor, Currency, CheckHit, PaymentDecision, SourceRef };
 
 export interface CaseEntry {
@@ -8,17 +12,21 @@ export interface CaseEntry {
   kind: string;
 }
 
-export interface InventoryFile {
-  path: string;
-  size: number;
-  kind: 'payments' | 'vendors' | 'ledger' | 'policy' | 'inbox' | 'invoice' | 'statement' | 'other';
-  rows?: number;
+/** Body of GET /cases/inspect. */
+export interface CaseInspection {
+  dir: string;
+  counts: { payments: number; vendors: number; ledger: number; inbox: number; documents: number };
+  mappingNotes: string[];
+  inputProblems: InputProblem[];
+  documents: string[];
+  payments: { rowId: number; vendorId: string; invoiceRefs: string[]; amount: Minor; currency: Currency; mode: string }[];
+  vendors: { vendorId: string; name: string; status: string }[];
 }
 
 export interface StartedRun {
   runId: string;
-  sessionId: string;
-  sessionUrl: string;
+  sessionId?: string;
+  sessionUrl?: string;
 }
 
 export interface Payout {
@@ -56,17 +64,11 @@ export interface ResultPayload {
   vendors?: Pick<Vendor, 'vendorId' | 'name'>[];
 }
 
-/** Raw TrueForge session event after the relay. Only `type` is relied on. */
-export interface SessionEvent {
-  type: string;
-  [k: string]: unknown;
-}
-
 export interface Api {
   listCases(): Promise<CaseEntry[]>;
-  inspectCase(dir: string): Promise<InventoryFile[]>;
+  inspectCase(dir: string): Promise<CaseInspection>;
   startRun(caseDir: string): Promise<StartedRun>;
-  openEvents(runId: string, onEvent: (e: SessionEvent) => void, signal: AbortSignal): Promise<void>;
+  openEvents(runId: string, onEvent: (e: RunEvent) => void, signal: AbortSignal): Promise<void>;
   approve(runId: string, toolCallId: string, decision: 'allow' | 'deny', reason?: string): Promise<void>;
   getResult(runId: string): Promise<ResultPayload | null>;
   fileUrl(runId: string, name: 'bank_upload.csv' | 'audit.json'): string;
