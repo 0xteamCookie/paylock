@@ -171,6 +171,19 @@ describe('validateExtraction', () => {
     expect(ex.validated).toBe(true);
   });
 
+  it.each(['27-Maharashtra', 'Maharashtra (27)', 'Maharashtra', ' 27 '])('accepts the place of supply written as %j', (pos) => {
+    const base = extractInvoiceFromText('a.pdf', pages1);
+    const ex = validateExtraction({ ...base, placeOfSupplyState: { ...base.placeOfSupplyState!, value: pos } }, null);
+    expect(ex.placeOfSupplyState!.value).toBe('27');
+    expect(ex.problems.filter((p) => /place of supply/i.test(p))).toEqual([]);
+  });
+
+  it('flags a place of supply that is no state', () => {
+    const base = extractInvoiceFromText('a.pdf', pages1);
+    const ex = validateExtraction({ ...base, placeOfSupplyState: { ...base.placeOfSupplyState!, value: 'Atlantis' } }, null);
+    expect(ex.validated).toBe(false);
+  });
+
   it('catches a total that does not add up', () => {
     const base = extractInvoiceFromText('a.pdf', pages1);
     const ex = validateExtraction({ ...base, total: { ...base.total!, value: 14850000 } }, pages1);
