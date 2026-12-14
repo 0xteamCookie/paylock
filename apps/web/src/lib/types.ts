@@ -15,6 +15,13 @@ export type Role = 'owner' | 'approver' | 'clerk';
 export interface CurrentUser { id: string; name: string; email: string; role: Role; workspace: string }
 export interface Person { email: string; name: string; role: Role; status: 'active' | 'invited'; invitedBy?: string }
 export interface Signer { name: string; email: string }
+/** One row of GET /approvals. */
+export interface ApprovalItem {
+  runId: string; runName: string; toolCallId: string; tool: string; summary: string; totals: Money[]; held: Money[]; hash?: string;
+  requestedAt: string; status: 'pending' | 'done'; outcome?: 'approved' | 'denied' | 'expired'; decidedAt?: string; decidedBy?: string;
+  dualApproval: boolean; firstSigner?: Signer; needsSecond: boolean;
+}
+export interface ApprovalPage { items: ApprovalItem[]; nextCursor: string | null; total?: number }
 export interface ApproveReply { awaitingSecond?: boolean; firstSigner?: Signer }
 
 export interface Workspace {
@@ -126,6 +133,8 @@ export interface Api {
   startRun(opts: StartOptions): Promise<StartedRun>;
   openEvents(runId: string, onEvent: (e: RunEvent) => void, signal: AbortSignal): Promise<void>;
   approve(runId: string, toolCallId: string, decision: 'allow' | 'deny', reason?: string): Promise<ApproveReply>;
+  /** `query` is the string cursorQuery builds, plus filters: status, tool. */
+  listApprovals(query: string, signal?: AbortSignal): Promise<ApprovalPage>;
   getResult(runId: string): Promise<ResultPayload | null>;
   fileUrl(runId: string, name: 'bank_upload.csv' | 'audit.json'): string;
 
