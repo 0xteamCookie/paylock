@@ -316,6 +316,7 @@ export interface StatementLine {
 export interface StatementReconciliation {
   vendorId: string;
   statementFile: string;
+  statementDate?: IsoDate; // closing balance as-of date, informational
   statementBalance: Minor;
   ledgerBalance: Minor;
   items: { cls: ReconClass; docNo?: string; amount: Minor; sources: SourceRef[] }[];

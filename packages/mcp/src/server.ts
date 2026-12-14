@@ -13,7 +13,7 @@ import {
   emailRiskSignals, extractInvoiceFromText, loadCase, reconcileStatement, runChecks, validateExtraction,
   validateIban, validateIfsc,
 } from './deps.js';
-import { makeSourceText, parseStatementCsv, parseStatementPdfLines, readDocText, rel, resolveCaseFile } from './docs.js';
+import { makeSourceText, parseStatementCsv, parseStatementDate, parseStatementPdfLines, readDocText, rel, resolveCaseFile } from './docs.js';
 import { proposeDecisions, readDecisions } from './gate.js';
 import { sendSupplierMail, type MailOptions } from './mail.js';
 import { assertNotDenied, recordDenial, releasePayments, updateVendorBank } from './release.js';
@@ -317,17 +317,21 @@ export function createPaylockServer(ctx: ServerContext = {}): McpServer {
       const abs = resolveCaseFile(input.caseDir, file);
       const unverifiable = (why: string) => ok({ vendorId, file, unverifiable: true, code: 'DOC_UNVERIFIABLE', reason: why, hint: 'Reported as unverifiable (C24). Not a reason to release or hold by itself.' });
       let lines;
-      if (/\.csv$/i.test(abs)) lines = parseStatementCsv(fs.readFileSync(abs, 'utf8'), rel(file));
-      else if (/\.pdf$/i.test(abs)) {
+      let statementDate: string | undefined;
+      if (/\.csv$/i.test(abs)) {
+        const text = fs.readFileSync(abs, 'utf8');
+        lines = parseStatementCsv(text, rel(file));
+        statementDate = parseStatementDate(text);
+      } else if (/\.pdf$/i.test(abs)) {
         const d = await readDocText(input.caseDir, file);
         if (d.kind === 'vision') return unverifiable('The statement has no text layer.');
         lines = parseStatementPdfLines(d.pages, rel(file));
       } else return unverifiable('Unsupported statement format.');
       if (lines.length === 0) return unverifiable('No statement lines could be read.');
-      const rec = reconcileStatement(input, vendorId, lines as any, rel(file));
+      const rec = reconcileStatement(input, vendorId, lines as any, rel(file), statementDate);
       s.saveRecon(rec);
       const items = paginate(rec.items.map((i) => ({ cls: i.cls, docNo: i.docNo, amount: i.amount, sources: i.sources.slice(0, 2) })), c, 4500);
-      return ok({ vendorId, file, statementBalance: rec.statementBalance, ledgerBalance: rec.ledgerBalance, residual: rec.residual, openingDiff: rec.openingDiff, lines: lines.length, items });
+      return ok({ vendorId, file, statementDate: rec.statementDate, statementBalance: rec.statementBalance, ledgerBalance: rec.ledgerBalance, residual: rec.residual, openingDiff: rec.openingDiff, lines: lines.length, items });
     });
 
   tool('get_evidence', 'All evidence for one payment row: the row, its decision hits with sources, and the ledger entries for its invoices. Uses decisions.json if propose_decisions has run, otherwise a fresh check run. Paginated over hits.',

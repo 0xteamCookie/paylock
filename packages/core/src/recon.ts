@@ -1,6 +1,6 @@
 // Statement reconciliation: informational, never changes a decision.
 import { daysBetween, normaliseInvoiceNo } from './parse.js';
-import type { CaseInput, LedgerEntry, Minor, ReconClass, SourceRef, StatementLine, StatementReconciliation } from './types.js';
+import type { CaseInput, IsoDate, LedgerEntry, Minor, ReconClass, SourceRef, StatementLine, StatementReconciliation } from './types.js';
 
 type Kind = 'OPENING' | 'INV' | 'CN' | 'DN' | 'PMT' | 'TDS' | 'OTHER';
 
@@ -17,14 +17,14 @@ function kindOf(t: string): Kind {
 
 const sign = (k: Kind): number => (k === 'INV' || k === 'OPENING' ? 1 : k === 'OTHER' ? 0 : -1);
 
-export function reconcileStatement(input: CaseInput, vendorId: string, statement: StatementLine[], statementFile: string): StatementReconciliation {
+export function reconcileStatement(input: CaseInput, vendorId: string, statement: StatementLine[], statementFile: string, statementDate?: IsoDate): StatementReconciliation {
   const vk = vendorId.trim().toLowerCase();
   const lines = statement.map((l) => ({ l, k: kindOf(l.type), amt: Math.abs(l.amount) }));
   const dates = lines.map((x) => x.l.date).filter(Boolean).sort();
   const first = dates[0];
-  // The statement date is not carried by the lines, so the cut-off is the end of the month of the last line.
+  // The closing balance is as of the statement date. Without one, the cut-off is the end of the month of the last line.
   const lastLine = dates[dates.length - 1];
-  const cutoff = lastLine ? new Date(Date.UTC(Number(lastLine.slice(0, 4)), Number(lastLine.slice(5, 7)), 0)).toISOString().slice(0, 10) : undefined;
+  const cutoff = statementDate ? statementDate : lastLine ? new Date(Date.UTC(Number(lastLine.slice(0, 4)), Number(lastLine.slice(5, 7)), 0)).toISOString().slice(0, 10) : undefined;
   const stmtBalance = lines.reduce((a, x) => a + sign(x.k) * x.amt, 0);
 
   const ledgerAll = input.ledger.filter((e) => e.vendorId.trim().toLowerCase() === vk && e.status !== 'cancelled' && (!cutoff || e.docDate <= cutoff));
@@ -32,7 +32,7 @@ export function reconcileStatement(input: CaseInput, vendorId: string, statement
   const ledgerBalance = ledgerAll.reduce((a, e) => a + sign(lk(e)) * Math.abs(e.total), 0);
   const diff = stmtBalance - ledgerBalance;
 
-  const result: StatementReconciliation = { vendorId, statementFile, statementBalance: stmtBalance, ledgerBalance, items: [], residual: diff };
+  const result: StatementReconciliation = { vendorId, statementFile, statementBalance: stmtBalance, ledgerBalance, items: [], residual: diff, ...(statementDate ? { statementDate } : {}) };
 
   // Opening balances must agree, else stop
   const opening = lines.find((x) => x.k === 'OPENING');

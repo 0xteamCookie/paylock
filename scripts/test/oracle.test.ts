@@ -101,6 +101,12 @@ describe('TDS and credit notes', () => {
     expect(one(tdsWorld({ tdsSection: '194I-LAND' }).w).payableAmount).toBe(R(118000) - R(10000));
     expect(one(tdsWorld({ tdsSection: '194I-PLANT' }).w).payableAmount).toBe(R(118000) - R(2000));
   });
+  it('is zero when the base equals the threshold, and applies just above it', () => {
+    const at = tdsWorld({ tdsSection: '194J-TECH' }, R(50000)).w;
+    expect(one(at).payableAmount).toBe(R(59000));
+    const above = tdsWorld({ tdsSection: '194J-TECH' }, R(50001));
+    expect(one(above.w).payableAmount).toBe(above.L.total - R(1000));
+  });
   it('is zero below the threshold', () => {
     const { w } = tdsWorld({ tdsSection: '194C' }, R(20000));
     expect(one(w)).toMatchObject({ decision: 'RELEASE', reasons: [] });
