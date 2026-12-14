@@ -5,7 +5,7 @@
 import * as readline from 'node:readline/promises';
 import { loadEnv, REPO_ROOT } from './env.js';
 import { readDecisions, runCase, type ApprovalRequest } from './runCase.js';
-import { setupAll } from './setup.js';
+import { effectiveModel, setupAll } from './setup.js';
 import { startTrueForge, stopTrueForge } from './startTrueForge.js';
 import { TrueForgeClient, type ApprovalDecision } from './trueforgeClient.js';
 
@@ -62,7 +62,12 @@ const out = await runCase(caseDir, {
 rl?.close();
 console.log(`\nStatus: ${out.status}${out.message ? ` (${out.message})` : ''}`);
 console.log(`Session: ${out.sessionUrl}`);
-console.log(`Run id: ${out.runId}   Cost: ${out.costUsd !== undefined ? `$${out.costUsd.toFixed(4)}` : 'unknown'}   Time: ${Math.round((Date.now() - started) / 1000)}s`);
+const m = out.metrics;
+const n = (v?: number) => (v === undefined ? '?' : v.toLocaleString('en-US'));
+console.log(`Run id: ${out.runId}   Time: ${Math.round((Date.now() - started) / 1000)}s`);
+console.log(`Model: ${effectiveModel(model)}   Cost: ${out.costUsd !== undefined ? `$${out.costUsd.toFixed(4)}` : 'unknown'} (TrueForge total_cost_in_usd, whole turn incl. subagents)`);
+console.log(`Tokens: ${n(m?.inputTokens)} in / ${n(m?.outputTokens)} out / ${n(m?.totalTokens)} total   Tool calls: ${m?.toolCalls ?? '?'}`);
+console.log('Gateway trace: no per-request URL exists; find this run under Request Traces in the TrueFoundry gateway, or open the session above.');
 console.log(`\n${out.summary}\n`);
 console.log(readDecisions(REPO_ROOT, out.runId, started) ? 'decisions.json written.' : 'No decisions.json found for this run.');
 stopTrueForge();
