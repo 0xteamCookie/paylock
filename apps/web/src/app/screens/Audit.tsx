@@ -44,7 +44,7 @@ export function Audit() {
 
   const list = usePaginatedQuery(
     (cur, signal) => pagedApi.audit(cur, { runId: runId ?? undefined, actor: actor ?? undefined, action: action ?? undefined, from: from ?? undefined, to: to ?? undefined, q: qUrl ?? undefined, sort: sortParam }, signal),
-    { pageSize: 50, deps: [runId, actor, action, from, to, qUrl, sortParam] },
+    { pageSize: 50, deps: [runId, actor, action, from, to, qUrl, sortParam], urlParam: 'page' },
   );
   useAutoRefresh(list.reload);
 
