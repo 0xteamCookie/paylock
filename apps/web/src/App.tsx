@@ -1,4 +1,5 @@
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
+import { ConfirmProvider, ToastProvider } from './components';
 import { Shell } from './app/Shell';
 import { SignIn } from './app/SignIn';
 import { api } from './lib/api';
@@ -6,6 +7,9 @@ import { useLoad } from './lib/load';
 import { Landing } from './landing/Landing';
 import { match, navigate, usePath } from './lib/router';
 import { SessionProvider } from './lib/sessions';
+
+// Dev-only component gallery at /app/_ui; the import is dropped from production builds.
+const Gallery = import.meta.env.DEV ? lazy(() => import('./components/Gallery')) : null;
 
 /** The app needs a session. Without one, or without an invite, the person sees the sign-in page instead. */
 function Gate() {
@@ -26,5 +30,13 @@ export function App() {
     else if (path === '/app' || path === '/app/') navigate('/app/runs', true);
   }, [old, path]);
   useEffect(() => { document.body.classList.toggle('isapp', isApp); }, [isApp]);
-  return <SessionProvider>{isApp ? <Gate /> : <Landing />}</SessionProvider>;
+  return (
+    <SessionProvider>
+      <ToastProvider>
+        <ConfirmProvider>
+          {Gallery && path === '/app/_ui' ? <Suspense fallback={null}><Gallery /></Suspense> : isApp ? <Gate /> : <Landing />}
+        </ConfirmProvider>
+      </ToastProvider>
+    </SessionProvider>
+  );
 }
