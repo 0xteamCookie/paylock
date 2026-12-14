@@ -8,5 +8,8 @@
     "api": "tsx src/api.ts",
     "trueforge": "tsx src/startTrueForge.ts",
     "run-case": "tsx src/cli.ts"
+  },
+  "dependencies": {
+    "@truefoundry/trueforge": "0.189.0"
   }
 }
