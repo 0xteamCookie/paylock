@@ -53,7 +53,9 @@ describe('ensureAgentForModel', () => {
     const { tf, agents } = fakeTf();
     expect(await ensureAgentForModel(undefined, tf)).toBe('paylock-agent');
     expect(await ensureAgentForModel(DEFAULT_ALIAS, tf)).toBe('paylock-agent');
-    expect(agents).toHaveLength(0);
+    // The normal agent is re-registered with the manifest's own model each time, never as a copy.
+    expect(agents.map((a) => a.name)).toEqual(['paylock-agent', 'paylock-agent']);
+    expect(agents.every((a) => a.manifest.model.name === MANIFEST_MODEL)).toBe(true);
   });
 
   it('registers a copy with the resolved model for any other model', async () => {
