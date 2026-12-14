@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Button, Field, Input, toast } from '../components';
 import { api } from '../lib/api';
 import { errText } from '../lib/errors';
 import { changed } from '../lib/load';
@@ -41,22 +42,31 @@ export function SignIn({ notice }: { notice?: string }) {
     try {
       await api.requestCode(addr);
       setStep('code'); setCode(''); setWait(RESEND_SECONDS);
+      toast.success(`Code sent to ${addr}.`);
     } catch (x) {
       const m = /wait (\d+) seconds/i.exec(errText(x));
-      if (m) { setStep('code'); setWait(Number(m[1])); setErr(null); } else setErr(explain(x));
+      if (m) { setStep('code'); setWait(Number(m[1])); setErr(null); toast.info('A code was sent a moment ago. Check your email.'); } else setErr(explain(x));
     }
     setBusy(false);
   };
 
-  const verify = async (e: FormEvent) => {
-    e.preventDefault();
-    if (!/^\d{6}$/.test(code.trim())) { setErr('The code is 6 digits.'); return; }
+  const verify = async (value: string, e?: FormEvent) => {
+    e?.preventDefault();
+    if (busy) return;
+    if (!/^\d{6}$/.test(value)) { setErr('The code is 6 digits.'); return; }
     setBusy(true); setErr(null);
     try {
-      await api.verifyCode(email.trim(), code.trim());
+      await api.verifyCode(email.trim(), value);
+      toast.success('Signed in.');
       changed();
-    } catch (x) { setErr(explain(x)); setCode(''); }
+    } catch (x) { setErr(explain(x)); setCode(''); codeRef.current?.focus(); }
     setBusy(false);
+  };
+
+  const onCode = (raw: string) => {
+    const v = raw.replace(/\D/g, '').slice(0, 6);
+    setCode(v); setErr(null);
+    if (v.length === 6) void verify(v);
   };
 
   const expired = !!err && EXPIRED.test(err);
@@ -66,28 +76,28 @@ export function SignIn({ notice }: { notice?: string }) {
       <div className="pn signin-box">
         <div className="tagbar"><span>Sign in</span><em>Paylock</em></div>
         <div className="pb">
-          <div className="logo" style={{ marginBottom: 14 }}><AppLogo />Paylock</div>
+          <div className="logo signin-logo"><AppLogo />Paylock</div>
           {step === 'email' ? (
-            <form onSubmit={(e) => void ask(e)}>
+            <form onSubmit={(e) => void ask(e)} noValidate>
               <h1>Sign in to your workspace</h1>
-              <p className="hint" style={{ marginBottom: 14 }}>We email you a 6-digit code. No password.</p>
-              <label className="fl" htmlFor="si-email">Work email</label>
-              <input id="si-email" className="inp" style={{ width: '100%' }} type="email" autoComplete="email" autoFocus value={email} onChange={(e) => { setEmail(e.target.value); setErr(null); }} />
-              {err && <p className="err" role="alert">{err}</p>}
-              <div className="btns" style={{ marginTop: 14 }}><button className="b pri wide" type="submit" disabled={busy}>{busy ? 'Sending…' : 'Email me a code'}</button></div>
+              <p className="hint signin-lead">We email you a 6-digit code. No password.</p>
+              <Field label="Work email" error={err} required>
+                <Input type="email" name="email" autoComplete="email" autoFocus value={email} onChange={(e) => { setEmail(e.target.value); setErr(null); }} />
+              </Field>
+              <div className="btns signin-go"><Button type="submit" variant="primary" block loading={busy}>{busy ? 'Sending' : 'Email me a code'}</Button></div>
             </form>
           ) : (
-            <form onSubmit={(e) => void verify(e)}>
+            <form onSubmit={(e) => void verify(code, e)} noValidate>
               <h1>Check your email</h1>
-              <p className="hint" style={{ marginBottom: 14 }}>We sent a 6-digit code to <b>{email.trim()}</b>. It works once and expires in 10 minutes.</p>
-              <label className="fl" htmlFor="si-code">Code</label>
-              <input id="si-code" ref={codeRef} className="inp num" style={{ width: '100%', letterSpacing: '.3em', fontSize: 18 }} inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => { setCode(e.target.value.replace(/\D/g, '')); setErr(null); }} />
-              {err && <p className="err" role="alert">{err}</p>}
-              <div className="btns" style={{ marginTop: 14 }}><button className="b pri wide" type="submit" disabled={busy || code.length !== 6}>{busy ? 'Checking…' : 'Sign in'}</button></div>
-              <p className="hint" style={{ marginTop: 12 }}>
-                {wait > 0 && !expired ? `You can ask for a new code in ${wait} seconds. ` : <button type="button" className="lnk" disabled={busy || wait > 0} onClick={() => void ask()}>Send a new code</button>}
-                {' '}<button type="button" className="lnk" onClick={() => { setStep('email'); setErr(null); }}>Use a different email</button>
-              </p>
+              <p className="hint signin-lead">We sent a 6-digit code to <b>{email.trim()}</b>. It works once and expires in 10 minutes.</p>
+              <Field label="Code" error={err} required>
+                <Input ref={codeRef} className="otp" name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]*" maxLength={6} placeholder="000000" disabled={busy} value={code} onChange={(e) => onCode(e.target.value)} />
+              </Field>
+              <div className="btns signin-go"><Button type="submit" variant="primary" block loading={busy} disabled={code.length !== 6}>{busy ? 'Checking' : 'Sign in'}</Button></div>
+              <div className="signin-alt">
+                <Button size="sm" variant="ghost" disabled={busy || (wait > 0 && !expired)} onClick={() => void ask()}>{wait > 0 && !expired ? `Send a new code in ${wait}s` : 'Send a new code'}</Button>
+                <Button size="sm" variant="ghost" onClick={() => { setStep('email'); setErr(null); setCode(''); }}>Use a different email</Button>
+              </div>
             </form>
           )}
         </div>

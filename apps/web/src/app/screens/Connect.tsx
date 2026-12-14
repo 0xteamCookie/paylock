@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { Banner, Button, Dialog, Skeleton, confirm, toast } from '../../components';
-import { NewRunHost, openNewRun } from '../NewRunDialog';
+import { openNewRun } from '../NewRunDialog';
 import { api } from '../../lib/api';
 import { errText } from '../../lib/errors';
 import { dateTime } from '../../lib/format';
@@ -119,7 +119,6 @@ export function Connect() {
       <Head crumbs={[['Runs', '/app/runs'], ['Connect']]} title="Connect and run"
         acts={<Button variant="primary" onClick={openNewRun}>New run</Button>}
         sub="Connect once. After that a run starts by itself when bills are marked ready to pay, or on payment day. Nothing pays until a named person signs." />
-      <NewRunHost />
       {ws.error && <Banner tone="error" title="Could not load the workspace." onRetry={ws.reload}>{ws.error}</Banner>}
       {ws.loading && !ws.data && <Skeleton lines={5} />}
       <div className="ngrid">
