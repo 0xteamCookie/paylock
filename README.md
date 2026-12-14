@@ -73,6 +73,14 @@ Full field list, allowed values and examples: [docs/INPUT.md](docs/INPUT.md). Th
 
 [docs/RUBRIC.md](docs/RUBRIC.md) has a 10-minute recipe, every check as a rule you can apply with a calculator, four worked examples, what counts as correct, and a catalogue of hard cases (bank-change email, duplicates, scans that disagree with the books, injection email, and more).
 
+## Scheduled run and supplier mail
+
+`npm run schedule -- samples/fraud-week --once-in 2 --model haiku` creates a TrueForge schedule (`/api/v1/schedules`) that starts the Paylock agent with the normal prompt. Use `--cron "0 9 * * 1" [--timezone Asia/Kolkata]` for a recurring one. Replace `--once-in` with `--cron` for a weekly run. The session starts by itself, reads the case and stops at the `release_payments` approval card. To see it, open TrueForge (http://127.0.0.1:8790), then Schedules, then the schedule's run, then its session: it shows as paused and waiting for approval, with the cost so far. Allow or deny it there. Scheduled runs cannot attach scans. A `--once-in` schedule repeats yearly, so delete or pause it afterwards.
+
+`npm run mailpit` starts Mailpit in Docker (`-- stop`, `-- status`). Approved supplier queries land in http://127.0.0.1:8025. Without Mailpit they are written to `.runs/<run>/outbox`. `npm run doctor` reports whether Mailpit is up.
+
+Cost: the CLI summary and the Live run screen show model, cost, and input and output tokens from TrueForge. The gateway has no documented link to a single request trace, so open the session link or find the run under Request Traces in the gateway.
+
 ## Testing
 
 ```bash
