@@ -1,0 +1,44 @@
+# Each host gets its own certificate by HTTP-01 (ports 80 and 443 must be open). No DNS challenge, no wildcard.
+
+paylock.ml.run {
+	# Static SPA; the landing page is the SPA's / route.
+	handle_path /api/* {
+		# The agent API sees the path without /api. flush_interval -1 keeps the run event stream (SSE) live.
+		reverse_proxy 127.0.0.1:8798 {
+			flush_interval -1
+			transport http {
+				response_header_timeout 0
+			}
+		}
+		header Cache-Control "no-store"
+	}
+
+	handle {
+		root * /opt/paylock/apps/web/dist
+		encode zstd gzip
+		@assets path /assets/*
+		header @assets Cache-Control "public, max-age=31536000, immutable"
+		header /index.html Cache-Control "no-cache"
+		try_files {path} /index.html
+		file_server
+	}
+
+	# The TrueForge UI (127.0.0.1:8790) is deliberately not routed here. Reach it with: ssh -L 8790:127.0.0.1:8790 paylock@server
+	# TODO: if it must be public, add a /trueforge route behind real auth (SSO or mTLS), not shared basic auth.
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		X-Frame-Options DENY
+		-Server
+	}
+	log {
+		output file /var/log/caddy/paylock.log
+	}
+}
+
+# One origin keeps cookies, local storage and the same-origin /api in one place and needs no CORS; the app subdomain only redirects.
+app.paylock.ml.run {
+	redir https://paylock.ml.run{uri} permanent
+}

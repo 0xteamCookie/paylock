@@ -1,0 +1,31 @@
+[Unit]
+Description=Paylock TrueForge (agent runtime, localhost only)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=paylock
+Group=paylock
+WorkingDirectory=/opt/paylock
+EnvironmentFile=/etc/paylock/paylock.env
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectControlGroups=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+LockPersonality=true
+RestrictSUIDSGID=true
+UMask=0077
+Environment=HOME=/var/lib/paylock
+ReadWritePaths=/var/lib/paylock
+ExecStart=/usr/bin/node /opt/paylock/node_modules/tsx/dist/cli.mjs packages/agent/src/startTrueForge.ts
+# TrueForge's local sandbox runs bubblewrap, which needs unprivileged user namespaces, /proc and /dev.
+# So no RestrictNamespaces, PrivateUsers, PrivateDevices, ProtectProc or ProtectKernelTunables here.
+# On Ubuntu 24.04 bootstrap.sh also installs an AppArmor profile that lets /usr/bin/bwrap create user namespaces.
+
+[Install]
+WantedBy=multi-user.target
