@@ -4,7 +4,8 @@ import path from 'node:path';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { describe, expect, it } from 'vitest';
-import { finaliseRun, readProvisional } from '../src/board.js';
+import { emailHolds, finaliseRun, readProvisional } from '../src/board.js';
+import { loadCase } from '../../core/src/index.js';
 import { createPaylockServer } from '../src/server.js';
 import { Store } from '../src/store.js';
 
@@ -82,5 +83,14 @@ describe('finaliseRun (watchdog)', () => {
   });
   it('returns undefined for an unknown run', async () => {
     expect(await finaliseRun('run-nothing1', fs.mkdtempSync(path.join(os.tmpdir(), 'paylock-board-')))).toBeUndefined();
+  });
+});
+
+describe('watchdog email holds', () => {
+  it('holds only the vendors whose emails carry strong code signals', async () => {
+    const fraud = await loadCase(path.resolve(__dirname, '../../../samples/fraud-week'));
+    expect([...emailHolds(fraud).keys()].sort((a, b) => a - b)).toEqual([3, 4, 9, 10]);
+    const clean = await loadCase(path.resolve(__dirname, '../../../samples/clean-week'));
+    expect(emailHolds(clean).size).toBe(0);
   });
 });

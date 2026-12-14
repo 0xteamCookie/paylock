@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { CaseInput, RunResult } from '../../core/src/types.js';
 import { appendAudit } from './audit.js';
-import { runChecks } from './deps.js';
+import { emailRiskSignals, runChecks } from './deps.js';
 import { makeSourceText } from './docs.js';
 import { proposeDecisions, readDecisions, type DecisionsFile } from './gate.js';
 import { runsRoot, Store } from './store.js';
@@ -42,6 +42,30 @@ export function readProvisional(runDir: string): ProvisionalFile | undefined {
 }
 
 /** Writes decisions.json from code checks and what is already recorded. Returns the existing file untouched if there is one. */
+// Signals strong enough to hold a vendor when the agent never got to read the inbox.
+const WATCHDOG_HOLD_SIGNALS = new Set(['AGENT_INSTRUCTION', 'LOOKALIKE_DOMAIN', 'REPLY_TO_MISMATCH', 'AUTH_FAIL', 'BANK_CHANGE_LANGUAGE']);
+
+/** Rows to hold because an email from (or imitating) their vendor has a strong code risk signal. */
+export function emailHolds(input: CaseInput): Map<number, string> {
+  const holds = new Map<number, string>();
+  for (const v of input.vendors) {
+    const codes = new Set<string>();
+    for (const m of input.inbox) {
+      const sigs = emailRiskSignals(m, v);
+      const dom = m.fromDomain.toLowerCase();
+      const own = !!v.emailDomain && (dom === v.emailDomain.toLowerCase() || dom.endsWith(`.${v.emailDomain.toLowerCase()}`));
+      if (own || sigs.some((x) => x.code === 'LOOKALIKE_DOMAIN')) for (const x of sigs) if (WATCHDOG_HOLD_SIGNALS.has(x.code)) codes.add(x.code);
+    }
+    if (!codes.size) continue;
+    for (const p of input.payments) {
+      if (p.vendorId.toLowerCase() === v.vendorId.toLowerCase()) {
+        holds.set(p.rowId, `Held by the watchdog: an email for this vendor was not investigated and code found ${[...codes].join(', ')}.`);
+      }
+    }
+  }
+  return holds;
+}
+
 export async function finaliseRun(runId: string, root = runsRoot()): Promise<DecisionsFile | undefined> {
   if (!Store.exists(runId, root)) return undefined;
   const s = new Store(runId, root);
@@ -52,7 +76,7 @@ export async function finaliseRun(runId: string, root = runsRoot()): Promise<Dec
     const input = s.getCase();
     const out = await proposeDecisions({
       runId, runDir: s.runDir, input, proposals: [], findings: s.getAcceptedFindings(), extractions: s.getExtractions(),
-      holds: s.getHolds(), reconciliations: s.getRecons(), finalisedBy: 'watchdog',
+      holds: new Map([...emailHolds(input), ...s.getHolds()]), reconciliations: s.getRecons(), finalisedBy: 'watchdog',
       deps: { runChecks, getSourceText: makeSourceText(input) },
     });
     appendAudit(s.runDir, runId, 'decisions', {
