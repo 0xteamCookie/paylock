@@ -1,4 +1,4 @@
-// Notices: always in the app; by email through Mailpit SMTP to settings.notify.email; to Slack when a webhook is set and
+// Notices: always in the app; by email (Resend, or Mailpit SMTP in dev) to settings.notify.email; to Slack when a webhook is set and
 // settings.notify.slack is on. The channels a notice really used are recorded on it.
 import { randomBytes } from 'node:crypto';
 import { readDecisions } from '../../../mcp/src/gate.js';
@@ -43,7 +43,7 @@ export async function notify(ctx: WorkspaceCtx, n: { kind: Notice['kind']; title
     try {
       await ctx.sendMail({ to, subject: n.title, text: n.body });
       channels.push('email');
-    } catch { /* Mailpit is not running: the in-app notice still stands */ }
+    } catch { /* the mail service is down: the in-app notice still stands */ }
   }
   const hook = ctx.env.SLACK_WEBHOOK_URL;
   if (hook && s.notify?.slack === true) {

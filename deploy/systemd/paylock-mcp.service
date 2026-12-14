@@ -1,0 +1,29 @@
+[Unit]
+Description=Paylock MCP server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=paylock
+Group=paylock
+WorkingDirectory=/opt/paylock
+EnvironmentFile=/etc/paylock/paylock.env
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectControlGroups=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+LockPersonality=true
+RestrictSUIDSGID=true
+UMask=0077
+ReadWritePaths=/var/lib/paylock
+ExecStart=/usr/bin/node /opt/paylock/node_modules/tsx/dist/cli.mjs packages/mcp/src/main.ts
+ProtectKernelTunables=true
+PrivateDevices=true
+
+[Install]
+WantedBy=multi-user.target

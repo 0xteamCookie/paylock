@@ -1,0 +1,29 @@
+[Unit]
+Description=Paylock agent API
+After=network-online.target paylock-mcp.service paylock-trueforge.service
+Wants=network-online.target paylock-mcp.service paylock-trueforge.service
+
+[Service]
+User=paylock
+Group=paylock
+WorkingDirectory=/opt/paylock
+EnvironmentFile=/etc/paylock/paylock.env
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectControlGroups=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+LockPersonality=true
+RestrictSUIDSGID=true
+UMask=0077
+ReadWritePaths=/var/lib/paylock /opt/paylock/uploads
+ExecStart=/usr/bin/node /opt/paylock/node_modules/tsx/dist/cli.mjs packages/agent/src/api.ts
+ProtectKernelTunables=true
+PrivateDevices=true
+
+[Install]
+WantedBy=multi-user.target

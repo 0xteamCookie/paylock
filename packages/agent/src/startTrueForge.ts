@@ -11,7 +11,7 @@ import { REPO_ROOT } from './env.js';
 export const TRUEFORGE_VERSION = '0.189.0';
 export const TRUEFORGE_PORT = 8790;
 export const TRUEFORGE_URL = `http://127.0.0.1:${TRUEFORGE_PORT}`;
-export const TRUEFORGE_DATA_DIR = path.join(REPO_ROOT, '.trueforge');
+export const TRUEFORGE_DATA_DIR = process.env.PAYLOCK_TRUEFORGE_DIR || path.join(REPO_ROOT, '.trueforge');
 
 const TRUEFORGE_PACKAGE = '@truefoundry/trueforge';
 
