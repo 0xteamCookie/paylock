@@ -107,7 +107,7 @@ function splitCsv(line: string): string[] {
 const META_LINE = /^\s*#?\s*statement[\s_-]*date\s*[:,=]\s*(.+?)\s*,*\s*$/i;
 
 export function parseStatementDate(text: string): string | undefined {
-  const lines = text.split(/\r?\n/).filter((l) => l.trim());
+  const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/).filter((l) => l.trim());
   const first = lines[0];
   if (!first) return undefined;
   const meta = META_LINE.exec(first);
@@ -122,23 +122,53 @@ export function parseStatementDate(text: string): string | undefined {
   return undefined;
 }
 
+const HEAD_DATE = ['date', 'docdate', 'txndate', 'transactiondate', 'postingdate'];
+
+// Map a free-text description to the type labels core's reconcile understands.
+function typeFromText(t: string, side: 'debit' | 'credit' | undefined): string {
+  const s = t.trim().toUpperCase();
+  if (!s) return side === 'credit' ? 'PMT' : 'INV';
+  if (s.startsWith('OPEN')) return 'OPENING';
+  if (/CREDIT\s*NOTE|^CN\b/.test(s)) return 'CN';
+  if (/DEBIT\s*NOTE|^DN\b/.test(s)) return 'DN';
+  if (/TDS/.test(s)) return 'TDS';
+  if (/PAY|RECEIPT|RECEIVED|^PMT/.test(s)) return 'PMT';
+  if (/INV|BILL/.test(s)) return 'INV';
+  return side === 'credit' ? 'PMT' : 'INV';
+}
+
 export function parseStatementCsv(text: string, file: string): StatementLineIn[] {
-  const lines = text.split(/\r?\n/).filter((l) => l.trim());
-  if (lines.length > 0 && META_LINE.test(lines[0]!)) lines.shift();
-  if (lines.length < 2) return [];
-  const head = splitCsv(lines[0]!).map((h) => h.toLowerCase().replace(/[^a-z]/g, ''));
-  const idx = (...names: string[]) => head.findIndex((h) => names.includes(h));
-  const iDate = idx('date', 'docdate', 'txndate'), iNo = idx('docno', 'documentno', 'invoiceno', 'ref', 'reference');
-  const iType = idx('type', 'doctype'), iAmt = idx('amount', 'amt'), iBal = idx('balance', 'runningbalance');
-  if (iDate < 0 || iNo < 0 || iAmt < 0) return [];
+  const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/).filter((l) => l.trim());
+  const norm = (l: string) => splitCsv(l).map((h) => h.toLowerCase().replace(/[^a-z]/g, ''));
+  // Skip any title or statement_date lines before the header row.
+  const h = lines.findIndex((l) => { const c = norm(l); return c.some((x) => HEAD_DATE.includes(x)) && c.some((x) => ['docno', 'documentno', 'invoiceno', 'ref', 'reference', 'voucherno'].includes(x)); });
+  if (h < 0 || h === lines.length - 1) return [];
+  const head = norm(lines[h]!);
+  const idx = (...names: string[]) => head.findIndex((x) => names.includes(x));
+  const iDate = idx(...HEAD_DATE), iNo = idx('docno', 'documentno', 'invoiceno', 'ref', 'reference', 'voucherno');
+  const iType = idx('type', 'doctype'), iDesc = idx('description', 'particulars', 'narration', 'details');
+  const iAmt = idx('amount', 'amt'), iDr = idx('debit', 'dr', 'debitamount'), iCr = idx('credit', 'cr', 'creditamount'), iBal = idx('balance', 'runningbalance', 'closingbalance');
+  if (iDate < 0 || iNo < 0 || (iAmt < 0 && iDr < 0 && iCr < 0)) return [];
   const out: StatementLineIn[] = [];
-  lines.slice(1).forEach((l, n) => {
+  lines.slice(h + 1).forEach((l, n) => {
     const c = splitCsv(l);
     const date = parseDate(c[iDate] ?? '');
-    const amount = money(c[iAmt] ?? '');
-    if (!date || amount === undefined || !c[iNo]) return;
+    if (!date || !c[iNo]) return;
+    let amount: number | undefined;
+    let side: 'debit' | 'credit' | undefined;
+    if (iAmt >= 0) amount = money(c[iAmt] ?? '');
+    if (amount === undefined) {
+      const dr = iDr >= 0 ? money(c[iDr] ?? '') : undefined;
+      const cr = iCr >= 0 ? money(c[iCr] ?? '') : undefined;
+      if (dr) { amount = dr; side = 'debit'; } else if (cr) { amount = cr; side = 'credit'; } else amount = dr ?? cr;
+    }
     const balance = iBal >= 0 ? money(c[iBal] ?? '') : undefined;
-    out.push({ date, docNo: c[iNo]!, type: (iType >= 0 ? c[iType] : '')?.toUpperCase() || 'INV', amount, balance, source: { file, row: n + 1, quote: l.slice(0, 200) } });
+    // An opening row has no debit or credit; its balance is the figure.
+    if (amount === undefined && balance !== undefined && /^open/i.test((iDesc >= 0 ? c[iDesc] : '') || c[iNo] || '')) amount = balance;
+    if (amount === undefined) return;
+    const label = (iType >= 0 ? c[iType] : '') || '';
+    const type = label ? label.toUpperCase() : typeFromText(iDesc >= 0 ? c[iDesc] ?? '' : '', side);
+    out.push({ date, docNo: c[iNo]!, type, amount, balance, source: { file, row: n + 1, quote: l.slice(0, 200) } });
   });
   return out;
 }
