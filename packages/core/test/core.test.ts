@@ -593,6 +593,21 @@ describe('documents (C11, C12, C22, C24)', () => {
     const e2 = ex({ placeOfSupplyState: field('29'), igst: field(R(100)), taxableValue: field(R(900)) });
     expect(run(c(), [], [e2]).decisions[0]!.decision).toBe('RELEASE');
   });
+  it('a document is matched to the vendor it belongs to when two vendors share an invoice number', () => {
+    const otherGstin = '24AAACB1234C1Z' + gstinCheckChar('24AAACB1234C1Z');
+    const k = mkCase({
+      vendors: [
+        vendor({ gstin: goodGstin, pan: 'AAPFU0939F' }),
+        vendor({ vendorId: 'V2', name: 'Bharat Polymers', gstin: otherGstin, pan: 'AAACB1234C', account: '11122233344', ifscOrIban: 'SBIN0001234' }),
+      ],
+      documents: ['invoices/a1.pdf'],
+      ledger: [inv('A1', 1000), inv('A1', 500, { vendorId: 'V2' })],
+      payments: [pay(1, ['A1'], 1000), pay(2, ['A1'], 500, { vendorId: 'V2', account: '11122233344', ifscOrIban: 'SBIN0001234' })],
+    });
+    const out = run(k, [], [ex()]);
+    expect(out.decisions.find((d) => d.rowId === 1)!.decision).toBe('RELEASE');
+    expect(codes(out.decisions.find((d) => d.rowId === 2)!)).not.toContain('DOC_MISMATCH');
+  });
   it('C12 PAN inside GSTIN must match the master PAN', () => {
     const k = c();
     k.vendors = [vendor({ gstin: goodGstin, pan: 'ZZZZZ9999Z' })];

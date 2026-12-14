@@ -1,4 +1,4 @@
-import { validateGstin } from '@paylock/core';
+import { parseDate, validateGstin } from '@paylock/core';
 import type { ExtractedField, InvoiceExtraction } from '@paylock/core';
 import { stateCodeOf } from './extract.js';
 
@@ -15,6 +15,12 @@ function isField(v: unknown): v is ExtractedField<unknown> {
 /** Re-checks an extraction in code. Returns a copy with validated and problems set. */
 export function validateExtraction(ex: InvoiceExtraction, pages: string[] | null): InvoiceExtraction {
   const problems: string[] = [];
+  // Dates are stored as ISO (YYYY-MM-DD); readers often write DD-MM-YYYY or "22 Sep 2026".
+  if (ex.invoiceDate) {
+    const d = parseDate(String(ex.invoiceDate.value));
+    if (d) ex = { ...ex, invoiceDate: { ...ex.invoiceDate, value: d } };
+    else problems.push(`invoiceDate: "${ex.invoiceDate.value}" is not a date.`);
+  }
   // Readers write the place of supply many ways; compare and store the 2-digit state code.
   if (ex.placeOfSupplyState) {
     const code = stateCodeOf(String(ex.placeOfSupplyState.value));
