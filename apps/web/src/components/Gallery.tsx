@@ -2,7 +2,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import type { DecisionKind, RunStatus } from '../lib/types';
 import {
-  Badge, Banner, Button, Checkbox, Combobox, ConfirmDialog, DataTable, Dialog, Drawer, EmptyState, Field, IconButton, Input, Menu,
+  Badge, Banner, Button, Checkbox, Combobox, ConfirmDialog, DateField, DataTable, Dialog, Drawer, EmptyState, Field, IconButton, Input, Menu,
   Pagination, RadioGroup, Select, Skeleton, Spinner, StatusPill, Switch, Tabs, Textarea, Tooltip, toast, useConfirm, usePaginatedQuery, useUrlState,
   type Column, type SelectItems, type SelectOption,
 } from './index';
@@ -60,6 +60,8 @@ export default function Gallery() {
   const [ccy2, setCcy2] = useState<string | null>('EUR');
   const [vendor, setVendor] = useState<string | null>(null);
   const [vendor2, setVendor2] = useState<string | null>('v3');
+  const [dFrom, setDFrom] = useState('2026-12-02');
+  const [dTo, setDTo] = useState('');
   const [chk, setChk] = useState(true);
   const [sw, setSw] = useState(true);
   const [rad, setRad] = useState('weekly');
@@ -134,6 +136,15 @@ export default function Gallery() {
         </Row>
       </Sec>
 
+      <Sec title="Date field">
+        <div className="ui-gal-grid">
+          <Field label="From" hint="Type YYYY-MM-DD or open the calendar. Max is the To date."><DateField value={dFrom} max={dTo || undefined} onChange={setDFrom} /></Field>
+          <Field label="To" hint="Min is the From date"><DateField value={dTo} min={dFrom || undefined} onChange={setDTo} /></Field>
+          <Field label="Due date" error="Choose a due date." required><DateField value="" onChange={() => undefined} /></Field>
+          <Field label="Due date (disabled)"><DateField value="2026-12-24" disabled onChange={() => undefined} /></Field>
+        </div>
+        <Row label="compact"><DateField size="sm" className="ui-gal-date-sm" aria-label="Compact date" value={dFrom} onChange={setDFrom} /></Row>
+      </Sec>
       <Sec title="Select, combobox, menu">
         <div className="ui-gal-grid">
           <Field label="Currency" hint="Groups, a disabled option and typeahead"><Select options={CCY} value={ccy} onChange={setCcy} placeholder="Choose a currency" name="ccy" block /></Field>

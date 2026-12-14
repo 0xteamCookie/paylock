@@ -4,7 +4,7 @@
 .ls-hash{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
 .ls-hash code{font:400 12.5px/1.5 var(--mono);word-break:break-all}
 .ls-reason{color:color-mix(in srgb,var(--hold) 72%,var(--ink))}
-.tools .ls-date{width:150px;max-width:100%}
+.tools .ls-date{width:150px;min-width:0;max-width:100%}
 .ls-pad{padding:12px}
 .ls-note{padding:10px 12px;margin:0}
 .ls-name{font-weight:500;color:inherit;text-decoration:none}
