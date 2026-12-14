@@ -1,5 +1,6 @@
-import type { Api, CaseEntry, ResultPayload, RunEvent, Settings, XeroStatus } from './types';
+import type { Api, AuditEntry, CaseEntry, RunSummary, WorkspacePayout, ResultPayload, RunEvent, Settings, XeroStatus } from './types';
 import { ApiDown, NoSession, NotSignedIn } from './errors';
+import { cursorQuery, type CursorPage, type CursorParams } from '../components/usePaginatedQuery';
 
 const BASE = '/api';
 
@@ -122,3 +123,16 @@ const realApi: Api = {
 };
 
 export const api: Api = realApi;
+
+/** Filters for the paged list endpoints; empty values are left out. */
+export type ListFilters = Record<string, string | undefined>;
+const getPage = async <T>(path: string, cur: CursorParams, f: ListFilters, signal?: AbortSignal): Promise<CursorPage<T>> =>
+  j<CursorPage<T>>(await call(`${BASE}${path}${cursorQuery(cur, f)}`, { signal }));
+
+/** Cursor-paged lists: GET /runs, /payouts, /audit and /approvals with limit, cursor, sort and filters. */
+export const pagedApi = {
+  runs: (cur: CursorParams, f: ListFilters = {}, signal?: AbortSignal) => getPage<RunSummary>('/runs', cur, f, signal),
+  payouts: (cur: CursorParams, f: ListFilters = {}, signal?: AbortSignal) => getPage<WorkspacePayout>('/payouts', cur, f, signal),
+  audit: (cur: CursorParams, f: ListFilters = {}, signal?: AbortSignal) => getPage<AuditEntry>('/audit', cur, f, signal),
+  approvals: (cur: CursorParams, f: ListFilters = {}, signal?: AbortSignal) => getPage<{ runId: string; status: string }>('/approvals', cur, f, signal),
+};
