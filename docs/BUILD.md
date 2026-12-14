@@ -96,6 +96,5 @@ emailRiskSignals(msg: InboxMessage, vendor?: Vendor): { code: string; detail: st
 - **Writing:**
   - plain, short comments;
   - user-facing text a clerk understands;
-  - no emojis;
-  - never mention AI tools in code or docs.
+  - no emojis.
 - **Paths:** Windows 11 with Git Bash. Use `path.join`, and don't assume `/tmp`.
