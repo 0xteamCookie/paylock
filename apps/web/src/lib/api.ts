@@ -140,11 +140,27 @@ export const pagedApi = {
 const pageGet = <T>(path: string, query: string, signal?: AbortSignal): Promise<Page<T>> =>
   call(`${BASE}${path}${query}`, signal ? { signal } : undefined).then((r) => j<Page<T>>(r));
 
+/** Ids per request: the API takes at most 200 in an id filter. */
+const ID_CHUNK = 100;
+const chunks = <T,>(xs: T[], n: number): T[][] => Array.from({ length: Math.ceil(xs.length / n) }, (_, i) => xs.slice(i * n, i * n + n));
+
 /** Paged list endpoints taking a ready query string from cursorQuery(). */
 export const pagedRaw = {
   vendors: (query: string, signal?: AbortSignal) => pageGet<Vendor>('/vendors', query, signal),
   inbox: (query: string, signal?: AbortSignal) => pageGet<InboxItem>('/inbox', query, signal),
   payouts: (query: string, signal?: AbortSignal) => pageGet<WorkspacePayout>('/payouts', query, signal),
+  /** One run summary from GET /runs/:id, or null when the run is unknown. */
+  run: async (id: string, signal?: AbortSignal): Promise<RunSummary | null> => {
+    const res = await call(`${BASE}/runs/${encodeURIComponent(id)}`, signal ? { signal } : undefined);
+    if (res.status === 404) return null;
+    return j<RunSummary>(res);
+  },
+  /** The vendors with these ids (GET /vendors?ids=), in request chunks. */
+  vendorsByIds: async (ids: string[], signal?: AbortSignal): Promise<Vendor[]> =>
+    (await Promise.all(chunks([...new Set(ids)], ID_CHUNK).map((c) => pageGet<Vendor>('/vendors', cursorQuery({ limit: 200 }, { ids: c.join(',') }), signal)))).flatMap((p) => p.items),
+  /** Inbox items for these vendor ids (GET /inbox?vendors=), newest first, one page per chunk. */
+  inboxByVendors: async (ids: string[], signal?: AbortSignal): Promise<InboxItem[]> =>
+    (await Promise.all(chunks([...new Set(ids)], ID_CHUNK).map((c) => pageGet<InboxItem>('/inbox', cursorQuery({ limit: 200 }, { vendors: c.join(',') }), signal)))).flatMap((p) => p.items),
   /** The API has no by-id route, so search by id and match exactly. */
   vendor: async (id: string, signal?: AbortSignal): Promise<Vendor | null> =>
     (await pageGet<Vendor>('/vendors', `?limit=50&q=${encodeURIComponent(id)}`, signal)).items.find((v) => v.id === id) ?? null,
