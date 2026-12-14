@@ -80,6 +80,22 @@ interface RowCtx {
   cnApplied: { docNo: string; amount: Minor }[];
 }
 
+const ALL_CHECKS: CheckId[] = ['C01', 'C02', 'C03', 'C04', 'C05', 'C06', 'C07', 'C08', 'C09', 'C10', 'C11', 'C12', 'C13', 'C14', 'C15', 'C16', 'C17', 'C18', 'C19', 'C20', 'C21', 'C22', 'C23', 'C25', 'C27'];
+
+/** Checks that depend on a column which could not be mapped. Whole-file problems block every check that reads that file. */
+function checksNeedingColumn(file: string, column?: string): CheckId[] {
+  const f = file.toLowerCase();
+  if (f.startsWith('payment_run')) return ALL_CHECKS;
+  if (f.startsWith('vendors')) {
+    if (column === 'account' || column === 'ifsc_or_iban') return ['C03', 'C04', 'C19'];
+    return ALL_CHECKS.filter((c) => !['C05', 'C06', 'C07', 'C21', 'C25'].includes(c));
+  }
+  if (f.startsWith('ledger')) {
+    return ['C05', 'C06', 'C07', 'C08', 'C09', 'C10', 'C11', 'C12', 'C13', 'C18', 'C21', 'C25', 'C27'];
+  }
+  return [];
+}
+
 export function runChecks(input: CaseInput, ctx: { findings: AgentFinding[]; extractions: InvoiceExtraction[] }): RunResult {
   const policy: Policy = input.policy;
   const tol = policy.amountToleranceMinor;
@@ -112,7 +128,10 @@ export function runChecks(input: CaseInput, ctx: { findings: AgentFinding[]; ext
   const rows: RowCtx[] = input.payments.map((p, idx) => ({
     idx, p, vendor: vendorByKey.get(key(p.vendorId)), refs: [], hits: [], duplicate: false, payable: p.amount, needsDual: false, cnApplied: [],
   }));
+  // Checks that cannot be trusted because a required column could not be mapped (filled in below).
+  const skipChecks = new Set<CheckId>();
   const add = (r: RowCtx, h: CheckHit) => {
+    if (skipChecks.has(h.check)) return;
     r.hits.push(h);
   };
 
@@ -135,6 +154,8 @@ export function runChecks(input: CaseInput, ctx: { findings: AgentFinding[]; ext
 
   // ---------- Run-level input problems (C24) ----------
   const runBlocked: InputProblem[] = input.inputProblems.filter((x) => x.scope === 'run');
+  const columnBlocked = runBlocked.filter((x) => !/^inbox(\/|$)/.test(x.source.file) && !/^policy\./.test(x.source.file));
+  for (const pr of columnBlocked) for (const c of checksNeedingColumn(pr.source.file, pr.source.column)) skipChecks.add(c);
   for (const pr of runBlocked) {
     if (/^inbox(\/|$)/.test(pr.source.file)) {
       runFlags.push(mk('C24', 'INPUT_UNCLEAR', 'flag', `An inbox message could not be read fully: ${pr.message}`, [pr.source]));
@@ -720,6 +741,8 @@ export function runChecks(input: CaseInput, ctx: { findings: AgentFinding[]; ext
     const i = PRIMARY_ORDER.indexOf(c);
     return i < 0 ? 999 : i;
   };
+  // An unmapped required column makes INPUT_UNCLEAR the primary reason on every row.
+  const ord = (h: CheckHit): number => (columnBlocked.length > 0 && h.code === 'INPUT_UNCLEAR' ? -1 : order(h.check));
   const sevRank: Record<Severity, number> = { hold: 0, adjust: 1, flag: 2, note: 3 };
   const decisions: PaymentDecision[] = rows.map((r) => {
     // de-duplicate identical hits
@@ -730,7 +753,7 @@ export function runChecks(input: CaseInput, ctx: { findings: AgentFinding[]; ext
       seen.add(k);
       return true;
     });
-    hits.sort((a, b) => sevRank[a.severity] - sevRank[b.severity] || order(a.check) - order(b.check));
+    hits.sort((a, b) => sevRank[a.severity] - sevRank[b.severity] || ord(a) - ord(b));
     const holds = hits.filter((h) => h.severity === 'hold');
     const adjusts = hits.filter((h) => h.severity === 'adjust');
     let decision: DecisionKind = 'RELEASE';
