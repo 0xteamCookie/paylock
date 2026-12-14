@@ -5,12 +5,13 @@ import type { CaseInput, DecisionKind, PaymentDecision, RunResult, Vendor } from
 import type { GateDeps } from '../src/gate.js';
 import { Store } from '../src/store.js';
 
+const DOMAINS: Record<string, string> = { V1: 'v1.example', V2: 'bluefin.example', V3: 'northwind.example', V4: 'orchid.example', V5: 'granite.example', V6: 'harbor.example' };
 const src = (file: string) => ({ file });
 
 export function vendor(id: string, extra: Partial<Vendor> = {}): Vendor {
   return {
     vendorId: id, name: `Vendor ${id} Pvt Ltd`, status: 'active', panStatus: 'operative', account: '123456789012',
-    ifscOrIban: 'HDFC0001234', emailDomain: `${id.toLowerCase()}.example`, msmeCategory: 'none', resident: true, source: src('vendors.csv'), ...extra,
+    ifscOrIban: 'HDFC0001234', emailDomain: DOMAINS[id] ?? `${id.toLowerCase()}.example`, msmeCategory: 'none', resident: true, source: src('vendors.csv'), ...extra,
   };
 }
 
@@ -26,6 +27,9 @@ export function fixtureCase(caseDir = os.tmpdir()): CaseInput {
     inbox: [{
       id: 'msg1.eml', from: 'x <ap@v1.example>', fromAddress: 'ap@v1.example', fromDomain: 'v1.example', date: '2026-12-10T10:00:00Z',
       subject: 'Change of bank', text: 'Please pay to our NEW account 55501234 from today.\nRegards,  V1', attachments: [], source: src('inbox/msg1.eml'),
+    }, {
+      id: 'msg2.eml', from: 'y <ap@bluefin.example>', fromAddress: 'ap@bluefin.example', fromDomain: 'bluefin.example', date: '2026-12-10T10:00:00Z',
+      subject: 'Invoice question', text: 'Our new account is 8812. Kind regards.', attachments: [], source: src('inbox/msg2.eml'),
     }],
     documents: [],
     policy: { runDate: '2026-12-14' } as CaseInput['policy'],
@@ -50,7 +54,8 @@ export function fakeRunChecks(input: CaseInput, ctx: { findings: unknown[] }): R
     const hit = (ctx.findings as { kind: string; vendorId?: string }[]).some((f) => f.kind === 'bank_change_request' && f.vendorId === p.vendorId);
     return {
       rowId: p.rowId, vendorId: p.vendorId, decision: hit ? 'HOLD' : t.d, primaryReason: hit ? 'UNVERIFIED_BANK_CHANGE' : t.reason,
-      requestedAmount: p.amount, payableAmount: t.payable, currency: p.currency, hits: [], flags: [], needsDualApproval: !!t.dual,
+      requestedAmount: p.amount, payableAmount: t.payable, currency: p.currency,
+      hits: hit ? [{ check: 'C14' as const, code: 'UNVERIFIED_BANK_CHANGE' as const, severity: 'hold' as const, message: 'Bank change asked.', sources: [], origin: 'agent' as const }] : [], flags: [], needsDualApproval: !!t.dual,
     };
   });
   return { caseDir: input.caseDir, runDate: input.policy.runDate, decisions, runFlags: [], reconciliations: [], totals: { release: 0, adjust: 0, hold: 0, savedByAdjust: 0 } };

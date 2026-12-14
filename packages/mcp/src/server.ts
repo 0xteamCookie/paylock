@@ -14,10 +14,11 @@ import {
   validateIban, validateIfsc,
 } from './deps.js';
 import { makeSourceText, parseStatementCsv, parseStatementDate, parseStatementPdfLines, readDocText, rel, resolveCaseFile } from './docs.js';
+import { buildCard, releasableRowIds } from './card.js';
 import { proposeDecisions, readDecisions } from './gate.js';
 import { sendSupplierMail, type MailOptions } from './mail.js';
 import { assertNotDenied, recordDenial, releasePayments, updateVendorBank } from './release.js';
-import { newRunId, runsRoot, Store } from './store.js';
+import { newRunId, RUN_ID_RE, runsRoot, Store } from './store.js';
 import { canonical, ok, paginate, sha, toFail, ToolFail, type ToolResult } from './util.js';
 
 export interface ServerContext {
@@ -114,6 +115,33 @@ function currentChecks(store: Store, input: CaseInput): RunResult {
   return runChecks(input, { findings: store.getAcceptedFindings(), extractions: store.getExtractions() });
 }
 
+const CARD_ROWS_PER_CALL = 8;
+const CARD_BUDGET = 5200;
+
+/** Ready release_payments arguments: dual-approval rows in their own call, others in chunks. Stops when the output budget is used. */
+function releaseCalls(s: Store, input: CaseInput) {
+  const d = readDecisions(s.runDir);
+  if (!d) return { calls: [], omittedRowIds: [] as number[] };
+  const ids = releasableRowIds(d).filter((id) => { const p = s.getPayout(id); return !p || p.status === 'FAILED'; });
+  const dual = new Set(d.result.decisions.filter((x) => x.needsDualApproval).map((x) => x.rowId));
+  const groups: number[][] = [];
+  const dualIds = ids.filter((i) => dual.has(i));
+  if (dualIds.length) groups.push(dualIds);
+  const plain = ids.filter((i) => !dual.has(i));
+  for (let i = 0; i < plain.length; i += CARD_ROWS_PER_CALL) groups.push(plain.slice(i, i + CARD_ROWS_PER_CALL));
+  const calls: { tool: string; args: Record<string, unknown> }[] = [];
+  const omittedRowIds: number[] = [];
+  let size = 0;
+  for (const g of groups) {
+    const call = { tool: 'release_payments', args: { runId: s.runId, ...buildCard(d, input, g) } };
+    const n = JSON.stringify(call).length;
+    if (calls.length > 0 && size + n > CARD_BUDGET) { omittedRowIds.push(...g); continue; }
+    calls.push(call);
+    size += n;
+  }
+  return { calls, omittedRowIds };
+}
+
 export function createPaylockServer(ctx: ServerContext = {}): McpServer {
   const server = new McpServer({ name: 'paylock', version: '0.1.0' });
 
@@ -128,20 +156,43 @@ export function createPaylockServer(ctx: ServerContext = {}): McpServer {
   const cursor = z.string().optional().describe('Pagination cursor from a previous result (nextCursor).');
 
   tool('load_case',
-    'Start a run. Reads a case folder (payment run, vendors, ledger, policy, inbox, invoices, statements) and returns a runId plus an inventory: counts, document list, how columns were mapped, and input problems. Call this first. Safe to call again; each call makes a new run.',
-    { caseDir: z.string().describe('Path to the case folder.') }, WRITE_LOCAL,
-    async ({ caseDir }) => {
+    'Start a run. Reads a case folder (payment run, vendors, ledger, policy, inbox, invoices, statements) and returns a runId plus an inventory: counts, document list, how columns were mapped, and input problems. Call this first. Pass runId if you were given one: it is used as the run id, and loading the same runId and caseDir again returns the existing run unchanged. Without runId each call makes a new run.',
+    { caseDir: z.string().describe('Path to the case folder.'), runId: z.string().optional().describe('Run id you were given (letters, digits, - and _, 6 to 64 characters).') }, WRITE_LOCAL,
+    async ({ caseDir, runId: given }) => {
       const abs = path.resolve(caseDir);
       if (!fs.existsSync(abs) || !fs.statSync(abs).isDirectory()) throw new ToolFail(`Case folder not found: ${caseDir}`, 'Pass the path of an existing case folder.');
-      const input = await loadCase(abs);
-      const id = newRunId();
       const root = ctx.root ?? runsRoot();
-      const store = new Store(id, root);
-      stores.set(`${root}|${id}`, store);
-      store.setCase(input);
-      appendAudit(store.runDir, id, 'events', { kind: 'case_loaded', caseDir: abs });
+      if (given !== undefined && !RUN_ID_RE.test(given)) {
+        throw new ToolFail(`Bad run id "${given}".`, 'Use only letters, digits, - and _, 6 to 64 characters. Or leave runId out to get a new one.');
+      }
+      const id = given ?? newRunId();
+      const key = `${root}|${id}`;
+      let reused = false;
+      let store: Store;
+      let input: CaseInput;
+      if (given !== undefined && Store.exists(id, root)) {
+        store = stores.get(key) ?? new Store(id, root);
+        stores.set(key, store);
+        if (store.hasCase()) {
+          input = store.getCase();
+          if (path.resolve(input.caseDir) !== abs) {
+            throw new ToolFail(`Run id ${id} is already used for another case folder (${input.caseDir}).`, 'Use a different runId for this case folder.');
+          }
+          reused = true;
+        } else {
+          input = await loadCase(abs);
+          store.setCase(input);
+        }
+      } else {
+        input = await loadCase(abs);
+        store = new Store(id, root);
+        stores.set(key, store);
+        store.setCase(input);
+      }
+      appendAudit(store.runDir, id, 'events', { kind: reused ? 'case_reloaded' : 'case_loaded', caseDir: abs });
       return ok({
         runId: id,
+        reused: reused || undefined,
         runDir: store.runDir,
         runDate: input.policy.runDate,
         counts: {
@@ -154,7 +205,9 @@ export function createPaylockServer(ctx: ServerContext = {}): McpServer {
         mappingNotes: input.mappingNotes.slice(0, 15).map((n) => trunc(n, 160)),
         inputProblems: input.inputProblems.slice(0, 15).map((p) => ({ scope: p.scope, rowId: p.rowId, message: trunc(p.message, 200) })),
         inputProblemCount: input.inputProblems.length,
-        next: 'list_payments, then read documents and emails, then run_checks, then propose_decisions.',
+        next: reused
+          ? 'This run already existed and was left as it was. Continue from where it stopped: list_payments, run_checks, propose_decisions.'
+          : 'list_payments, then read documents and emails, then run_checks, then propose_decisions.',
       });
     });
 
@@ -371,29 +424,54 @@ export function createPaylockServer(ctx: ServerContext = {}): McpServer {
         file: out.verdict.decisionsFile, rows: out.result.decisions.map((d) => ({ rowId: d.rowId, decision: d.decision, payableAmount: d.payableAmount, primaryReason: d.primaryReason })),
         overrides: out.verdict.overrides, rejectedFindings: out.verdict.rejectedFindings.map((r) => ({ kind: r.finding.kind, vendorId: r.finding.vendorId, reason: r.reason })),
       });
-      const rows = paginate(out.result.decisions.map((d) => ({ rowId: d.rowId, decision: d.decision, payable: d.payableAmount, reason: d.primaryReason, dual: d.needsDualApproval || undefined })), undefined, 3000);
+      const rows = paginate(out.result.decisions.map((d) => ({ rowId: d.rowId, decision: d.decision, payable: d.payableAmount, reason: d.primaryReason, dual: d.needsDualApproval || undefined })), undefined, 1200);
+      const { calls, omittedRowIds } = releaseCalls(s, input);
       return ok({
         decisionsFile: out.verdict.decisionsFile,
+        releaseCalls: calls,
+        releaseCallsOmittedRowIds: omittedRowIds.length ? omittedRowIds : undefined,
         totals: out.result.totals,
         rows: rows.items, rowsTotal: rows.total, moreRows: rows.nextCursor ? 'Use list_payments to see the remaining rows.' : undefined,
-        overrides: out.verdict.overrides.slice(0, 15).map((o) => ({ ...o, reason: trunc(o.reason, 140) })),
-        rejectedFindings: out.verdict.rejectedFindings.slice(0, 10).map((r) => ({ kind: r.finding.kind, vendorId: r.finding.vendorId, reason: trunc(r.reason, 160) })),
+        overrides: out.verdict.overrides.slice(0, 15).map((o) => ({ ...o, reason: trunc(o.reason, 100) })),
+        rejectedFindings: out.verdict.rejectedFindings.slice(0, 10).map((r) => ({ kind: r.finding.kind, vendorId: r.finding.vendorId, reason: trunc(r.reason, 120) })),
+        downgradedToWarning: out.downgraded.slice(0, 10),
         acceptedFindings: out.acceptedFindings.length,
         unknownRows: out.unknownRows, unproposedRows: out.unproposedRows.slice(0, 40),
-        next: 'Release only rows that are RELEASE or ADJUST, at the payable amount. Rows needing dual approval go in their own release_payments call.',
+        next: 'To pay, call release_payments once for each entry of releaseCalls, passing its args exactly as given (do not retype or edit them; the server refuses a card that differs). Dual-approval rows are already in their own call. For rows in releaseCallsOmittedRowIds call get_release_card.',
       });
     });
 
+  tool('get_release_card',
+    'Returns the ready release_payments arguments (the approval card) for rows that propose_decisions allowed to be paid. Use it for rows listed in releaseCallsOmittedRowIds. Pass the result to release_payments unchanged. Dual-approval rows must be asked for on their own.',
+    { runId, rowIds: z.array(z.number().int()).min(1).max(CARD_ROWS_PER_CALL * 2) }, READ,
+    async ({ runId: id, rowIds }) => {
+      const s = storeFor(ctx, id);
+      const d = readDecisions(s.runDir);
+      if (!d) throw new ToolFail('No decisions.json for this run.', 'Call propose_decisions first.');
+      return ok({ tool: 'release_payments', args: { runId: id, ...buildCard(d, s.getCase(), rowIds) } });
+    });
+
+  const cardShape = {
+    dualApproval: z.boolean().describe('Copy from the card.'),
+    payments: z.array(z.object({ rowId: z.number().int(), vendor: z.string(), currency: z.string(), amount: z.string(), account: z.string() })).min(1).describe('Copy from the card.'),
+    total: z.string().describe('Copy from the card.'),
+    excluded: z.object({
+      count: z.number().int(),
+      rows: z.array(z.object({ rowId: z.number().int(), vendor: z.string(), reason: z.string() })),
+    }).describe('Copy from the card.'),
+    decisionsHash: z.string().describe('Copy from the card.'),
+  };
+
   tool('release_payments',
-    'PAY rows. Destructive: needs a person\'s approval. Refuses rows that are HOLD or not in decisions.json, and any amount that differs from the payable amount (the payable amount is what is paid). Rows needing dual approval must be released alone in their own call. Calling again with the same rows returns the earlier result and does not pay twice.',
+    'PAY rows. Destructive: needs a person\'s approval. Do not build the arguments yourself: copy them exactly from a releaseCalls entry of propose_decisions (or from get_release_card). The server rebuilds the card from decisions.json and refuses the call if anything differs (rows, vendor names, amounts, account, total, excluded rows or the decisions hash). Refuses rows that are HOLD. The payable amount is what is paid. Rows needing dual approval are released alone in their own call. Calling again with the same rows returns the earlier result and does not pay twice.',
     {
       runId, rowIds: z.array(z.number().int()).min(1).describe('Row ids to release.'),
-      amounts: z.record(z.string(), z.number().int()).optional().describe('Optional check: rowId -> amount in minor units; must equal the payable amount.'),
+      ...cardShape,
       approverNote: z.string().optional(),
     }, DESTRUCTIVE,
-    async ({ runId: id, rowIds, amounts, approverNote }) => {
+    async ({ runId: id, ...rest }) => {
       const s = storeFor(ctx, id);
-      return ok(await releasePayments(s, { rowIds, amounts, approverNote }, bankFactory(s)));
+      return ok(await releasePayments(s, rest, bankFactory(s)));
     });
 
   tool('send_supplier_query',

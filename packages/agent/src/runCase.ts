@@ -1,9 +1,10 @@
 // Runs one case through the Paylock agent: creates a TrueForge session, attaches scans for the model to read,
 // streams the turn, answers approvals through a callback and collects the cost.
 
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import * as path from 'node:path';
 import { randomBytes } from 'node:crypto';
+import { REPO_ROOT } from './env.js';
 import { AGENT_NAME } from './setup.js';
 import { TRUEFORGE_URL } from './startTrueForge.js';
 import { TrueForgeClient, type ApprovalDecision, type UserPart } from './trueforgeClient.js';
@@ -30,6 +31,14 @@ export interface RunOptions {
   /** Longest silence from TrueForge while no approval is pending. Default 5 minutes. */
   idleTimeoutMs?: number;
   signal?: AbortSignal;
+  /** Evaluation only: allow every approval card without asking a person. Refused unless the bank is mock (PAYLOCK_BANK unset or "mock"). */
+  evalAutoApprove?: boolean;
+}
+
+/** Throws unless the bank adapter is the mock one. */
+export function assertMockBank(what: string): void {
+  const bank = process.env.PAYLOCK_BANK ?? 'mock';
+  if (bank !== 'mock') throw new Error(`${what} only works with the mock bank. PAYLOCK_BANK is "${bank}".`);
 }
 
 export interface RunOutcome {
@@ -104,10 +113,17 @@ export function sessionUrlFor(sessionId: string, base = TRUEFORGE_URL): string {
 }
 
 export async function runCase(caseDirArg: string, opts: RunOptions = {}): Promise<RunOutcome> {
+  if (opts.evalAutoApprove) assertMockBank('evalAutoApprove');
   const caseDir = path.resolve(caseDirArg);
   if (!existsSync(caseDir)) throw new Error(`Case folder not found: ${caseDir}`);
   const tf = opts.tf ?? new TrueForgeClient();
   const runId = opts.runId ?? newRunId();
+  if (opts.evalAutoApprove) {
+    // The MCP server reads this marker and refuses releases on a real bank for this run.
+    const dir = path.join(process.env.PAYLOCK_RUNS_DIR ?? path.join(REPO_ROOT, '.runs'), runId);
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(path.join(dir, 'eval_auto_approve'), `${new Date().toISOString()}\n`);
+  }
   const events: RunEvent[] = [];
   const timeoutMs = opts.timeoutMs ?? 20 * 60_000;
   const approvalTimeoutMs = opts.approvalTimeoutMs ?? 15 * 60_000;
@@ -125,7 +141,7 @@ export async function runCase(caseDirArg: string, opts: RunOptions = {}): Promis
   const { parts, names } = await collectAttachments(caseDir);
   const text = [
     `Review the payment run in this case folder: ${caseDir}`,
-    `Run id: ${runId} (pass it as runId to load_case if that tool takes one).`,
+    `Run id: ${runId}. Pass exactly this value as runId when you call load_case.`,
     names.length
       ? `Scanned documents attached to this message, read them yourself: ${names.join(', ')}.`
       : 'No scans are attached to this message.',
@@ -161,7 +177,9 @@ export async function runCase(caseDirArg: string, opts: RunOptions = {}): Promis
     pendingApprovals++;
     let decision: ApprovalDecision;
     try {
-      const ask = opts.onApproval
+      const ask = opts.evalAutoApprove
+        ? Promise.resolve<ApprovalDecision>({ status: 'allow' })
+        : opts.onApproval
         ? opts.onApproval({ runId, threadId: ev.threadId, toolCallId: ev.toolCallId, name: ev.name, args: ev.args })
         : Promise.resolve<ApprovalDecision>({ status: 'deny', reason: 'No approver is connected.' });
       let timer: NodeJS.Timeout | undefined;
