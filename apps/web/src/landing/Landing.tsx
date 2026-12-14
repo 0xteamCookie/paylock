@@ -157,7 +157,7 @@ function Board() {
             <div className="tagbar"><span>Supplier run · 19 Dec</span><em>15 payments</em></div>
             <div className="tw">
               <table className="board">
-                <thead><tr><th>#</th><th>Vendor</th><th style={{ textAlign: 'right' }}>Amount</th><th>Decision</th><th>Reasons</th></tr></thead>
+                <thead><tr><th>#</th><th>Vendor</th><th className="is-r">Amount</th><th>Decision</th><th>Reasons</th></tr></thead>
                 <tbody>
                   {rows.map((r) => (
                     <tr key={r.rowId} data-id={r.rowId} className={`row${r.rowId === cur ? ' sel' : ''}`} tabIndex={0} aria-selected={r.rowId === cur} onClick={() => pick(r.rowId)} onKeyDown={(e) => key(e, r.rowId)}>
@@ -177,7 +177,7 @@ function Board() {
               {mail && mail.marks.length > 0 && <div className="mail"><b>From:</b> <Marked text={mail.from} marks={mail.marks} />{mail.replyTo && <><br /><b>Reply-To:</b> <Marked text={mail.replyTo} marks={mail.marks} /></>}<br /><b>Subject:</b> {mail.subject}</div>}
               <dl className="kv">
                 <dt>Why</dt><dd>{x.why}</dd>
-                <dt>Source</dt><dd className="mono" style={{ fontSize: 12.5, overflowWrap: 'anywhere' }}>{x.sources.join(', ')}</dd>
+                <dt>Source</dt><dd className="mono src">{x.sources.join(', ')}</dd>
                 <dt>Checks</dt><dd><div className="cks">{x.reasons.length === 0 && <span className="ck">27 passed</span>}{x.agentHold && <span className="ck ag">Agent hold</span>}{x.reasons.map((c) => <span key={c} className="ck">{c}</span>)}</div></dd>
               </dl>
             </div>
@@ -211,7 +211,7 @@ function Agent() {
             <div className="tagbar"><span>Tool approval</span><em className="tf">TrueForge</em></div>
             <div className="body">
               <h4>send_supplier_query</h4>
-              <p style={{ marginTop: 8, fontSize: 15, color: '#222' }}>To Tallis Analytics Ltd, at the address in the vendor master. Asks them to confirm the bank change by phone, on +44 113 496 0105. Not the address in the email.</p>
+              <p className="mail-note">To Tallis Analytics Ltd, at the address in the vendor master. Asks them to confirm the bank change by phone, on +44 113 496 0105. Not the address in the email.</p>
               <div className="hash">args vendor=V105 rows=6<br />requested by the agent, turn 8</div>
               <div className="btns"><Link className="btn pri sm" to="/app/approvals">Approve call</Link><Link className="btn sec sm" to="/app/approvals">Reject</Link></div>
             </div>
@@ -255,7 +255,7 @@ export function Landing() {
           </div>
           <div className="cap">
             <div><b>Example run</b>Supplier run · 19 Dec, 15 payments. An illustration from a test case, not your data.</div>
-            <div><b>Decisions</b><span className="dec" style={{ background: 'var(--rel)' }} />7 release <span className="dec" style={{ background: 'var(--adj)', marginLeft: 8 }} />1 adjust <span className="dec" style={{ background: 'var(--hold)', marginLeft: 8 }} />7 hold</div>
+            <div><b>Decisions</b><span className="dec dec-rel" />7 release <span className="dec dec-adj" />1 adjust <span className="dec dec-hold" />7 hold</div>
             <div><b>Ready to sign</b>8 payments on 3 rails</div>
             <div><b>Per run</b>about $0.03 and 45 s</div>
           </div>
@@ -278,7 +278,7 @@ export function Landing() {
           <span className="tag">Checks</span>
           <h2 className="sec">Checks that work anywhere.<span> Rule packs for each country.</span></h2>
           <p className="sub">Universal checks run on every payment run. Country packs add local rules on top. The India pack, with TDS, GST and IFSC, is the first one shipped.</p>
-          <div className="mosaic" style={{ gridTemplateColumns: 'repeat(4,1fr)' }}>
+          <div className="mosaic mosaic-4">
             <div className="t">Bank-change fraud<small>Universal</small></div>
             <div className="t">Lookalike sender domains<small>Universal</small></div>
             <div className="t">Instructions aimed at the AI<small>Universal, agent</small></div>
@@ -287,7 +287,7 @@ export function Landing() {
             <div className="t">Bank details vs vendor master<small>Universal</small></div>
             <div className="t">Large first payment, new vendor<small>Universal</small></div>
             <div className="t">Open credit notes<small>Universal</small></div>
-            <div className="t wide-t"><span>India pack: TDS, GST, IFSC</span><small style={{ color: '#d3dbff' }}>First country pack shipped</small></div>
+            <div className="t wide-t"><span>India pack: TDS, GST, IFSC</span><small className="pale">First country pack shipped</small></div>
           </div>
         </div>
       </section>
@@ -333,7 +333,7 @@ export function Landing() {
       </div>
       <footer>
         <div className="wrap">
-          <div><Link className="logo" to="/">Paylock</Link><p style={{ marginTop: 12, color: '#333', maxWidth: '30ch' }}>Supplier payment control for finance teams, in any currency. Country rule packs on top.</p></div>
+          <div><Link className="logo" to="/">Paylock</Link><p className="foot-blurb">Supplier payment control for finance teams, in any currency. Country rule packs on top.</p></div>
           <div><h5>Product</h5><ul><li><a href="#board">Decision board</a></li><li><a href="#agent">Agent session</a></li><li><Link to="/app/runs">Workspace</Link></li></ul></div>
           <div><h5>Read</h5><ul><li><a href="#problem">The problem</a></li><li><a href="#how">How it works</a></li><li><a href="#tests">How we test it</a></li></ul></div>
           <div><h5>Status</h5><ul><li>Sandbox and test payouts only</li><li>Runs on TrueForge</li></ul></div>

@@ -5,6 +5,7 @@ const I = (p: SVGProps<SVGSVGElement>) => <svg viewBox="0 0 16 16" width="16" he
 export const IconClose = () => <I><path d="m3.5 3.5 9 9m0-9-9 9" /></I>;
 export const IconChevron = () => <I><path d="m4 6 4 4 4-4" /></I>;
 export const IconCheck = () => <I><path d="m3 8.5 3 3 7-7" /></I>;
+export const IconCalendar = () => <I><rect x="2" y="3" width="12" height="11" /><path d="M2 6.5h12M5.5 1.5v3M10.5 1.5v3" /></I>;
 export const IconLeft = () => <I><path d="m10 3.5-4.5 4.5 4.5 4.5" /></I>;
 export const IconRight = () => <I><path d="m6 3.5 4.5 4.5-4.5 4.5" /></I>;
 export const IconSort = ({ dir }: { dir: 'asc' | 'desc' | null }) => (
