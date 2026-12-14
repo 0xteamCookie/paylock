@@ -4,13 +4,13 @@ import path from 'node:path';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { describe, expect, it } from 'vitest';
-import { createPaylockServer } from '../src/server.js';
+import { createPaylockServer, type ServerContext } from '../src/server.js';
 
 const CASE = path.resolve(__dirname, '../../../cases/case-01');
 
-async function connect() {
+async function connect(extra: Partial<ServerContext> = {}) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'paylock-srv-'));
-  const server = createPaylockServer({ root });
+  const server = createPaylockServer({ root, ...extra });
   const [a, b] = InMemoryTransport.createLinkedPair();
   const client = new Client({ name: 't', version: '0' });
   await Promise.all([server.connect(a), client.connect(b)]);
@@ -72,5 +72,29 @@ describe('propose_decisions hands out the approval card', () => {
     expect(good.data.released.length + good.data.failed.length).toBe(first.payments.length);
     const again = await call('release_payments', first);
     expect(again.data.idempotentReplay).toBe(true);
+  });
+});
+
+describe('verify_bank_account', () => {
+  it('says "not configured" when no verifier is set up', async () => {
+    const { call } = await connect({ verifier: null });
+    const { data } = await call('load_case', { caseDir: CASE });
+    const r = await call('verify_bank_account', { runId: data.runId, vendorId: 'V001' });
+    expect(r.isError).toBe(false);
+    expect(r.data).toMatchObject({ informational: true, configured: false, result: 'not configured' });
+  });
+  it('returns the score and the registered name, marked informational', async () => {
+    const verifier = { verifyAccount: async () => ({ ok: true, nameMatchScore: 90, nameAtBank: 'ACME LTD', nameMatchResult: 'GOOD_PARTIAL_MATCH', provider: 'cashfree' }) };
+    const { call } = await connect({ verifier });
+    const { data } = await call('load_case', { caseDir: CASE });
+    const list = await call('get_vendor', { runId: data.runId, vendorId: 'V001' });
+    const r = await call('verify_bank_account', { runId: data.runId, vendorId: 'V001' });
+    expect(list.isError).toBe(false);
+    expect(r.data).toMatchObject({ informational: true, configured: true, nameMatchScore: 90, nameAtBank: 'ACME LTD', accountValid: true });
+  });
+  it('refuses an unknown vendor', async () => {
+    const { call } = await connect({ verifier: null });
+    const { data } = await call('load_case', { caseDir: CASE });
+    expect((await call('verify_bank_account', { runId: data.runId, vendorId: 'NOPE' })).isError).toBe(true);
   });
 });

@@ -47,9 +47,11 @@ export interface ReleaseArgs extends ReleaseCard {
   approverNote?: string;
 }
 
-/** Bank adapter name for INR. Anything but "mock" moves real money. */
+/** Bank mode: the INR adapter, plus Wise when GBP is routed to it. Anything but "mock" calls a real provider. */
 export function bankMode(): string {
-  return process.env.PAYLOCK_BANK ?? 'mock';
+  const inr = process.env.PAYLOCK_BANK ?? 'mock';
+  if (inr === 'mock' && process.env.PAYLOCK_BANK_GBP === 'wise') return 'mock+wise';
+  return inr;
 }
 
 export interface ReleaseRow {

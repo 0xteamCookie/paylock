@@ -7,6 +7,12 @@ export interface VerifyResult {
   reason?: string;
   /** Name-match score 0..100 when the provider gives one. */
   nameMatchScore?: number;
+  /** Account holder name as the bank has it, when the provider gives one. */
+  nameAtBank?: string;
+  /** Provider's match class, e.g. DIRECT_MATCH or NO_MATCH. */
+  nameMatchResult?: string;
+  /** True when the provider could not check (product not enabled, no wallet balance). Not a verdict on the account. */
+  notAvailable?: boolean;
   provider: string;
 }
 
