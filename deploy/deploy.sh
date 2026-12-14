@@ -24,7 +24,7 @@ for u in "$APP"/deploy/systemd/*; do install -m 644 "$u" /etc/systemd/system/; d
 install -m 644 "$APP/deploy/Caddyfile" /etc/caddy/Caddyfile
 chmod +x "$APP"/deploy/*.sh
 systemctl daemon-reload
-caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile >/dev/null
+runuser -u caddy -- caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile >/dev/null
 systemctl reload-or-restart caddy
 systemctl restart paylock-trueforge paylock-mcp paylock-api paylock-inbound
 
