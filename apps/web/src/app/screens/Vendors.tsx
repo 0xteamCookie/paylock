@@ -102,7 +102,7 @@ export function Vendors() {
   const [sel, setSel] = useUrlState('vendor');
   const onlyFlagged = flagged === '1';
   const sort: SortState | null = sortParam ? { key: sortParam.replace(/^-/, ''), dir: sortParam.startsWith('-') ? 'desc' : 'asc' } : null;
-  const list = usePaginatedQuery<Vendor>((p, signal) => pagedRaw.vendors(cursorQuery(p, { q, flagged: onlyFlagged ? 1 : undefined, sort: sortParam ?? undefined }), signal), { pageSize: 50, deps: [q, onlyFlagged, sortParam] });
+  const list = usePaginatedQuery<Vendor>((p, signal) => pagedRaw.vendors(cursorQuery(p, { q, flagged: onlyFlagged ? 1 : undefined, sort: sortParam ?? undefined }), signal), { pageSize: 50, deps: [q, onlyFlagged, sortParam], urlParam: 'page' });
   const filtered = q !== '' || onlyFlagged;
   const columns = useMemo<Column<Vendor>[]>(() => [
     { key: 'id', header: 'ID', cell: (v) => <span className="num ui-dim">{v.id}</span>, width: 90 },
