@@ -4,6 +4,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import * as path from 'node:path';
 import { randomBytes } from 'node:crypto';
+import { finaliseRun } from '../../mcp/src/board.js';
 import { REPO_ROOT } from './env.js';
 import { AGENT_NAME } from './setup.js';
 import { TRUEFORGE_URL } from './startTrueForge.js';
@@ -31,6 +32,15 @@ export interface RunOptions {
   /** Longest silence from TrueForge while no approval is pending. Default 5 minutes. */
   idleTimeoutMs?: number;
   signal?: AbortSignal;
+  /**
+   * Watchdog deadline. Default PAYLOCK_WATCHDOG_SECONDS, else 6 minutes. If decisions.json does not exist by then,
+   * the turn is cancelled and decisions are written from code checks plus what the agent already recorded. 0 turns it off.
+   */
+  watchdogMs?: number;
+  /** Writes decisions.json for the watchdog. Default: finaliseRun from the MCP package. */
+  finalise?: (runId: string) => Promise<unknown>;
+  /** Folder with one sub-folder per run. Default PAYLOCK_RUNS_DIR or <repo>/.runs. */
+  runsDir?: string;
   /** Evaluation only: allow every approval card without asking a person. Refused unless the bank is mock (PAYLOCK_BANK unset or "mock"). */
   evalAutoApprove?: boolean;
   /** Registered agent to run instead of the default (eval model override). */
@@ -56,6 +66,15 @@ export interface RunOutcome {
   summary: string;
   /** Files attached to the first message for the model to read. */
   attached: string[];
+  /** 'watchdog' when the deadline passed and the decisions were written from code checks. */
+  finalisedBy?: 'agent' | 'watchdog';
+}
+
+export const DEFAULT_WATCHDOG_MS = 6 * 60_000;
+
+export function watchdogMsFromEnv(env: NodeJS.ProcessEnv = process.env): number {
+  const n = Number(env.PAYLOCK_WATCHDOG_SECONDS);
+  return env.PAYLOCK_WATCHDOG_SECONDS !== undefined && env.PAYLOCK_WATCHDOG_SECONDS !== '' && Number.isFinite(n) && n >= 0 ? n * 1000 : DEFAULT_WATCHDOG_MS;
 }
 
 const IMAGE_TYPES: Record<string, string> = {
@@ -131,6 +150,11 @@ export async function runCase(caseDirArg: string, opts: RunOptions = {}): Promis
   const approvalTimeoutMs = opts.approvalTimeoutMs ?? 15 * 60_000;
   const idleTimeoutMs = opts.idleTimeoutMs ?? 5 * 60_000;
 
+  const runsDir = opts.runsDir ?? process.env.PAYLOCK_RUNS_DIR ?? path.join(REPO_ROOT, '.runs');
+  const watchdogMs = opts.watchdogMs ?? watchdogMsFromEnv();
+  const hasDecisions = () => existsSync(path.join(runsDir, runId, 'decisions.json'));
+  let watchdogFired = false;
+
   const emit = (ev: RunEvent) => {
     events.push(ev);
     opts.onEvent?.(ev);
@@ -159,6 +183,15 @@ export async function runCase(caseDirArg: string, opts: RunOptions = {}): Promis
   };
   const wall = setTimeout(() => stop(`The run took longer than ${Math.round(timeoutMs / 60_000)} minutes and was stopped.`), timeoutMs);
 
+  const dog =
+    watchdogMs > 0
+      ? setTimeout(() => {
+          if (hasDecisions()) return;
+          watchdogFired = true;
+          stop(`The agent had not finished by the ${Math.round(watchdogMs / 1000)} second watchdog deadline. Decisions were written from code checks.`);
+        }, watchdogMs)
+      : undefined;
+
   let pendingApprovals = 0;
   let lastActivity = Date.now();
   const idle = setInterval(() => {
@@ -167,6 +200,7 @@ export async function runCase(caseDirArg: string, opts: RunOptions = {}): Promis
     }
   }, 5_000);
 
+  let finalised = false;
   let summary = '';
   const runner: TurnRunner = new TurnRunner(runId, (ev) => {
     if (ev.kind === 'text' && ev.threadId === 'main') summary += ev.delta;
@@ -241,28 +275,41 @@ export async function runCase(caseDirArg: string, opts: RunOptions = {}): Promis
     }
     if (!runner.finished) {
       if (reason) await tf.cancel(sessionId).catch(() => {});
+      // Write the decisions before the closing event so the web refreshes onto the final board.
+      if (watchdogFired && !hasDecisions()) {
+        try {
+          await (opts.finalise ?? ((id: string) => finaliseRun(id, runsDir)))(runId);
+          finalised = hasDecisions();
+        } catch (e) {
+          reason = `${reason} The watchdog could not write decisions: ${e instanceof Error ? e.message : String(e)}`;
+        }
+      }
       runner.cancelled(reason || 'Cancelled.');
     }
   } finally {
+    clearTimeout(dog);
     clearTimeout(wall);
     clearInterval(idle);
   }
 
+  const finalisedBy: RunOutcome['finalisedBy'] = finalised ? 'watchdog' : hasDecisions() ? 'agent' : undefined;
+
   const done = runner.doneEvent;
-  const status = done?.status ?? 'error';
+  const status = finalised ? 'done' : (done?.status ?? 'error');
   // A timeout or stop is an error for the caller, not a quiet cancel.
   const message = reason || done?.message;
   return {
     runId,
     sessionId,
     sessionUrl,
-    status: reason && status === 'cancelled' ? 'error' : status,
+    status: !finalised && reason && status === 'cancelled' ? 'error' : status,
     message,
     costUsd: done?.metrics?.costUsd,
     metrics: done?.metrics,
     events,
     summary: summary.trim(),
     attached: names,
+    ...(finalisedBy ? { finalisedBy } : {}),
   };
 }
 

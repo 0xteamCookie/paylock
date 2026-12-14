@@ -115,3 +115,23 @@ describe('GET /runs/:id/files/:name', () => {
     expect((await get('/runs/20261214120001-def456/files/bank_upload.csv')).status).toBe(404);
   });
 });
+
+describe('GET /runs/:id/board', () => {
+  const PROV = '20261214130000-def456';
+  it('shows the provisional board until decisions.json exists, then the final one', async () => {
+    const dir = path.join(runsDir, PROV);
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, 'provisional.json'), JSON.stringify({ runId: PROV, stage: 'provisional', result: { decisions: [{ rowId: 1 }] } }));
+    const a = await (await get(`/runs/${PROV}/board`)).json() as Record<string, any>;
+    expect(a.stage).toBe('provisional');
+    expect(a.result.decisions).toHaveLength(1);
+    fs.writeFileSync(path.join(dir, 'decisions.json'), JSON.stringify({ runId: PROV, finalisedBy: 'watchdog', result: { decisions: [{ rowId: 1 }, { rowId: 2 }] } }));
+    const b = await (await get(`/runs/${PROV}/board`)).json() as Record<string, any>;
+    expect(b.stage).toBe('final');
+    expect(b.finalisedBy).toBe('watchdog');
+    expect(b.result.decisions).toHaveLength(2);
+  });
+  it('is 404 for an unknown run', async () => {
+    expect((await get('/runs/20261214130000-nope99/board')).status).toBe(404);
+  });
+});

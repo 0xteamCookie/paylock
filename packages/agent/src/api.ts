@@ -4,6 +4,8 @@
 //   POST /runs/:id/approvals {toolCallId, decision: 'allow'|'deny', reason?}
 //   GET  /runs/:id/result                run status and cost, plus decisions.json (result, overrides,
 //                                        rejectedFindings), payouts, outbox, payments and vendors
+//   GET  /runs/:id/board                 the board: provisional code-check decisions until decisions.json exists, then the final ones.
+//                                        `stage` is "provisional" or "final"; `finalisedBy` is "agent" or "watchdog" once final
 //   GET  /runs/:id/files/<name>          download bank_upload.csv or audit.json
 //   GET  /cases                          sample and case folders
 //   GET  /cases/inspect?dir=             counts, mapping notes, input problems, documents and a preview
@@ -192,7 +194,9 @@ async function runResult(runsDir: string, runId: string, run: Run | undefined) {
   const runDir = findRunDir(runsDir, runId, run?.startedAt);
   const o = run?.outcome;
   const dec = runDir ? readJson(path.join(runDir, 'decisions.json')) : undefined;
-  const c = dec ? await caseOf(runDir, run, runId, runsDir) : undefined;
+  const prov = !dec && runDir ? readJson(path.join(runDir, 'provisional.json')) : undefined;
+  const board = dec ?? prov;
+  const c = board ? await caseOf(runDir, run, runId, runsDir) : undefined;
   const byRow = new Map((c?.payments ?? []).map((p) => [p.rowId, p]));
   let payouts: unknown[] = [];
   if (runDir && Store.exists(path.basename(runDir), runsDir)) {
@@ -219,7 +223,9 @@ async function runResult(runsDir: string, runId: string, run: Run | undefined) {
     costUsd: o?.costUsd,
     summary: o?.summary,
     waitingForApproval: [...(run?.pending.values() ?? [])].map((p) => p.req),
-    result: dec?.result,
+    stage: dec ? 'final' : prov ? 'provisional' : undefined,
+    finalisedBy: dec ? (dec.finalisedBy ?? 'agent') : undefined,
+    result: board?.result,
     overrides: dec?.overrides ?? [],
     rejectedFindings: dec?.rejectedFindings ?? [],
     payouts,
@@ -304,7 +310,7 @@ async function handle(req: IncomingMessage, res: ServerResponse, repoRoot: strin
 
   if (parts[0] === 'runs' && parts[1]) {
     const run = runs.get(parts[1]);
-    if (!run && !(req.method === 'GET' && parts[2] === 'result' && findRunDir(runsDir, parts[1]))) return json(res, 404, { error: 'Unknown run.' });
+    if (!run && !(req.method === 'GET' && (parts[2] === 'result' || parts[2] === 'board') && findRunDir(runsDir, parts[1]))) return json(res, 404, { error: 'Unknown run.' });
 
     if (run && req.method === 'GET' && parts[2] === 'events') {
       res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache', connection: 'keep-alive' });
@@ -328,6 +334,12 @@ async function handle(req: IncomingMessage, res: ServerResponse, repoRoot: strin
           : { status: 'deny', reason: String(body.reason ?? '').trim() || 'Denied by the reviewer.' };
       slot.resolve(decision);
       return json(res, 200, { ok: true });
+    }
+
+    if (req.method === 'GET' && parts[2] === 'board') {
+      const r = await runResult(runsDir, parts[1], run);
+      if (!r.result) return json(res, 404, { error: 'No board yet. It appears when load_case succeeds.' });
+      return json(res, 200, { runId: r.runId, stage: r.stage, finalisedBy: r.finalisedBy, result: r.result, overrides: r.overrides, payments: r.payments, vendors: r.vendors });
     }
 
     if (req.method === 'GET' && parts[2] === 'result') return json(res, 200, await runResult(runsDir, parts[1], run));
