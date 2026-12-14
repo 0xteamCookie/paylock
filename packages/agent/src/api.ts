@@ -1,4 +1,4 @@
-// Tiny local API for the web app, on 127.0.0.1:8788.
+// Tiny local API for the web app, on 127.0.0.1:PAYLOCK_API_PORT (default 8788).
 //   POST /runs {caseDir, model?}         start a run, returns {runId, model}. model is a name from GET /models
 //   GET  /models                         {default, models:[{name, id}]}: registered gateway models and the server default
 //   GET  /runs/:id/events                SSE relay of the run's events (replays from the start)
@@ -26,6 +26,7 @@ import { TrueForgeClient, type ApprovalDecision } from './trueforgeClient.js';
 import type { RunEvent } from './turnRunner.js';
 
 export const API_PORT = 8788;
+const apiPort = () => Number(process.env.PAYLOCK_API_PORT || API_PORT);
 
 interface Run {
   id: string;
@@ -387,5 +388,5 @@ export function startApi(port = API_PORT, opts: ApiOptions = {}) {
 
 if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(import.meta.filename)) {
   loadEnv();
-  startApi();
+  startApi(apiPort());
 }
