@@ -25,7 +25,8 @@
     "eval:hard": "tsx scripts/eval.ts --suite hard",
     "eval:full": "tsx scripts/eval.ts --suite full",
     "new-case": "tsx scripts/new-case.ts",
-    "gen-suite": "tsx scripts/gen-suite.ts"
+    "gen-suite": "tsx scripts/gen-suite.ts",
+    "sandbox:check": "tsx --env-file-if-exists=.env scripts/sandbox-check.ts"
   },
   "devDependencies": {
     "@types/mailparser": "^3.9.0",
