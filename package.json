@@ -17,6 +17,7 @@
     "test": "vitest run",
     "dev": "npm run dev --workspace @paylock/web",
     "mcp": "tsx packages/mcp/src/main.ts",
+    "api": "tsx packages/agent/src/api.ts",
     "trueforge": "tsx packages/agent/src/startTrueForge.ts",
     "run-case": "tsx packages/agent/src/cli.ts",
     "schedule": "tsx packages/agent/src/scheduleCli.ts",
@@ -27,6 +28,7 @@
     "eval:hard": "tsx scripts/eval.ts --suite hard",
     "eval:full": "tsx scripts/eval.ts --suite full",
     "new-case": "tsx scripts/new-case.ts",
+    "submission": "tsx scripts/submission.ts",
     "gen-suite": "tsx scripts/gen-suite.ts",
     "sandbox:check": "tsx --env-file-if-exists=.env scripts/sandbox-check.ts"
   },
