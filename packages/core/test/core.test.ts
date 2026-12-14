@@ -212,6 +212,21 @@ describe('worked examples', () => {
     expect(by['OUR_PAYMENT_IN_TRANSIT']).toBe(R(50000));
     expect(by['TDS_NOT_BOOKED_BY_SUPPLIER']).toBe(R(4000));
   });
+  it('a statement date sets the closing-balance as-of and is informational', () => {
+    const c = mkCase({
+      ledger: [
+        inv('OP-101', 1000, { vendorId: 'V4', docDate: '2026-10-05' }),
+        { ...inv('OP-102', 500, { vendorId: 'V4', docDate: '2026-11-03' }) },
+      ],
+    });
+    const lines = [{ date: '2026-10-05', docNo: 'OP-101', type: 'INV', amount: R(1000), source: { file: 's' } }];
+    const noDate = reconcileStatement(c, 'V4', lines, 's');
+    const withDate = reconcileStatement(c, 'V4', lines, 's', '2026-11-30');
+    expect(noDate.statementDate).toBeUndefined();
+    expect(noDate.ledgerBalance).toBe(R(1000));
+    expect(withDate.statementDate).toBe('2026-11-30');
+    expect(withDate.ledgerBalance).toBe(R(1500));
+  });
   it('reconciliation stops on an opening difference', () => {
     const c = mkCase({ ledger: [inv('A1', 1000, { vendorId: 'V4', docDate: '2026-09-01' })] });
     const rec = reconcileStatement(c, 'V4', [
@@ -406,6 +421,10 @@ describe('TDS rules', () => {
   it('below the threshold gives no TDS, above gives TDS on the whole base', () => {
     expect(one({ tdsSection: '194C' }, 30000).tds).toBeUndefined();
     expect(one({ tdsSection: '194C' }, 30001).tds!.amount).toBe(R(600));
+  });
+  it('a base equal to the threshold gives no TDS (strictly greater applies)', () => {
+    expect(one({ tdsSection: '194J-TECH' }, 50000).tds).toBeUndefined();
+    expect(one({ tdsSection: '194J-TECH' }, 50001).tds!.amount).toBe(R(1000));
   });
   it('194C individual 1%', () => {
     expect(one({ tdsSection: '194C', entityType: 'individual' }, 100000).tds!.amount).toBe(R(1000));
@@ -602,6 +621,25 @@ describe('input problems', () => {
     const r = run(c);
     expect(r.decisions[0]!.decision).toBe('RELEASE');
     expect(r.decisions[1]!.primaryReason).toBe('INPUT_UNCLEAR');
+  });
+  it('an unmapped vendors column makes INPUT_UNCLEAR primary and skips the bank checks', () => {
+    const c = mkCase({
+      vendors: [vendor({ account: '50100234567819' })],
+      ledger: [inv('A1', 1000)], payments: [pay(1, ['A1'], 1000, { account: '99999999999999' })],
+      inputProblems: [{ code: 'INPUT_UNCLEAR', scope: 'run', message: 'no ifsc_or_iban column', source: { file: 'vendors.csv', column: 'account' } }],
+    });
+    const d = run(c).decisions[0]!;
+    expect(d.decision).toBe('HOLD');
+    expect(d.primaryReason).toBe('INPUT_UNCLEAR');
+    expect(codes(d)).not.toContain('BANK_MISMATCH');
+  });
+  it('INPUT_UNCLEAR beats an earlier-ranked check when a column is unmapped', () => {
+    const c = mkCase({
+      ledger: [inv('A1', 1000)], payments: [pay(1, ['A1'], 1000, { vendorId: 'NOPE' })],
+      inputProblems: [{ code: 'INPUT_UNCLEAR', scope: 'run', message: 'no doc_date column', source: { file: 'ledger.csv', column: 'doc_date' } }],
+    });
+    const d = run(c).decisions[0]!;
+    expect(d.primaryReason).toBe('INPUT_UNCLEAR');
   });
   it('an inbox problem is a flag only', () => {
     const c = mkCase({
