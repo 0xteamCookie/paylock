@@ -20,6 +20,11 @@ export function dataDir(): string {
   return process.env.PAYLOCK_DATA_DIR || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'data');
 }
 
+/** Where the product workspace keeps its runs. The CLI and eval keep PAYLOCK_RUNS_DIR (default ./.runs). */
+export function workspaceRunsDir(env: NodeJS.ProcessEnv = process.env, dir = dataDir()): string {
+  return env.PAYLOCK_WORKSPACE_RUNS_DIR?.trim() || path.join(dir, 'runs');
+}
+
 export function readJsonFile<T>(file: string, fallback: T): T {
   try {
     return JSON.parse(fs.readFileSync(file, 'utf8')) as T;

@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { MOCK } from '../lib/api';
+import { api } from '../lib/api';
+import { useLoad } from '../lib/load';
 import { money, reasonLabel } from '../lib/format';
 import { railLabel } from '../lib/labels';
 import { Link } from '../lib/router';
@@ -25,10 +26,9 @@ export function asReleaseCard(args: Record<string, unknown>): ReleaseCard | null
     : null;
 }
 
-const SIGNER_KEY = 'paylock.signer';
-function useSigner(): [string, (v: string) => void] {
-  const [v, setV] = useState(() => localStorage.getItem(SIGNER_KEY) ?? (MOCK ? 'Priya Nair' : ''));
-  return [v, (n) => { setV(n); localStorage.setItem(SIGNER_KEY, n); }];
+/** The signed-in user, as the server sees them. Approvals are recorded under this name. */
+export function useMe() {
+  return useLoad(() => api.me(), []);
 }
 
 const toMinor = (s: string) => Math.round(Number(s.replace(/[^\d.-]/g, '')) * 100);
@@ -45,7 +45,8 @@ function Decided({ call }: { call: ApprovalCall }) {
 
 export function ReleaseApproval({ runId, call, card, settings, payouts }: { runId: string; call: ApprovalCall; card: ReleaseCard; settings?: Settings; payouts?: Payout[] }) {
   const { decide } = useSessions();
-  const [signer, setSigner] = useSigner();
+  const me = useMe();
+  const signer = me.data?.name ?? '';
   const [second, setSecond] = useState('');
   const [reason, setReason] = useState('');
   const [step, setStep] = useState<Step>('idle');
@@ -61,7 +62,7 @@ export function ReleaseApproval({ runId, call, card, settings, payouts }: { runI
   }
   const rail = (c: string) => (settings && isCcy(c) ? railLabel(settings.railsByCurrency[c]) : c);
   const hash = card.decisionsHash;
-  const signOk = signer.trim().length > 1 && (!card.dualApproval || (second.trim().length > 1 && second.trim().toLowerCase() !== signer.trim().toLowerCase()));
+  const signOk = signer.length > 0 && (!card.dualApproval || (second.trim().length > 1 && second.trim().toLowerCase() !== signer.trim().toLowerCase()));
 
   let foot;
   if (call.state === 'allowed') {
@@ -84,15 +85,15 @@ export function ReleaseApproval({ runId, call, card, settings, payouts }: { runI
   else if (step === 'confirm') {
     foot = (
       <div className="cfm">
-        <label className="fl" htmlFor={`sg-${call.id}`}>Signing as</label>
-        <input id={`sg-${call.id}`} className="inp" style={{ width: '100%' }} value={signer} placeholder="Your full name" onChange={(e) => setSigner(e.target.value)} />
+        <span className="fl">Signing as</span>
+        <div id={`sg-${call.id}`} className="inp" style={{ width: '100%', display: 'flex', alignItems: 'center' }}>{me.data ? <>{me.data.name}{me.data.email && <span className="dim" style={{ marginLeft: 8 }}>{me.data.email}</span>}</> : me.error ? <span className="err">Could not read who you are. {me.error}</span> : '…'}</div>
         {card.dualApproval && (<>
           <label className="fl" htmlFor={`s2-${call.id}`} style={{ marginTop: 10 }}>Second approver</label>
           <input id={`s2-${call.id}`} className="inp" style={{ width: '100%' }} value={second} placeholder="A different person" onChange={(e) => setSecond(e.target.value)} />
         </>)}
-        <p style={{ marginTop: 10 }}><b>Sign as {signer.trim() || '…'}?</b> You approve {n} payments, {card.total}, bound to hash {hash.slice(0, 8)}. Any change to these rows voids this approval.</p>
+        <p style={{ marginTop: 10 }}><b>Sign as {signer || '…'}?</b> You approve {n} payments, {card.total}, bound to hash {hash.slice(0, 8)}. Any change to these rows voids this approval.</p>
         <div className="btns">
-          <button className="b cb" disabled={!signOk || busy} onClick={() => void decide(runId, call.id, 'allow', `Signed by ${signer.trim()}.${card.dualApproval ? ` Second approver: ${second.trim()}.` : ''}`)}>{busy ? 'Signing…' : 'Confirm and sign'}</button>
+          <button className="b cb" disabled={!signOk || busy} onClick={() => void decide(runId, call.id, 'allow', undefined, card.dualApproval ? second.trim() : undefined)}>{busy ? 'Signing…' : 'Confirm and sign'}</button>
           <button className="b" disabled={busy} onClick={() => setStep('idle')}>Cancel</button>
         </div>
       </div>
@@ -138,7 +139,7 @@ export function ReleaseApproval({ runId, call, card, settings, payouts }: { runI
         )}
         <div className="hashb">sha256 {hash.slice(0, 12)}…{hash.slice(-4)}<br />binds vendor, amount, masked account and total</div>
         <div className="signers">
-          <div><span>1. <b className="strong">{signer.trim() || 'Approver'}</b></span>{call.state === 'allowed' ? <St k="ok">Signed</St> : <St k="mu">Pending</St>}</div>
+          <div><span>1. <b className="strong">{signer || 'Approver'}</b></span>{call.state === 'allowed' ? <St k="ok">Signed</St> : <St k="mu">Pending</St>}</div>
           {card.dualApproval && <div><span>2. <b className="strong">{second.trim() || 'Second approver'}</b></span>{call.state === 'allowed' ? <St k="ok">Signed</St> : <St k="mu">Pending</St>}</div>}
         </div>
         <p className="hint">{card.dualApproval ? 'Above the approval limit, so two people must sign.' : 'Within approval limits. One signature releases it.'} {card.excluded.count > 0 ? `${card.excluded.count} held rows are not in this release.` : 'Held rows are never in this release.'}</p>

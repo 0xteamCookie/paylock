@@ -21,9 +21,10 @@ import * as path from 'node:path';
 import { loadCase } from '../../core/src/index.js';
 import type { CaseInput } from '../../core/src/types.js';
 import { Store } from '../../mcp/src/store.js';
+import { workspaceRunsDir } from '../../mcp/src/workspaceData.js';
 import { handleXero, xeroAfterRun } from './connectors/xero/routes.js';
 import { loadEnv, REPO_ROOT } from './env.js';
-import { makeCtx, noticePayoutsFailed, noticeRunReady, noticeWatchdog, startInboxPoller, workspaceRoute, writeMeta, addEvent, defaultRunName, readStored, type LiveRun, type WorkspaceCtx } from './workspace/index.js';
+import { makeCtx, noticePayoutsFailed, noticeRunReady, noticeWatchdog, startInboxPoller, workspaceRoute, writeMeta, addEvent, currentUser, defaultRunName, readStored, type LiveRun, type WorkspaceCtx } from './workspace/index.js';
 import type { RunTrigger } from './workspace/types.js';
 import { newRunId, runCase, type ApprovalRequest, type RunOutcome } from './runCase.js';
 import { effectiveModel, listModels, setupAll, type ModelChoice } from './setup.js';
@@ -51,7 +52,7 @@ interface Run {
 export interface ApiOptions {
   /** Folder that holds samples/, cases/ and uploads/. Defaults to the repo root. */
   repoRoot?: string;
-  /** Folder that holds one sub-folder per run. Defaults to PAYLOCK_RUNS_DIR or <repo>/.runs. */
+  /** Folder that holds one sub-folder per run. Defaults to PAYLOCK_WORKSPACE_RUNS_DIR or <data dir>/runs. */
   runsDir?: string;
   /** Folder for settings.json, vendor-flags.json, inbox and notifications. Defaults to PAYLOCK_DATA_DIR or <repo>/data. */
   dataDir?: string;
@@ -326,7 +327,7 @@ function startRun(ctx: WorkspaceCtx, caseDir: string, o: { model?: string; name?
           return new Promise<ApprovalDecision>((resolve) => run.pending.set(req.toolCallId, { resolve, req }));
         },
       });
-      await xeroAfterRun(caseDir, run.id, process.env.PAYLOCK_RUNS_DIR ?? path.join(REPO_ROOT, '.runs'));
+      await xeroAfterRun(caseDir, run.id, ctx.runsDir);
     } catch (e) {
       run.error = e instanceof Error ? e.message : String(e);
       push({ kind: 'done', runId: run.id, status: 'error', message: run.error });
@@ -420,7 +421,13 @@ async function handle(req: IncomingMessage, res: ServerResponse, repoRoot: strin
       const id = String(body.toolCallId ?? '');
       const slot = run.pending.get(id);
       if (!slot) return json(res, 404, { error: 'No approval is waiting for that tool call.' });
+      const who = currentUser(req, ctx.env).name;
+      const call = slot.req;
+      const second = typeof body.secondApprover === 'string' ? body.secondApprover.trim() : '';
+      const dual = body.decision === 'allow' && call.name === 'release_payments' && (call.args as { dualApproval?: unknown } | null)?.dualApproval === true;
+      if (dual && (!second || second.toLowerCase() === who.toLowerCase())) return json(res, 400, { error: 'A second approver is needed, and it must be a different person.' });
       run.pending.delete(id);
+      try { addEvent(ctx, { actor: 'approver', action: `${call.name}_${body.decision === 'allow' ? 'approved' : 'denied'}`, runId: run.id, detail: `${who} ${body.decision === 'allow' ? 'approved' : 'rejected'} ${call.name}${dual ? `, second approver ${second}` : ''}.` }); } catch { /* the audit note never blocks a decision */ }
       const decision: ApprovalDecision =
         body.decision === 'allow'
           ? { status: 'allow' }
@@ -443,7 +450,7 @@ async function handle(req: IncomingMessage, res: ServerResponse, repoRoot: strin
 export function startApi(port = API_PORT, opts: ApiOptions = {}) {
   let stopPoller: (() => void) | undefined;
   const repoRoot = opts.repoRoot ?? REPO_ROOT;
-  const runsDir = opts.runsDir ?? process.env.PAYLOCK_RUNS_DIR ?? path.join(repoRoot, '.runs');
+  const runsDir = opts.runsDir ?? workspaceRunsDir(process.env, opts.dataDir);
   const ctx = makeCtx({ repoRoot, runsDir, ...(opts.dataDir ? { dataDir: opts.dataDir } : {}), ...opts.workspace }, (dir) => loadCase(dir));
   if (opts.pollInbox) stopPoller = startInboxPoller(ctx);
   const server = createServer((req, res) => {

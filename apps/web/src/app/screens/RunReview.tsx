@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { api, downloadMock, MOCK } from '../../lib/api';
+import { api } from '../../lib/api';
 import { dateTime, dur, mask, money, moneyList, reasonLabel, shortCode, signalLabel, usd } from '../../lib/format';
 import { useLoad } from '../../lib/load';
 import { railLabel } from '../../lib/labels';
@@ -9,7 +9,7 @@ import { pendingApprovals, useSession } from '../../lib/sessions';
 import type { Ccy, InboxItem, PaymentDecision, ResultPayload, RunStatus, Vendor } from '../../lib/types';
 import { asReleaseCard, ReleaseApproval, ToolApproval } from '../approval';
 import { SessionList, SessionMeta } from '../session';
-import { DChip, Empty, Head, Marked, RunChip, Search, Seg, Skeleton, St, TagBar } from '../ui';
+import { DChip, Empty, Head, LoadError, Marked, RunChip, Search, Seg, Skeleton, St, TagBar } from '../ui';
 import { triggerLabel } from './Runs';
 
 type Tab = 'board' | 'session' | 'payouts';
@@ -206,6 +206,10 @@ export function RunReview({ id }: { id: string }) {
     return (<><Head crumbs={[['Runs', '/app/runs'], [id]]} title="Run not found" /><div className="pn"><Empty title="This run is not in the workspace." action={<Link className="b" to="/app/runs">Back to runs</Link>}>It may have been removed, or the link is wrong.</Empty></div></>);
   }
 
+  if (runs.error && !runs.data) {
+    return (<><Head crumbs={[['Runs', '/app/runs'], [id]]} title="Run review" /><LoadError error={runs.error} retry={() => { runs.reload(); result.reload(); }} /></>);
+  }
+
   const approvalCards = approvals.map((c) => {
     const card = c.name === 'release_payments' ? asReleaseCard(c.args) : null;
     return card
@@ -246,8 +250,12 @@ export function RunReview({ id }: { id: string }) {
         <div className="sgrid">
           {sessionPanel(false)}
           <div className="pn"><TagBar em={result.loading ? 'Loading' : 'Waiting'}>Decision board</TagBar>
-            <Skeleton lines={9} />
-            <p className="hint pb" style={{ paddingTop: 0 }}>Code checks run first. The board appears when the agent proposes decisions.</p>
+            {result.error && !result.loading ? <div className="empty"><h3>Could not load the board.</h3><p className="err">{result.error}</p><button className="b" style={{ marginTop: 12 }} onClick={result.reload}>Try again</button></div> : (
+              <>
+                <Skeleton lines={9} />
+                <p className="hint pb" style={{ paddingTop: 0 }}>Code checks run first. The board appears when the agent proposes decisions.</p>
+              </>
+            )}
           </div>
         </div>
       ) : (
@@ -293,9 +301,7 @@ export function RunReview({ id }: { id: string }) {
       {tab === 'payouts' && (
         <>
           <div className="pn">
-            <TagBar right={data && (MOCK
-              ? <button className="lnk sm1" onClick={() => downloadMock('bank_upload.csv', data)}>bank_upload.csv</button>
-              : <a className="lnk sm1" href={api.fileUrl(id, 'bank_upload.csv')} download>bank_upload.csv</a>)}>Payouts</TagBar>
+            <TagBar right={data && <a className="lnk sm1" href={api.fileUrl(id, 'bank_upload.csv')} download>bank_upload.csv</a>}>Payouts</TagBar>
             <div className="tw">
               {!payouts.data ? <Skeleton lines={4} /> : payouts.data.length === 0 ? (
                 <Empty title="Nothing has been paid.">{status === 'rejected' ? 'The release was rejected, so nothing was paid.' : 'Payouts appear here after the release is signed. Held rows are never paid.'}</Empty>
