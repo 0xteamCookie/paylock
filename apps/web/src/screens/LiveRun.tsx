@@ -85,7 +85,9 @@ export function LiveRun({ go }: { go: (s: string) => void }) {
       )}
       {run.result && (
         <div className="banner">
-          <span>Decisions are ready for {run.result.result.decisions.length} payments.</span>
+          <span>{run.result.stage === 'provisional'
+            ? `Provisional board (code checks only) for ${run.result.result.decisions.length} payments. The agent is still working.`
+            : `Decisions are ready for ${run.result.result.decisions.length} payments.`}</span>
           <button className="btn" onClick={() => go('decisions')}>View decisions</button>
         </div>
       )}
