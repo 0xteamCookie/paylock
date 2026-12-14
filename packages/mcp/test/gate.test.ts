@@ -120,6 +120,27 @@ describe('gate: agent-only holds need a code signal (D024)', () => {
     expect(row(out, 1).decision).toBe('HOLD');
     expect(row(out, 6).decision).toBe('HOLD');
   });
+  it('downgrades an agent "unverifiable" hold when code sees nothing unclear on the row', async () => {
+    const { out } = await gate([
+      { rowId: 5, decision: 'HOLD', reasons: ['DOC_UNVERIFIABLE'], note: 'no invoice document' },
+      { rowId: 6, decision: 'HOLD', reasons: [] },
+    ]);
+    for (const r of [5, 6]) {
+      expect(row(out, r).decision).toBe('RELEASE');
+      expect(row(out, r).hits.some((h) => h.severity === 'flag' && h.origin === 'agent')).toBe(true);
+    }
+    expect(out.downgraded.map((d) => d.rowId)).toEqual(expect.arrayContaining([5, 6]));
+  });
+  it('keeps an agent "unverifiable" hold when the row has an input problem', async () => {
+    const input = fixtureCase();
+    input.inputProblems.push({ code: 'INPUT_UNCLEAR', scope: 'row', rowId: 5, message: 'amount unreadable', source: { file: 'payment_run.csv' } });
+    const { store } = tmpStore(input);
+    const out = await proposeDecisions({
+      runId: store.runId, runDir: store.runDir, input, findings: [], extractions: [], deps: deps(input),
+      proposals: [{ rowId: 5, decision: 'HOLD', reasons: ['INPUT_UNCLEAR'] }],
+    });
+    expect(row(out, 5).decision).toBe('HOLD');
+  });
   it('does not downgrade a hold_payment hold', async () => {
     const { out } = await gate([], [], new Map([[5, 'looks odd']]));
     expect(row(out, 5).decision).toBe('HOLD');

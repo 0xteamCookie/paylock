@@ -1,5 +1,6 @@
 import { validateGstin } from '@paylock/core';
 import type { ExtractedField, InvoiceExtraction } from '@paylock/core';
+import { stateCodeOf } from './extract.js';
 
 const TOL = 100; // Rs 1 in paise
 
@@ -14,6 +15,12 @@ function isField(v: unknown): v is ExtractedField<unknown> {
 /** Re-checks an extraction in code. Returns a copy with validated and problems set. */
 export function validateExtraction(ex: InvoiceExtraction, pages: string[] | null): InvoiceExtraction {
   const problems: string[] = [];
+  // Readers write the place of supply many ways; compare and store the 2-digit state code.
+  if (ex.placeOfSupplyState) {
+    const code = stateCodeOf(String(ex.placeOfSupplyState.value));
+    if (code) ex = { ...ex, placeOfSupplyState: { ...ex.placeOfSupplyState, value: code } };
+    else problems.push(`placeOfSupplyState: "${ex.placeOfSupplyState.value}" is not a known state.`);
+  }
   const named: [string, ExtractedField<unknown>][] = [];
   for (const [k, v] of Object.entries(ex)) if (isField(v)) named.push([k, v]);
 

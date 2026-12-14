@@ -1,0 +1,9 @@
+{
+  "suites": {
+    "smoke": ["samples/clean-week", "samples/fraud-week", "samples/messy-week"],
+    "hard": ["case-01", "case-02", "case-03", "case-04", "case-07", "case-09", "case-11", "case-12", "case-14", "heldout-01", "heldout-02", "heldout-04"],
+    "full": ["cases/*"],
+    "heldout": ["cases/heldout-*"]
+  },
+  "defaultCostPerCaseUsd": 0.65
+}
