@@ -46,3 +46,6 @@ export function useOutside(open: boolean, els: () => (Element | null | undefined
     return () => document.removeEventListener('pointerdown', h);
   }, [open, els]);
 }
+
+/** Set while a modal moves focus in on its own, so a tooltip on the first control does not pop open. */
+export const tipGate = { quiet: false };
