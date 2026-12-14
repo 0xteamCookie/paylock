@@ -113,7 +113,7 @@ async function probe(url: string): Promise<boolean> {
 export async function checkPorts(): Promise<Result[]> {
   const ports: Array<[number, string, string]> = [
     [mcpPort(), 'MCP server', `http://127.0.0.1:${mcpPort()}/mcp`],
-    [8788, 'agent API', 'http://127.0.0.1:8788/'],
+    [Number(process.env.PAYLOCK_API_PORT || 8788), 'agent API', `http://127.0.0.1:${process.env.PAYLOCK_API_PORT || 8788}/`],
     [8790, 'TrueForge', 'http://127.0.0.1:8790/'],
     [5173, 'web app', 'http://127.0.0.1:5173/'],
   ];
