@@ -19,6 +19,7 @@
     "mcp": "tsx packages/mcp/src/main.ts",
     "trueforge": "tsx packages/agent/src/startTrueForge.ts",
     "run-case": "tsx packages/agent/src/cli.ts",
+    "doctor": "tsx scripts/doctor.ts",
     "eval": "tsx scripts/eval.ts",
     "new-case": "tsx scripts/new-case.ts",
     "gen-suite": "tsx scripts/gen-suite.ts"
