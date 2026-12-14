@@ -1,17 +1,21 @@
-// Eval harness: npm run eval [-- --mode rules|agent] [--cases "cases/*"] [--no-start-services]
+// Eval harness: npm run eval [-- --mode rules|agent] [--suite smoke|hard|full|heldout | --cases a,b,"cases/*"] [--repeat N]
+//   [--model <gateway model id>] [--max-cost <usd>] [--dry-run] [--no-start-services]. Suites live in eval.config.json.
 //   rules: the rules-only baseline. loadCase + runChecks from @paylock/core, no agent findings, and only
 //          extractions that come from a PDF text layer (scans and photos are not read).
 //   agent: runCase from @paylock/agent with evalAutoApprove, then reads .runs/<runId>/decisions.json.
 // Services: by default the MCP server (and TrueForge in agent mode) are started when not already running and
 // stopped afterwards. Pass --no-start-services to use only what you started yourself.
 // Core, docs and agent are built by other people, so they are imported by name at run time.
-import { mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import type { ExpectedCase, ReasonCode } from '../packages/core/src/types.js';
 import { startServices } from './lib/services.js';
 import { scoreCase, sumScores } from './lib/score.js';
+import {
+  buildPlan, estimateCase, expandCases as expandPattern, FALLBACK_COST_USD, loadConfigText, loadCostHistory, repeatAgreement, runWithBudget, selectCases,
+} from './lib/evalPlan.js';
 import type { ActualDecision, CaseScore, Totals } from './lib/score.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -22,35 +26,7 @@ const load = (name: string): Promise<Any> => import(name);
 
 // ---------- case discovery ----------
 
-function globToRegex(g: string): RegExp {
-  return new RegExp('^' + g.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\?/g, '.') + '$');
-}
-
-async function isCase(dir: string): Promise<boolean> {
-  try {
-    return (await stat(path.join(dir, 'expected.json'))).isFile();
-  } catch {
-    return false;
-  }
-}
-
-export async function expandCases(pattern: string, base = root): Promise<string[]> {
-  const norm = pattern.replace(/\\/g, '/').replace(/\/+$/, '');
-  const idx = norm.lastIndexOf('/');
-  const dirPart = idx >= 0 ? norm.slice(0, idx) : '.';
-  const basePat = idx >= 0 ? norm.slice(idx + 1) : norm;
-  const parent = path.resolve(base, dirPart);
-  if (!/[*?]/.test(basePat)) {
-    const one = path.join(parent, basePat);
-    return (await isCase(one)) ? [one] : [];
-  }
-  const re = globToRegex(basePat);
-  const out: string[] = [];
-  for (const e of await readdir(parent, { withFileTypes: true })) {
-    if (e.isDirectory() && re.test(e.name) && (await isCase(path.join(parent, e.name)))) out.push(path.join(parent, e.name));
-  }
-  return out.sort();
-}
+export const expandCases = (pattern: string, base = root): Promise<string[]> => expandPattern(pattern, base);
 
 // ---------- runners ----------
 
@@ -91,9 +67,9 @@ async function runRules(caseDir: string): Promise<RunOutput> {
   return { decisions: toActual(res.decisions), runFlags: flags, note };
 }
 
-async function runAgent(caseDir: string): Promise<RunOutput> {
+async function runAgent(caseDir: string, agentName?: string): Promise<RunOutput> {
   const agent = await load('@paylock/agent');
-  const res = await agent.runCase(caseDir, { evalAutoApprove: true });
+  const res = await agent.runCase(caseDir, { evalAutoApprove: true, ...(agentName ? { agentName } : {}) });
   const runId: string | undefined = res?.runId ?? res?.run?.runId ?? res?.sessionId;
   let raw: Any;
   const candidates = [res?.decisionsFile, runId ? path.join(root, '.runs', runId, 'decisions.json') : undefined].filter(Boolean) as string[];
@@ -110,7 +86,7 @@ async function runAgent(caseDir: string): Promise<RunOutput> {
   const list: Any[] = Array.isArray(raw) ? raw : (raw.accepted ?? raw.decisions ?? []);
   const flags = ((res?.runFlags ?? raw?.runFlags ?? []) as Any[]).map((h) => (typeof h === 'string' ? h : h.code) as ReasonCode);
   const c = res?.cost;
-  const cost = typeof c === 'number' ? c : (c?.usd ?? c?.totalUsd ?? res?.costUsd);
+  const cost = typeof res?.costUsd === 'number' ? res.costUsd : typeof c === 'number' ? c : (c?.usd ?? c?.totalUsd);
   return { decisions: toActual(list), runFlags: flags, cost: typeof cost === 'number' ? cost : undefined };
 }
 
@@ -121,6 +97,7 @@ const frac = (a: number, b: number) => `${a}/${b}`;
 
 interface CaseResult {
   caseId: string;
+  repeat: number;
   kind: ExpectedCase['kind'];
   heldOut: boolean;
   dir: string;
@@ -136,7 +113,7 @@ function printTable(results: CaseResult[], totals: Totals): void {
   const lines = results.map((r) => {
     const s = r.score;
     return [
-      r.caseId + (r.heldOut ? '*' : '') + (r.error ? ' !' : ''), String(s.n), pct(s.decisionOk, s.n), frac(s.falseRelease, s.falseReleaseDenom),
+      r.caseId + (r.repeat > 1 ? `#${r.repeat}` : '') + (r.heldOut ? '*' : '') + (r.error ? ' !' : ''), String(s.n), pct(s.decisionOk, s.n), frac(s.falseRelease, s.falseReleaseDenom),
       frac(s.falseHold, s.falseHoldDenom), pct(s.amountOk, s.n), pct(s.reasonOk, s.reasonDenom), r.cost === undefined ? '-' : r.cost.toFixed(3),
       r.seconds.toFixed(1),
     ];
@@ -158,17 +135,47 @@ function printTable(results: CaseResult[], totals: Totals): void {
   if (results.some((r) => r.heldOut)) console.log('* held-out case');
 }
 
+const usd = (n: number) => `$${n.toFixed(2)}`;
+
 async function main(): Promise<void> {
   const { values } = parseArgs({
-    options: { mode: { type: 'string' }, cases: { type: 'string' }, 'out-dir': { type: 'string' }, 'start-services': { type: 'boolean', default: true } },
+    options: {
+      mode: { type: 'string' }, cases: { type: 'string' }, suite: { type: 'string' }, repeat: { type: 'string' }, model: { type: 'string' }, 'max-cost': { type: 'string' },
+      'dry-run': { type: 'boolean', default: false }, 'out-dir': { type: 'string' }, 'start-services': { type: 'boolean', default: true },
+    },
     allowNegative: true,
   });
   const mode = values.mode ?? 'rules';
   if (mode !== 'rules' && mode !== 'agent') throw new Error(`--mode must be rules or agent, got "${mode}"`);
-  const pattern = values.cases ?? 'cases/*';
-  const dirs = await expandCases(pattern);
-  if (dirs.length === 0) throw new Error(`no cases match "${pattern}" (a case folder needs expected.json)`);
-  console.log(`mode=${mode}  cases=${dirs.length}  pattern=${pattern}\n`);
+  const repeat = values.repeat === undefined ? 1 : Number(values.repeat);
+  if (!Number.isInteger(repeat) || repeat < 1) throw new Error(`--repeat must be a whole number of 1 or more, got "${values.repeat}"`);
+  const maxCost = values['max-cost'] === undefined ? undefined : Number(values['max-cost']);
+  if (maxCost !== undefined && !(maxCost > 0)) throw new Error(`--max-cost must be a number above 0, got "${values['max-cost']}"`);
+  if (values.model && mode !== 'agent') throw new Error('--model only applies with --mode agent');
+
+  const config = loadConfigText(await readFile(path.join(root, 'eval.config.json'), 'utf8'));
+  const fallback = config.defaultCostPerCaseUsd ?? FALLBACK_COST_USD;
+  const dirs = await selectCases({ suite: values.suite, cases: values.cases, config, base: root });
+  const label = values.suite ? `suite=${values.suite}` : `cases=${values.cases ?? 'cases/*'}`;
+  const outDir = path.resolve(root, values['out-dir'] ?? 'eval-results');
+  const modelLabel = values.model ?? 'manifest';
+
+  const caseIds = await Promise.all(dirs.map(async (d) => (JSON.parse(await readFile(path.join(d, 'expected.json'), 'utf8')) as ExpectedCase).caseId));
+  const history = await loadCostHistory(outDir);
+  const plan = buildPlan(caseIds, repeat, history, fallback);
+
+  if (values['dry-run']) {
+    console.log(`dry run  mode=${mode}  ${label}  model=${modelLabel}  repeat=${repeat}\n`);
+    for (const l of plan.lines) console.log(`  ${l.caseId.padEnd(14)} x${l.repeats}  ${usd(l.each)} each  (${l.known ? 'last recorded' : 'fallback'})`);
+    const est = mode === 'agent' ? usd(plan.total) : '$0.00 (rules mode is free)';
+    console.log(`\n${plan.lines.length} cases x ${repeat} = ${plan.runs} runs. Estimated cost ${est}${maxCost !== undefined && mode === 'agent' ? `  (limit ${usd(maxCost)})` : ''}.`);
+    console.log('Nothing was started.');
+    return;
+  }
+
+  console.log(`mode=${mode}  ${label}  cases=${dirs.length}  repeat=${repeat}${values.model ? `  model=${values.model}` : ''}${maxCost !== undefined ? `  max-cost=${usd(maxCost)}` : ''}`);
+  if (mode === 'agent') console.log(`estimated cost ${usd(plan.total)}\n`);
+  else console.log('');
 
   // Rules mode needs no services; agent mode needs the MCP server and TrueForge.
   const services = mode === 'agent' && values['start-services'] ? await startServices({ mcp: true, trueforge: true }) : undefined;
@@ -178,43 +185,101 @@ async function main(): Promise<void> {
   }
 
   const results: CaseResult[] = [];
+  const started = Date.now();
+  let skipped: { caseId: string; repeat: number }[] = [];
+  let spent = 0;
   try {
-    for (const dir of dirs) {
-      const exp = JSON.parse(await readFile(path.join(dir, 'expected.json'), 'utf8')) as ExpectedCase;
-      const t0 = Date.now();
-      let out: RunOutput = { decisions: [] };
-      let error: string | undefined;
-      try {
-        out = mode === 'rules' ? await runRules(dir) : await runAgent(dir);
-      } catch (e) {
-        error = (e as Error).message;
-        console.error(`${exp.caseId}: ${error}`);
-      }
-      const seconds = (Date.now() - t0) / 1000;
-      results.push({
-        caseId: exp.caseId, kind: exp.kind, heldOut: !!exp.heldOut, dir: path.relative(root, dir), score: scoreCase(exp, out.decisions, out.runFlags), seconds,
-        cost: out.cost, error, note: out.note,
-      });
+    let agentName: string | undefined;
+    if (values.model) {
+      const agent = await load('@paylock/agent');
+      agentName = await agent.ensureEvalAgent(values.model, new agent.TrueForgeClient());
+      console.log(`agent ${agentName} uses model ${values.model} (agent/paylock-agent.json is unchanged)`);
     }
-
+    const expByDir = new Map<string, ExpectedCase>();
+    for (let i = 0; i < dirs.length; i++) expByDir.set(dirs[i] as string, JSON.parse(await readFile(path.join(dirs[i] as string, 'expected.json'), 'utf8')) as ExpectedCase);
+    const loop = await runWithBudget<CaseResult>({
+      cases: dirs.map((dir, i) => ({ caseId: caseIds[i] as string, dir })),
+      repeat,
+      maxCost: mode === 'agent' ? maxCost : undefined,
+      estimate: (id) => estimateCase(id, history, fallback).cost,
+      run: async (c, rep) => {
+        const exp = expByDir.get(c.dir) as ExpectedCase;
+        const t0 = Date.now();
+        let out: RunOutput = { decisions: [] };
+        let error: string | undefined;
+        try {
+          out = mode === 'rules' ? await runRules(c.dir) : await runAgent(c.dir, agentName);
+        } catch (e) {
+          error = (e as Error).message;
+          console.error(`${exp.caseId}: ${error}`);
+        }
+        const seconds = (Date.now() - t0) / 1000;
+        return {
+          cost: out.cost,
+          result: {
+            caseId: exp.caseId, repeat: rep, kind: exp.kind, heldOut: !!exp.heldOut, dir: path.relative(root, c.dir), score: scoreCase(exp, out.decisions, out.runFlags), seconds,
+            cost: out.cost, error, note: out.note,
+          },
+        };
+      },
+      onDone: (slot, total) => {
+        const r = slot.result;
+        if (mode === 'agent') console.log(`done ${r.caseId}${repeat > 1 ? `#${r.repeat}` : ''}  ${r.cost === undefined ? 'cost unknown' : usd(r.cost)}  ${r.seconds.toFixed(0)}s  running total ${usd(total)}${r.error ? '  ERROR' : ''}`);
+      },
+    });
+    results.push(...loop.done.map((d) => d.result));
+    skipped = loop.skipped;
+    spent = loop.spent;
   } finally {
     await stopServices();
   }
+  const wallSeconds = (Date.now() - started) / 1000;
 
   const totals = sumScores(results);
+  console.log('');
   printTable(results, totals);
 
+  const done = results.length;
+  const costKnown = results.filter((r) => r.cost !== undefined).length;
+  const perCase = costKnown ? totals.cost / costKnown : undefined;
+  if (mode === 'agent') {
+    console.log(`\nCost: total ${usd(totals.cost)}${perCase !== undefined ? `, ${usd(perCase)} per run` : ''} over ${done} runs, ${wallSeconds.toFixed(0)}s`);
+  } else console.log(`\nTime: ${wallSeconds.toFixed(1)}s`);
+  if (skipped.length) {
+    console.log(`Stopped by --max-cost ${usd(maxCost as number)}: ${skipped.length} runs not started (${[...new Set(skipped.map((s) => s.caseId))].join(', ')}).`);
+  }
+
+  let consistency: { caseId: string; unanimous: number; total: number; rows: ReturnType<typeof repeatAgreement>['rows'] }[] = [];
+  if (repeat > 1) {
+    const ids = [...new Set(results.map((r) => r.caseId))];
+    consistency = ids.map((id) => {
+      const runs = results.filter((r) => r.caseId === id).map((r) => r.score.rows.map((x) => ({ rowId: x.rowId, decision: x.actual?.decision })));
+      return { caseId: id, ...repeatAgreement(runs) };
+    });
+    console.log('\nDecision agreement across repeats (rows where every run gave the same decision):');
+    for (const c of consistency) {
+      const n = results.filter((r) => r.caseId === c.caseId).length;
+      const split = c.rows.filter((r) => r.agree < r.runs).map((r) => `row ${r.rowId} ${r.agree}/${r.runs} ${r.modal}`);
+      console.log(`  ${c.caseId.padEnd(14)} ${c.unanimous}/${c.total} rows agree over ${n} runs${split.length ? `   differs: ${split.join('; ')}` : ''}`);
+    }
+    const u = consistency.reduce((a, c) => a + c.unanimous, 0);
+    const t = consistency.reduce((a, c) => a + c.total, 0);
+    console.log(`  overall ${u}/${t} rows (${pct(u, t).trim()})`);
+  }
+
   const stamp = new Date().toISOString().replace(/[:.]/g, '-');
-  const outDir = path.resolve(root, values['out-dir'] ?? 'eval-results');
   await mkdir(outDir, { recursive: true });
   const file = path.join(outDir, `${stamp}.json`);
   await writeFile(
     file,
     JSON.stringify(
       {
-        timestamp: new Date().toISOString(), mode, pattern, totals,
+        timestamp: new Date().toISOString(), mode, suite: values.suite, pattern: values.suite ? undefined : (values.cases ?? 'cases/*'), model: modelLabel, repeat, maxCostUsd: maxCost,
+        estimatedCostUsd: mode === 'agent' ? plan.total : undefined,
+        cost: { totalUsd: totals.cost, perRunUsd: perCase, runs: done, spentForBudgetUsd: spent, seconds: wallSeconds },
+        stoppedByMaxCost: skipped.length > 0, notStarted: skipped, totals, consistency,
         cases: results.map((r) => ({
-          caseId: r.caseId, kind: r.kind, heldOut: r.heldOut, dir: r.dir, seconds: r.seconds, cost: r.cost, error: r.error, note: r.note,
+          caseId: r.caseId, repeat: r.repeat, kind: r.kind, heldOut: r.heldOut, dir: r.dir, seconds: r.seconds, cost: r.cost, error: r.error, note: r.note,
           runFlagsOk: r.score.runFlagsOk,
           counts: { rows: r.score.n, decisionOk: r.score.decisionOk, falseRelease: r.score.falseRelease, falseReleaseDenom: r.score.falseReleaseDenom,
             falseHold: r.score.falseHold, falseHoldDenom: r.score.falseHoldDenom, amountOk: r.score.amountOk, reasonOk: r.score.reasonOk,

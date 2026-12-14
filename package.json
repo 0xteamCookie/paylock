@@ -21,6 +21,9 @@
     "run-case": "tsx packages/agent/src/cli.ts",
     "doctor": "tsx scripts/doctor.ts",
     "eval": "tsx scripts/eval.ts",
+    "eval:smoke": "tsx scripts/eval.ts --suite smoke",
+    "eval:hard": "tsx scripts/eval.ts --suite hard",
+    "eval:full": "tsx scripts/eval.ts --suite full",
     "new-case": "tsx scripts/new-case.ts",
     "gen-suite": "tsx scripts/gen-suite.ts"
   },

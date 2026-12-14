@@ -80,6 +80,31 @@ emailRiskSignals(msg: InboxMessage, vendor?: Vendor): { code: string; detail: st
 - Vite + React.
 - Talks to a small local API (served by `@paylock/agent`, port 8788) plus TrueForge directly, via `@truefoundry/trueforge-ui` for chat and approvals.
 
+## Running the eval
+
+`scripts/eval.ts` scores Paylock against each case's `expected.json`. Rules mode (the default) runs the code checks only and is free. Agent mode (`--mode agent`) runs the live agent once per case and costs about $0.65 per case.
+
+Pick what to run:
+
+- `--suite <name>`: a named list from `eval.config.json`. `smoke` is the three samples, `hard` is the cases where rules mode gets a payment wrongly released or wrongly held, `full` is every case, `heldout` is the held-out cases.
+- `--cases a,b,c`: your own list. Use case names (`case-03`), globs (`heldout-*`) or paths (`samples/clean-week`).
+- `--repeat N`: run each case N times and report, per row, how often the runs gave the same decision.
+- `--model <gateway model id>`: use another model for this eval only, for example `tfgateway/opus`. `agent/paylock-agent.json` is not changed; the eval registers a separate copy of the agent.
+- `--max-cost <usd>`: stop starting new runs once the spend plus the estimate for the next run would pass this. The run in progress finishes.
+- `--dry-run`: print the cases, repeats and an estimated cost, and start nothing. The estimate uses the last cost recorded for each case in `eval-results/`, or $0.65 when there is none.
+
+Examples:
+
+```
+npm run eval:hard -- --mode agent --dry-run
+npm run eval:smoke -- --mode agent --repeat 3 --max-cost 5
+npm run eval -- --mode agent --cases case-03,heldout-* --model tfgateway/opus
+```
+
+`npm run eval:smoke`, `eval:hard` and `eval:full` only add `--suite`; add `-- --mode agent` to run the live agent.
+
+During an agent run each finished case prints its cost and the running total. The summary shows total cost, cost per run and time. All of it, plus the repeat agreement, is saved in `eval-results/<time>.json`.
+
 ## Conventions
 
 - **TypeScript, ESM, run with `tsx`.** No build step.
