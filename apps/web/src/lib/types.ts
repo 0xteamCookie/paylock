@@ -27,6 +27,7 @@ export interface StartedRun {
   runId: string;
   sessionId?: string;
   sessionUrl?: string;
+  model?: string;
 }
 
 export interface Payout {
@@ -70,9 +71,15 @@ export interface ResultPayload {
 export interface Api {
   listCases(): Promise<CaseEntry[]>;
   inspectCase(dir: string): Promise<CaseInspection>;
-  startRun(caseDir: string): Promise<StartedRun>;
+  listModels(): Promise<ModelList>;
+  startRun(caseDir: string, model?: string): Promise<StartedRun>;
   openEvents(runId: string, onEvent: (e: RunEvent) => void, signal: AbortSignal): Promise<void>;
   approve(runId: string, toolCallId: string, decision: 'allow' | 'deny', reason?: string): Promise<void>;
   getResult(runId: string): Promise<ResultPayload | null>;
   fileUrl(runId: string, name: 'bank_upload.csv' | 'audit.json'): string;
+}
+
+export interface ModelList {
+  default: string;
+  models: { name: string; id: string }[];
 }

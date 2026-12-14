@@ -16,6 +16,8 @@ let runsDir: string;
 const RUN = '20261214120000-abc123';
 
 beforeAll(async () => {
+  process.env.TF_HOST = 'http://127.0.0.1:1';
+  process.env.TF_API_KEY = 'x';
   tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'paylock-api-'));
   runsDir = path.join(tmp, '.runs');
   const runDir = path.join(runsDir, RUN);
@@ -40,6 +42,20 @@ afterAll(() => {
 });
 
 const get = (p: string) => fetch(base + p);
+
+describe('models', () => {
+  it('GET /models lists the aliases when the gateway is unreachable, plus the default', async () => {
+    const body = await (await get('/models')).json() as { default: string; models: { name: string; id: string }[] };
+    expect(body.default).toBeTruthy();
+    expect(body.models.map((m) => m.name)).toEqual(expect.arrayContaining(['sonnet', 'haiku', 'gpt']));
+    expect(body.models.find((m) => m.name === 'haiku')?.id).toBe('tfy-managed/claude-haiku-5-5');
+  });
+
+  it.each([5, '', 'a b', '../x'])('POST /runs refuses model %j', async (model) => {
+    const res = await fetch(`${base}/runs`, { method: 'POST', body: JSON.stringify({ caseDir: 'samples/clean-week', model }) });
+    expect(res.status).toBe(400);
+  });
+});
 
 describe('GET /cases/inspect', () => {
   it('returns counts, notes, problems, documents and previews for a sample', async () => {

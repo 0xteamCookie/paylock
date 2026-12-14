@@ -1,5 +1,6 @@
 // Tiny local API for the web app, on 127.0.0.1:8788.
-//   POST /runs {caseDir}                 start a run, returns {runId}
+//   POST /runs {caseDir, model?}         start a run, returns {runId, model}. model is a name from GET /models
+//   GET  /models                         {default, models:[{name, id}]}: registered gateway models and the server default
 //   GET  /runs/:id/events                SSE relay of the run's events (replays from the start)
 //   POST /runs/:id/approvals {toolCallId, decision: 'allow'|'deny', reason?}
 //   GET  /runs/:id/result                run status and cost, plus decisions.json (result, overrides,
@@ -19,7 +20,7 @@ import type { CaseInput } from '../../core/src/types.js';
 import { Store } from '../../mcp/src/store.js';
 import { loadEnv, REPO_ROOT } from './env.js';
 import { newRunId, runCase, type ApprovalRequest, type RunOutcome } from './runCase.js';
-import { setupAll } from './setup.js';
+import { effectiveModel, listModels, setupAll, type ModelChoice } from './setup.js';
 import { startTrueForge } from './startTrueForge.js';
 import { TrueForgeClient, type ApprovalDecision } from './trueforgeClient.js';
 import type { RunEvent } from './turnRunner.js';
@@ -29,6 +30,7 @@ export const API_PORT = 8788;
 interface Run {
   id: string;
   caseDir: string;
+  model: string;
   startedAt: number;
   events: RunEvent[];
   listeners: Set<ServerResponse>;
@@ -51,6 +53,21 @@ const DOWNLOADS: Record<string, string> = {
   'audit.json': 'application/json; charset=utf-8',
 };
 const PREVIEW_ROWS = 50;
+
+const MODEL_RE = /^[A-Za-z0-9](?:[A-Za-z0-9._/-]{0,99})$/;
+const MODELS_TTL_MS = 5 * 60_000;
+let modelsCache: { at: number; models: ModelChoice[] } | undefined;
+
+async function cachedModels(): Promise<ModelChoice[]> {
+  if (modelsCache && Date.now() - modelsCache.at < MODELS_TTL_MS) return modelsCache.models;
+  const models = await listModels().catch(() => []);
+  if (models.length) modelsCache = { at: Date.now(), models };
+  return models;
+}
+
+export function resetModelsCache(): void {
+  modelsCache = undefined;
+}
 
 const runs = new Map<string, Run>();
 let ready: Promise<void> | undefined;
@@ -218,6 +235,7 @@ async function runResult(runsDir: string, runId: string, run: Run | undefined) {
     finished: !!(o || run?.error),
     status: o?.status ?? (run?.error ? 'error' : 'running'),
     message: o?.message ?? run?.error,
+    model: run?.model,
     sessionId: o?.sessionId,
     sessionUrl: o?.sessionUrl,
     costUsd: o?.costUsd,
@@ -246,8 +264,8 @@ function ensureReady(): Promise<void> {
   return ready;
 }
 
-function startRun(caseDir: string): Run {
-  const run: Run = { id: newRunId(), caseDir, startedAt: Date.now(), events: [], listeners: new Set(), pending: new Map() };
+function startRun(caseDir: string, model?: string): Run {
+  const run: Run = { id: newRunId(), caseDir, model: effectiveModel(model), startedAt: Date.now(), events: [], listeners: new Set(), pending: new Map() };
   runs.set(run.id, run);
   const push = (ev: RunEvent) => {
     run.events.push(ev);
@@ -258,6 +276,7 @@ function startRun(caseDir: string): Run {
       await ensureReady();
       run.outcome = await runCase(caseDir, {
         tf: new TrueForgeClient(),
+        ...(model ? { model } : {}),
         runId: run.id,
         onEvent: push,
         onApproval: (req) =>
@@ -282,6 +301,11 @@ async function handle(req: IncomingMessage, res: ServerResponse, repoRoot: strin
   const url = new URL(req.url ?? '/', 'http://127.0.0.1');
   const parts = url.pathname.split('/').filter(Boolean);
 
+  if (req.method === 'GET' && url.pathname === '/models') {
+    const def = effectiveModel().replace(/^tfgateway\//, '');
+    return json(res, 200, { default: def, models: await cachedModels() });
+  }
+
   if (req.method === 'GET' && url.pathname === '/cases') return json(res, 200, listCases());
 
   if (req.method === 'GET' && url.pathname === '/cases/inspect') {
@@ -304,8 +328,9 @@ async function handle(req: IncomingMessage, res: ServerResponse, repoRoot: strin
     const body = await readBody(req);
     const dir = typeof body.caseDir === 'string' ? resolveCase(body.caseDir) : undefined;
     if (!dir) return json(res, 400, { error: 'caseDir must be an existing folder inside the Paylock repo.' });
-    const run = startRun(dir);
-    return json(res, 202, { runId: run.id });
+    if (body.model !== undefined && (typeof body.model !== 'string' || !MODEL_RE.test(body.model) || body.model.includes('..'))) return json(res, 400, { error: 'model must be a model name from GET /models.' });
+    const run = startRun(dir, body.model);
+    return json(res, 202, { runId: run.id, model: run.model });
   }
 
   if (parts[0] === 'runs' && parts[1]) {

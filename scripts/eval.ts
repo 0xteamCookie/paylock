@@ -192,7 +192,7 @@ async function main(): Promise<void> {
     let agentName: string | undefined;
     if (values.model) {
       const agent = await load('@paylock/agent');
-      agentName = await agent.ensureEvalAgent(values.model, new agent.TrueForgeClient());
+      agentName = await agent.ensureAgentForModel(values.model, new agent.TrueForgeClient());
       console.log(`agent ${agentName} uses model ${values.model} (agent/paylock-agent.json is unchanged)`);
     }
     const expByDir = new Map<string, ExpectedCase>();

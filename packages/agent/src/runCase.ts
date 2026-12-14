@@ -6,7 +6,7 @@ import * as path from 'node:path';
 import { randomBytes } from 'node:crypto';
 import { finaliseRun } from '../../mcp/src/board.js';
 import { REPO_ROOT } from './env.js';
-import { AGENT_NAME } from './setup.js';
+import { chosenModel, effectiveModel, ensureAgentForModel } from './setup.js';
 import { TRUEFORGE_URL } from './startTrueForge.js';
 import { TrueForgeClient, type ApprovalDecision, type UserPart } from './trueforgeClient.js';
 import { TurnRunner, type RunEvent, type RunMetrics } from './turnRunner.js';
@@ -43,7 +43,9 @@ export interface RunOptions {
   runsDir?: string;
   /** Evaluation only: allow every approval card without asking a person. Refused unless the bank is mock (PAYLOCK_BANK unset or "mock"). */
   evalAutoApprove?: boolean;
-  /** Registered agent to run instead of the default (eval model override). */
+  /** Model for this run: an alias ("haiku") or gateway id. Else PAYLOCK_MODEL, else the manifest default. */
+  model?: string;
+  /** Registered agent to run instead of picking one from the model (eval). */
   agentName?: string;
 }
 
@@ -160,9 +162,10 @@ export async function runCase(caseDirArg: string, opts: RunOptions = {}): Promis
     opts.onEvent?.(ev);
   };
 
-  const sessionId = await tf.createSession({ name: opts.agentName ?? AGENT_NAME }, { app: 'paylock', runId });
+  const agentName = opts.agentName ?? (await ensureAgentForModel(chosenModel(opts.model), tf));
+  const sessionId = await tf.createSession({ name: agentName }, { app: 'paylock', runId });
   const sessionUrl = sessionUrlFor(sessionId);
-  emit({ kind: 'runStart', runId, sessionId, sessionUrl });
+  emit({ kind: 'runStart', runId, sessionId, sessionUrl, model: effectiveModel(opts.model) });
 
   const { parts, names } = await collectAttachments(caseDir);
   const text = [
