@@ -144,6 +144,15 @@ export interface InboxMessage {
   source: SourceRef;
 }
 
+/** A watch flag raised between runs (a forwarded supplier email). A flagged vendor's payments are held. */
+export interface VendorWatchFlag {
+  vendorId: string;
+  code: 'BANK_CHANGE_REQUESTED' | 'LOOKALIKE_SENDER';
+  since: string; // ISO timestamp
+  source: string;
+  detail: string;
+}
+
 export interface CaseInput {
   caseDir: string;
   payments: PaymentRow[];
@@ -151,6 +160,8 @@ export interface CaseInput {
   vendors: Vendor[];
   ledger: LedgerEntry[];
   inbox: InboxMessage[];
+  /** Watch flags from the workspace inbox. Added by the MCP server at load time, never read from the case folder. */
+  vendorFlags?: VendorWatchFlag[];
   documents: string[]; // relative paths of invoices/ and statements/ files
   policy: Policy;
   mappingNotes: string[]; // how unfamiliar headers were mapped
