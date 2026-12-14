@@ -72,7 +72,8 @@ export function applyWorkspacePolicy(policy: Policy, s: StoredSettings): Policy 
   if (s.countryPacks) out.countryPacks = s.countryPacks.map((p) => p.toUpperCase());
   for (const name of ['dualApprovalLimit', 'newVendorLimit'] as const) {
     for (const [c, v] of Object.entries(s[name] ?? {}) as [Currency, number][]) {
-      if (!Number.isInteger(v) || v < 0) continue;
+      // 0 is what the Settings form shows for an unset limit, so it means "no limit set".
+      if (!Number.isInteger(v) || v <= 0) continue;
       if (c === 'INR') out[name] = v;
       else out.currencyLimits[name] = { ...out.currencyLimits[name], [c]: v };
     }
