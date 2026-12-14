@@ -28,7 +28,7 @@ export function Payouts() {
 
   const list = usePaginatedQuery(
     (cur, signal) => pagedApi.payouts(cur, { status: status ?? undefined, rail: rail ?? undefined, q: qUrl ?? undefined, sort: sortParam }, signal),
-    { pageSize: 50, deps: [status, rail, qUrl, sortParam] },
+    { pageSize: 50, deps: [status, rail, qUrl, sortParam], urlParam: 'page' },
   );
   useAutoRefresh(list.reload);
 

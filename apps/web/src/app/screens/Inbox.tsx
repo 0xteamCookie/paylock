@@ -62,7 +62,7 @@ export function Inbox() {
   const [vendorId, setVendorId] = useUrlState('vendorId');
   const onlyFlagged = flagged === '1';
   const sort: SortState | null = sortParam ? { key: sortParam.replace(/^-/, ''), dir: sortParam.startsWith('-') ? 'desc' : 'asc' } : null;
-  const list = usePaginatedQuery<InboxItem>((p, signal) => pagedRaw.inbox(cursorQuery(p, { q, vendorId: vendorId ?? undefined, flagged: onlyFlagged ? 1 : undefined, sort: sortParam ?? undefined }), signal), { pageSize: 50, deps: [q, vendorId, onlyFlagged, sortParam] });
+  const list = usePaginatedQuery<InboxItem>((p, signal) => pagedRaw.inbox(cursorQuery(p, { q, vendorId: vendorId ?? undefined, flagged: onlyFlagged ? 1 : undefined, sort: sortParam ?? undefined }), signal), { pageSize: 50, deps: [q, vendorId, onlyFlagged, sortParam], urlParam: 'page' });
   const filtered = q !== '' || onlyFlagged || vendorId !== null;
   const columns: Column<InboxItem>[] = [
     { key: 'receivedAt', header: 'Received', sortable: true, cell: (m) => <span className="num">{dateTime(m.receivedAt)}</span> },
