@@ -5,5 +5,5 @@ export { noticeRunReady, noticeWatchdog, noticePayoutsFailed, notify } from './n
 export { readStored, readSettings, updateSettings, validatePatch } from './settings.js';
 export { readMeta, writeMeta, type LiveRun, type RunMeta } from './runs.js';
 export { addEvent, defaultRunName } from './ctx.js';
-export { currentUser } from './identity.js';
+export { devUser } from './identity.js';
 export type * from './types.js';

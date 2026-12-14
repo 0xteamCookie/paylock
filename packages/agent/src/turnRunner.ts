@@ -18,6 +18,7 @@ export type RunEvent =
   | { kind: 'toolCall'; runId: string; threadId: string; id: string; name: string; args: unknown }
   | { kind: 'toolResult'; runId: string; threadId: string; id: string; content: string; isError: boolean }
   | { kind: 'approval'; runId: string; threadId: string; toolCallId: string; name: string; args: unknown }
+  | { kind: 'approvalSigned'; runId: string; toolCallId: string; signer: { name: string; email: string } }
   | { kind: 'subagent'; runId: string; threadId: string; title: string; phase: 'start' | 'done'; status?: string }
   | { kind: 'compaction'; runId: string; threadId: string; phase: 'start' | 'done' }
   | { kind: 'status'; runId: string; status: 'running' | 'paused' }

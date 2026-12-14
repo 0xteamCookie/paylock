@@ -8,7 +8,10 @@ export interface Connection {
   status: 'connected' | 'not_connected' | 'error';
   detail?: string;
 }
-export interface CurrentUser { name: string; email: string; role: string }
+export type Role = 'owner' | 'approver' | 'clerk';
+export const ROLES: Role[] = ['owner', 'approver', 'clerk'];
+export interface CurrentUser { id: string; name: string; email: string; role: Role; workspace: string }
+export interface Person { email: string; name: string; role: Role; status: 'active' | 'invited'; invitedBy?: string; lastSignIn?: string }
 export interface Workspace { name: string; demo: boolean; homeCountry: string; countryPacks: string[]; connections: Connection[] }
 
 export type RunStatus = 'running' | 'awaiting_approval' | 'approved' | 'rejected' | 'finalised_by_watchdog' | 'failed';

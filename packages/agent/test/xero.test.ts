@@ -329,7 +329,7 @@ describe('routes', () => {
     process.env.XERO_CLIENT_SECRET = 'csecret';
     process.env.PAYLOCK_DATA_DIR = tmp;
     new TokenStore(path.join(tmp, 'xero-tokens.json')).write(tokens({ lastSync: '2026-12-14T09:00:00Z' }));
-    const server = startApi(0, { runsDir: path.join(tmp, '.runs') });
+    const server = startApi(0, { auth: 'off', runsDir: path.join(tmp, '.runs') });
     await new Promise((r) => server.once('listening', r));
     const base = `http://127.0.0.1:${(server.address() as import('node:net').AddressInfo).port}`;
     try {
