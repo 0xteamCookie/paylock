@@ -7,11 +7,22 @@ import { ToolFail } from './util.js';
 
 const IMAGE_EXT = new Set(['.png', '.jpg', '.jpeg', '.webp', '.tif', '.tiff', '.gif', '.bmp']);
 
+// Answer keys and eval files live beside the case inputs; no tool may serve them.
+const DENIED_NAME = /^(expected|answer|answers|oracle)([._-].*)?$/i;
+
+export function isDeniedCaseFile(file: string): boolean {
+  return file.split(/[\\/]+/).some((seg) => DENIED_NAME.test(seg));
+}
+
 export function resolveCaseFile(caseDir: string, file: string): string {
+  const notFound = () => new ToolFail(`File "${file}" does not exist in the case.`, 'Use a path from list_documents.');
+  if (isDeniedCaseFile(file)) throw notFound();
   const abs = path.resolve(caseDir, file);
   const root = path.resolve(caseDir) + path.sep;
   if (!abs.startsWith(root)) throw new ToolFail(`"${file}" is outside the case folder.`, 'Use a path from list_documents.');
-  if (!fs.existsSync(abs)) throw new ToolFail(`File "${file}" does not exist in the case.`, 'Use a path from list_documents.');
+  if (!fs.existsSync(abs)) throw notFound();
+  const real = fs.realpathSync(abs);
+  if (!real.startsWith(fs.realpathSync(caseDir) + path.sep) || isDeniedCaseFile(path.relative(caseDir, real))) throw notFound();
   return abs;
 }
 
