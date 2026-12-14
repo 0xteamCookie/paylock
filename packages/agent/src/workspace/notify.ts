@@ -4,7 +4,7 @@ import { randomBytes } from 'node:crypto';
 import { readDecisions } from '../../../mcp/src/gate.js';
 import { Store } from '../../../mcp/src/store.js';
 import path from 'node:path';
-import { defaultRunName, readList, writeList, type WorkspaceCtx } from './ctx.js';
+import { defaultRunName, emit, readList, writeList, type WorkspaceCtx } from './ctx.js';
 import { readMeta } from './runs.js';
 import { readStored } from './settings.js';
 import type { Notice } from './types.js';
@@ -60,6 +60,8 @@ export async function notify(ctx: WorkspaceCtx, n: { kind: Notice['kind']; title
   all.push(notice);
   writeList(ctx, 'notifications.json', all.slice(-500));
   const { key: _k, ...out } = notice;
+  emit(ctx, { type: 'notification', notice: out });
+  emit(ctx, { type: 'notifications.changed' });
   return out;
 }
 
