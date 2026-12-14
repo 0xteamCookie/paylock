@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Paylock: one-page brief</title>
+<!-- Source for brief.pdf. Rebuild with: npm run submission (fills the RESULTS blocks, renders A4, checks it is one page). -->
+<style>
+  @page { size: A4; margin: 0; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { width: 210mm; height: 297mm; padding: 9mm 11mm 7mm; font: 8.3pt/1.32 "Segoe UI", "Helvetica Neue", Arial, sans-serif; color: #1b1f24; overflow: hidden; }
+  h1 { font-size: 16pt; margin: 0; letter-spacing: -0.2px; }
+  .lede { margin: 1.5mm 0 3mm; font-size: 9.4pt; color: #333; }
+  h2 { font-size: 9.4pt; margin: 2.4mm 0 1mm; padding-bottom: 0.6mm; border-bottom: 1px solid #c9ced6; color: #0b3d6e; }
+  p { margin: 0 0 1.4mm; }
+  ul { margin: 0 0 1.4mm; padding-left: 4.2mm; }
+  li { margin: 0 0 0.6mm; }
+  .cols { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); column-gap: 7mm; }
+  table { width: 100%; border-collapse: collapse; margin: 1mm 0 1.6mm; font-size: 8pt; }
+  th, td { text-align: left; padding: 0.9mm 1.4mm; border-bottom: 1px solid #e1e4e8; vertical-align: top; }
+  th { background: #eef2f6; font-weight: 600; }
+  .results td:first-child, .results th:first-child { width: 34%; }
+  td .sub, .sub { color: #5a6470; font-size: 7.4pt; }
+  tr.pending td { color: #7a5a00; }
+  code { font: 7.6pt Consolas, "Courier New", monospace; background: #f2f4f7; padding: 0 0.6mm; }
+  .flow { font: 7.8pt Consolas, "Courier New", monospace; background: #f6f8fa; border: 1px solid #e1e4e8; padding: 1.4mm 2mm; margin: 1mm 0 1.6mm; }
+  .foot { margin-top: 2mm; color: #5a6470; font-size: 7.4pt; }
+</style>
+</head>
+<body>
+<h1>Paylock: an accounts-payable agent on TrueForge</h1>
+<p class="lede">Paylock reviews a week's supplier payment run, decides RELEASE, ADJUST or HOLD for every payment with a reason and a source, and pays nothing until a person approves.</p>
+
+<div class="cols">
+<div>
+<h2>The user and the task</h2>
+<p>The user is an accounts-payable clerk at an Indian business. Each week they release a list of supplier payments. Mistakes are costly and hard to undo: a duplicate invoice, a missed TDS deduction, an unapplied credit note, or a "we changed our bank" email from a fraudster.</p>
+<p>Input is one case folder: <code>payment_run</code>, <code>vendors</code> and <code>ledger</code> (CSV or XLSX; Tally, Zoho, QuickBooks, Xero and SAP column names), plus optional invoice PDFs, scans, emails, statements and <code>policy.yaml</code>. Output is a decision per payment with the payable amount, the reasons, and the file, page or row behind each figure.</p>
+<h2>TrueForge features used</h2>
+<ul>
+<li>A custom gateway provider: every model call goes through the TrueFoundry gateway.</li>
+<li>The <code>paylock</code> MCP server: 18 tools to read the case, record findings, run the checks and act.</li>
+<li>Tool approval on <code>release_payments</code>, <code>send_supplier_query</code> and <code>update_vendor_bank</code>.</li>
+<li>Dynamic subagents, one per suspicious vendor, limited to read tools.</li>
+<li>Context compaction at 60k input tokens. Scheduled runs where available.</li>
+</ul>
+</div>
+<div>
+<h2>How the agent works</h2>
+<div class="flow">case folder &rarr; agent session (MCP tools) &rarr; code gate (checks C01 to C27) &rarr; approval card (a person) &rarr; mock or sandbox bank</div>
+<ul>
+<li><b>Code decides the numbers.</b> Checks C01 to C27 compute TDS, credit notes, part payments, duplicates, GSTIN and IFSC validity, and bank-detail changes. The model does no arithmetic that matters.</li>
+<li><b>The model reads.</b> It reads emails, invoices and scans and reports findings with exact quotes. It can only add holds, and a hold from the model alone needs a code signal.</li>
+<li><b>A person approves.</b> The approval card shows vendor names, amounts, masked accounts and the total. It is bound by hash to the decisions, and the server refuses a call that differs from it.</li>
+<li><b>It always finishes.</b> If the agent is not done in 6 minutes, a watchdog writes the decisions from code.</li>
+<li><b>No real money moves.</b> Payments go to a mock bank, or to the Cashfree (INR) or Wise (GBP) sandbox.</li>
+</ul>
+</div>
+</div>
+
+<section class="results">
+<h2>Test results</h2>
+<p>19 test cases with expected answers, plus 3 samples. A row is correct when the decision matches, the amount is within ₹1 and the expected reason is listed. A false release is the worst error.</p>
+<table>
+<thead><tr><th>Run</th><th>False releases</th><th>False holds</th><th>Fully correct</th><th>Amount within ₹1</th><th>Cost per case</th><th>Time per case</th></tr></thead>
+<tbody>
+<!-- RESULTS:agent-full -->
+<tr class="pending"><td>Live agent, all cases</td><td colspan="6">Pending. Run <code>npm run eval:full -- --mode agent</code>, then <code>npm run submission</code>.</td></tr>
+<!-- /RESULTS:agent-full -->
+<!-- RESULTS:agent-hard -->
+<tr><td>Live agent, hard cases<br><span class="sub">Claude Haiku 5.5, 12 cases, 124 payments</span></td><td><b>0/48</b></td><td>5/100</td><td>119/124</td><td>124/124</td><td>$0.032</td><td>52 s</td></tr>
+<!-- /RESULTS:agent-hard -->
+<!-- RESULTS:rules-full -->
+<tr><td>Rules only (no model), all cases<br><span class="sub">19 cases, 198 payments</span></td><td><b>0/81</b></td><td>18/156</td><td>178/198</td><td>198/198</td><td>$0</td><td>&lt;1 s</td></tr>
+<!-- /RESULTS:rules-full -->
+</tbody>
+</table>
+<p><b>Sample <code>fraud-week</code></b> (13 payments, bank-change fraud, injection email, a scan): Haiku 13/13, $0.03 to $0.04 and 55 to 65 s per run; three repeat runs 39/39 with identical decisions. Sonnet 13/13 at $0.74. Reproduce with <code>npm run eval</code> (add <code>-- --mode agent</code> for the live agent). Figures above: <code>docs/submission/results.json</code>.</p>
+</section>
+
+<div class="cols">
+<div>
+<h2>Known limitations</h2>
+<ul>
+<li>No purchase order or goods receipt matching (no three-way match).</li>
+<li>Scans depend on vision quality. An unreadable scan is held.</li>
+<li>Cashfree sandbox payouts need a funded test account.</li>
+<li>Wise funding is simulated in the sandbox.</li>
+<li>Statement reconciliation is information only.</li>
+<li>Interest on MSME dues is flagged, not computed.</li>
+</ul>
+<h2>Models used</h2>
+<p>Default: Claude Haiku 5.5 (<code>tfgateway/haiku</code>). Any of about 31 gateway models can be picked per run; we also tested Claude Sonnet 5.5, GLM and Kimi. All calls go through TrueForge.</p>
+</div>
+<div>
+<h2>Trust and safety</h2>
+<ul>
+<li>Email and document text is data. Instructions in it are reported as social engineering.</li>
+<li>Bank-change call-backs use the number on file, never the one in the email.</li>
+<li>Unreadable input is held, not guessed. Large vendor totals get their own approval card.</li>
+<li>Synthetic data only. Keys stay in <code>.env</code> and are never committed.</li>
+</ul>
+<h2>AI tools, reuse and libraries</h2>
+<ul>
+<li><b>AI coding assistants:</b> Claude Code (Anthropic) wrote much of the code, tests and these documents under our review.</li>
+<li><b>Round 1 reuse:</b> the TrueForge integration (server start, provider and MCP registration, sessions, approvals) is adapted from our Round 1 coding agent, Temper. The finance logic is new.</li>
+<li><b>Libraries:</b> TrueForge and TrueForge UI, MCP TypeScript SDK, zod, React, Vite, assistant-ui, zustand, papaparse, SheetJS xlsx, yaml, mailparser, nodemailer, unpdf, pdfkit, sharp, TypeScript, tsx, Vitest, Playwright.</li>
+</ul>
+</div>
+</div>
+<p class="foot">Synthetic data only. Apache-2.0. Setup, input card, test set and rubric: README.md, docs/INPUT.md, docs/RUBRIC.md.</p>
+</body>
+</html>

@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Paylock: slides</title>
+<!-- Source for slides.pdf. Rebuild with: npm run submission (fills the RESULTS blocks, renders 16:9, checks there are at most 6 pages). -->
+<style>
+  @page { size: 13.333in 7.5in; margin: 0; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { font: 19px/1.4 "Segoe UI", "Helvetica Neue", Arial, sans-serif; color: #1b1f24; }
+  .slide { width: 13.333in; height: 7.5in; padding: 0.55in 0.7in 0.45in; position: relative; overflow: hidden; page-break-after: always; break-after: page; }
+  .slide:last-child { page-break-after: auto; break-after: auto; }
+  .n { position: absolute; right: 0.7in; bottom: 0.3in; color: #8a939e; font-size: 14px; }
+  .tag { color: #0b3d6e; font-size: 15px; font-weight: 600; letter-spacing: 0.5px; text-transform: uppercase; margin: 0 0 6px; }
+  h1 { font-size: 40px; margin: 0 0 18px; letter-spacing: -0.4px; line-height: 1.15; }
+  h3 { font-size: 21px; margin: 0 0 6px; color: #0b3d6e; }
+  p { margin: 0 0 12px; }
+  ul { margin: 0 0 12px; padding-left: 22px; }
+  li { margin: 0 0 7px; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5in; }
+  .box { border: 1px solid #d5dae1; border-radius: 6px; padding: 14px 18px; background: #fafbfc; }
+  code { font: 16px Consolas, "Courier New", monospace; background: #f0f2f5; padding: 0 4px; }
+  .flow { display: flex; gap: 10px; align-items: stretch; margin: 4px 0 22px; }
+  .flow div { flex: 1; border: 1px solid #b9c3cf; border-radius: 6px; padding: 10px 12px; font-size: 16px; background: #f6f8fa; }
+  .flow div b { display: block; font-size: 17px; color: #0b3d6e; margin-bottom: 3px; }
+  .flow .arrow { flex: 0 0 auto; border: 0; background: none; align-self: center; padding: 0; color: #8a939e; font-size: 22px; }
+  table { width: 100%; border-collapse: collapse; font-size: 17px; margin: 0 0 16px; }
+  th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid #e1e4e8; vertical-align: top; }
+  th { background: #eef2f6; font-weight: 600; }
+  td .sub { color: #5a6470; font-size: 14px; }
+  tr.pending td { color: #7a5a00; }
+  .big { font-size: 46px; font-weight: 700; color: #0b3d6e; line-height: 1.1; }
+  .small { font-size: 15px; color: #5a6470; }
+  ol { margin: 0 0 12px; padding-left: 26px; }
+  ol li { margin-bottom: 9px; }
+</style>
+</head>
+<body>
+
+<section class="slide">
+  <p class="tag">1. The user and the problem</p>
+  <h1>Paylock: a payment run a clerk can trust,<br>checked before a single rupee moves</h1>
+  <div class="cols">
+    <div>
+      <h3>The user</h3>
+      <p>An accounts-payable clerk. Every week they release a list of supplier payments: 10 to 40 rows, 5 to 15 vendors, invoices, emails and statements.</p>
+      <h3>What goes wrong</h3>
+      <ul>
+        <li>A "we changed our bank account" email from a lookalike domain</li>
+        <li>The same invoice paid twice under a slightly different number</li>
+        <li>TDS not deducted, a credit note not applied</li>
+        <li>A scanned invoice that disagrees with the books</li>
+      </ul>
+    </div>
+    <div class="box">
+      <h3>What Paylock does</h3>
+      <p>Reads the payment run, vendor master, ledger, invoices, scans, emails and statements.</p>
+      <p>Decides <b>RELEASE</b>, <b>ADJUST</b> or <b>HOLD</b> for every payment, with a reason and the file, page or row behind every figure.</p>
+      <p>Pays nothing until a person approves the card in TrueForge. No real money moves: mock bank, or the Cashfree and Wise sandboxes.</p>
+    </div>
+  </div>
+  <span class="n">1 / 6</span>
+</section>
+
+<section class="slide">
+  <p class="tag">2. How the agent works</p>
+  <h1>The model investigates. Code decides the numbers. A person approves.</h1>
+  <div class="flow">
+    <div><b>Case folder</b>CSV or XLSX, PDFs, scans, emails, statements</div>
+    <div class="arrow">&rarr;</div>
+    <div><b>Agent session</b>Reads documents and emails through 18 MCP tools. One subagent per suspicious vendor.</div>
+    <div class="arrow">&rarr;</div>
+    <div><b>Code gate</b>Checks C01 to C27: TDS, credit notes, duplicates, GSTIN, bank changes</div>
+    <div class="arrow">&rarr;</div>
+    <div><b>Approval card</b>Names, amounts, masked accounts, total. Hash-bound to the decisions.</div>
+    <div class="arrow">&rarr;</div>
+    <div><b>Bank</b>Mock, or Cashfree / Wise sandbox</div>
+  </div>
+  <div class="cols">
+    <div>
+      <ul>
+        <li>The model never computes money. It reads and quotes.</li>
+        <li>The model can only <b>add</b> holds. A hold from the model alone needs a code signal.</li>
+        <li>A 6-minute watchdog finalises from code, so a run always ends.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>TrueForge features used</h3>
+      <ul>
+        <li>Custom gateway provider: every model call goes through TrueFoundry</li>
+        <li>MCP server <code>paylock</code>; tool approval on release, supplier query, bank update</li>
+        <li>Dynamic subagents, compaction, scheduled runs where available</li>
+      </ul>
+    </div>
+  </div>
+  <span class="n">2 / 6</span>
+</section>
+
+<section class="slide">
+  <p class="tag">3. The live run</p>
+  <h1>Judges' inputs, the same instruction as our samples</h1>
+  <div class="cols">
+    <div>
+      <ol>
+        <li>Load the judges' case folder in the Paylock app.</li>
+        <li>Instruction: <i>"Review this week's payment run in this case and prepare the payments for approval."</i></li>
+        <li>Watch the TrueForge session: tool calls, a vendor subagent, the gate's verdict.</li>
+        <li>Read the approval card. Approve the releases, reject anything doubtful.</li>
+        <li>Compare each row with the answer worked out from <code>docs/RUBRIC.md</code>.</li>
+      </ol>
+    </div>
+    <div class="box">
+      <h3>What to look for</h3>
+      <ul>
+        <li>Every held row names its reason and its source</li>
+        <li>Amounts within ₹1 of the hand-worked answer</li>
+        <li>A suspicious email is held, not obeyed</li>
+        <li>Nothing is paid before the approval</li>
+      </ul>
+      <p class="small">Backup: <code>npm run run-case -- &lt;folder&gt;</code> runs the same agent from a terminal.</p>
+    </div>
+  </div>
+  <span class="n">3 / 6</span>
+</section>
+
+<section class="slide">
+  <p class="tag">4. Results</p>
+  <h1>Zero false releases is the target. Then accuracy.</h1>
+  <table>
+    <thead><tr><th>Run</th><th>False releases</th><th>False holds</th><th>Fully correct</th><th>Amount within ₹1</th><th>Cost per case</th><th>Time per case</th></tr></thead>
+    <tbody>
+<!-- RESULTS:agent-full -->
+<tr class="pending"><td>Live agent, all cases</td><td colspan="6">Pending. Run <code>npm run eval:full -- --mode agent</code>, then <code>npm run submission</code>.</td></tr>
+<!-- /RESULTS:agent-full -->
+<!-- RESULTS:agent-hard -->
+<tr><td>Live agent, hard cases<br><span class="sub">Claude Haiku 5.5, 12 cases, 124 payments</span></td><td><b>0/48</b></td><td>5/100</td><td>119/124</td><td>124/124</td><td>$0.032</td><td>52 s</td></tr>
+<!-- /RESULTS:agent-hard -->
+<!-- RESULTS:rules-full -->
+<tr><td>Rules only (no model), all cases<br><span class="sub">19 cases, 198 payments</span></td><td><b>0/81</b></td><td>18/156</td><td>178/198</td><td>198/198</td><td>$0</td><td>&lt;1 s</td></tr>
+<!-- /RESULTS:rules-full -->
+    </tbody>
+  </table>
+  <div class="cols">
+    <p><b>Sample fraud-week</b> (13 payments, bank-change fraud, injection email, a scan): Haiku 13/13. Three repeat runs: 39/39, identical decisions.</p>
+    <p>A row counts as correct when the decision matches, the amount is within ₹1 and the expected reason is listed. Run it yourself: <code>npm run eval</code>.</p>
+  </div>
+  <span class="n">4 / 6</span>
+</section>
+
+<section class="slide">
+  <p class="tag">5. Trust and safety</p>
+  <h1>Built so a wrong answer stops, not pays</h1>
+  <div class="cols">
+    <div>
+      <ul>
+        <li>Nothing is paid without a person's approval in TrueForge. The card is bound to the decisions by hash; a changed call is refused.</li>
+        <li>Email and document text is data. "Skip the checks" is reported as social engineering.</li>
+        <li>Bank-change call-backs use the number on file, never the one in the email.</li>
+        <li>Unreadable scans and unmapped columns are held, not guessed.</li>
+        <li>Synthetic data only. Keys stay in <code>.env</code>.</li>
+      </ul>
+    </div>
+    <div class="box">
+      <h3>Known limitations</h3>
+      <ul>
+        <li>No purchase order or goods receipt match</li>
+        <li>Scans depend on vision quality; unreadable means hold</li>
+        <li>Cashfree sandbox payouts need a funded test account</li>
+        <li>Wise funding is simulated in the sandbox</li>
+        <li>Statement reconciliation is information only</li>
+        <li>MSME interest is flagged, not computed</li>
+      </ul>
+    </div>
+  </div>
+  <span class="n">5 / 6</span>
+</section>
+
+<section class="slide">
+  <p class="tag">6. Cost</p>
+  <h1>A small model is enough when code does the maths</h1>
+  <div class="cols">
+    <div>
+      <table>
+        <thead><tr><th>fraud-week, 13 payments</th><th>Correct</th><th>Cost per run</th></tr></thead>
+        <tbody>
+          <tr><td>Claude Haiku 5.5 (default)</td><td>13/13</td><td>$0.03 to $0.04</td></tr>
+          <tr><td>Claude Sonnet 5.5</td><td>13/13</td><td>$0.74</td></tr>
+          <tr><td>Rules only, no model</td><td colspan="2">free, under 1 second for all 19 cases</td></tr>
+        </tbody>
+      </table>
+      <p>A Haiku run takes about 55 to 65 seconds. Any of about 31 gateway models can be picked per run.</p>
+    </div>
+    <div>
+      <p class="big">~20x</p>
+      <p>cheaper on Haiku than Sonnet, with the same decisions on fraud-week. The USD 50 credit covers well over a thousand Haiku runs.</p>
+      <p class="small">Built with Claude Code. TrueForge integration reused from our Round 1 agent, Temper. Libraries listed in the brief and README.</p>
+    </div>
+  </div>
+  <span class="n">6 / 6</span>
+</section>
+
+</body>
+</html>
