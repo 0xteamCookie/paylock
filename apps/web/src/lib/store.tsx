@@ -4,7 +4,7 @@ import { initialRun, reduce, type RunState } from './run';
 
 interface Ctx {
   run: RunState;
-  start(caseDir: string): Promise<void>;
+  start(caseDir: string, model?: string): Promise<void>;
   decide(toolCallId: string, decision: 'allow' | 'deny', reason?: string): Promise<void>;
   refreshResult(): Promise<void>;
 }
@@ -21,11 +21,11 @@ export function RunProvider({ children }: { children: ReactNode }) {
     try { dispatch({ t: 'result', r: await api.getResult(runId) }); } catch { /* result may not exist yet */ }
   }, [runId]);
 
-  const start = useCallback(async (caseDir: string) => {
+  const start = useCallback(async (caseDir: string, model?: string) => {
     abort.current?.abort();
     dispatch({ t: 'starting', caseDir });
     try {
-      const started = await api.startRun(caseDir);
+      const started = await api.startRun(caseDir, model);
       dispatch({ t: 'started', run: started, now: Date.now() });
       const ctl = new AbortController();
       abort.current = ctl;

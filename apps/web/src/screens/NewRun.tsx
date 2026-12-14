@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../lib/api';
 import { money } from '../lib/format';
 import { useRun } from '../lib/store';
-import type { CaseEntry, CaseInspection } from '../lib/types';
+import type { CaseEntry, CaseInspection, ModelList } from '../lib/types';
 import { Empty, Page } from './ui';
 
 const COUNT_LABEL: Record<keyof CaseInspection['counts'], string> = {
@@ -14,10 +14,13 @@ export function NewRun({ go }: { go: (s: string) => void }) {
   const [cases, setCases] = useState<CaseEntry[]>([]);
   const [path, setPath] = useState('');
   const [files, setFiles] = useState<CaseInspection | null>(null);
+  const [models, setModels] = useState<ModelList | null>(null);
+  const [model, setModel] = useState('');
   const [err, setErr] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => { api.listCases().then(setCases).catch((e: unknown) => setErr(e instanceof Error ? e.message : String(e))); }, []);
+  useEffect(() => { api.listModels().then(setModels).catch(() => setModels(null)); }, []);
 
   async function load(dir: string) {
     if (!dir.trim()) return;
@@ -90,8 +93,17 @@ export function NewRun({ go }: { go: (s: string) => void }) {
               </div>
             )}
           </div>
+          {models && (
+            <label className="field">
+              <span>Model</span>
+              <select value={model} onChange={(e) => setModel(e.target.value)}>
+                <option value="">Server default ({models.default})</option>
+                {models.models.map((m) => <option key={m.id} value={m.name}>{m.name}</option>)}
+              </select>
+            </label>
+          )}
           <div className="row end">
-            <button className="btn btn-primary btn-large" disabled={busy} onClick={() => { void start(path.trim()); go('live'); }}>Start run</button>
+            <button className="btn btn-primary btn-large" disabled={busy} onClick={() => { void start(path.trim(), model || undefined); go('live'); }}>Start run</button>
           </div>
           {busy && <p className="muted">A run is already in progress. Starting again replaces it.</p>}
         </div>
