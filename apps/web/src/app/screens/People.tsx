@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { api } from '../../lib/api';
 import { errText } from '../../lib/errors';
 import { useLoad } from '../../lib/load';
@@ -6,6 +6,7 @@ import type { Person, Role } from '../../lib/types';
 import { Badge, Banner, Button, DataTable, Dialog, EmptyState, Field, Input, Menu, Select, Skeleton, toast, useConfirm, type Column, type MenuItem } from '../../components';
 import { Head, SettingsTabs } from '../ui';
 import { useMe } from '../approval';
+import { focusAfterRemoval } from '../focusAfterRemoval';
 
 const ROLES: [Role, string][] = [['owner', 'Owner'], ['approver', 'Approver'], ['clerk', 'Clerk']];
 const ROLE_LABEL = Object.fromEntries(ROLES) as Record<Role, string>;
@@ -53,6 +54,8 @@ export function People() {
   const me = useMe();
   const list = useLoad(() => api.listPeople(), []);
   const ask = useConfirm();
+  const latest = useRef(list.data);
+  latest.current = list.data;
   const [inviting, setInviting] = useState(false);
   const isOwner = me.data?.role === 'owner';
   const owners = list.data?.filter((p) => p.role === 'owner').length ?? 0;
@@ -69,7 +72,11 @@ export function People() {
 
   const remove = (p: Person) => ask({
     title: `Remove ${p.email}?`, body: 'They are signed out and cannot sign in again without a new invite.', confirmLabel: 'Remove', tone: 'danger',
-    action: () => api.removePerson(p.email).then(() => { toast.success(`${p.email} was removed.`); list.reload(); }).catch((e: unknown) => { throw new Error(clean(e)); }),
+    action: () => api.removePerson(p.email).then(() => {
+      const index = latest.current?.findIndex((x) => x.email === p.email) ?? 0;
+      toast.success(`${p.email} was removed.`); list.reload();
+      focusAfterRemoval({ rows: '.people-t tbody tr:not(.ui-tr-sk)', index, gone: () => !latest.current?.some((x) => x.email === p.email) });
+    }).catch((e: unknown) => { throw new Error(clean(e)); }),
   });
 
   const actions = (p: Person): MenuItem[] => {
@@ -98,7 +105,7 @@ export function People() {
       {list.data && (
         <div className="pn">
           <div className="tagbar"><span>People</span><em>{list.data.length}</em></div>
-          <DataTable className="people-t" caption="People" rows={list.data} rowKey={(p) => p.email} columns={columns} empty={<EmptyState title="No one here yet" />} />
+          <DataTable className="people-t" caption="People" rows={list.data} rowKey={(p) => p.email} columns={columns} empty={<span data-focus-empty tabIndex={-1}><EmptyState title="No one here yet" /></span>} />
         </div>
       )}
       {isOwner ? <InviteDialog open={inviting} onClose={() => setInviting(false)} onDone={list.reload} /> : <p className="hint">Only the workspace owner can invite, change roles or remove people.</p>}
