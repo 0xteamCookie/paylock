@@ -1,0 +1,1 @@
+{"name":"@paylock/docs","version":"0.1.0","private":true,"type":"module","main":"src/index.ts","dependencies":{"mailparser":"^3.15.5","unpdf":"^3.1.0"}}

@@ -1,0 +1,37 @@
+{
+  "name": "paylock",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Paylock: an accounts-payable agent on TrueForge that investigates a payment run, holds anything wrong and pays nothing until a person approves.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22.14"
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "dev": "npm run dev --workspace @paylock/web",
+    "mcp": "tsx packages/mcp/src/main.ts",
+    "trueforge": "tsx packages/agent/src/startTrueForge.ts",
+    "run-case": "tsx packages/agent/src/cli.ts",
+    "eval": "tsx scripts/eval.ts",
+    "new-case": "tsx scripts/new-case.ts"
+  },
+  "devDependencies": {
+    "@types/mailparser": "^3.9.0",
+    "@types/node": "^22.10.0",
+    "@types/nodemailer": "^8.0.2",
+    "@types/papaparse": "^5.5.3",
+    "@types/pdfkit": "^0.17.7",
+    "pdfkit": "^0.21.0",
+    "sharp": "^0.35.6",
+    "tsx": "^4.19.0",
+    "typescript": "^5.7.0",
+    "vitest": "^3.0.0"
+  }
+}
