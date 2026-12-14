@@ -1,6 +1,6 @@
 // The list endpoints: filters and sorts per resource over workspace.db, paged by keyset cursor.
-import { add, getIndex, like, where } from './db.js';
-import { flag, parsePageQuery, param, parseWhen, type Page, type PageQuery, type SortSpec } from './paging.js';
+import { add, getIndex, like, where, type Where } from './db.js';
+import { BadQuery, flag, parsePageQuery, param, parseWhen, type Page, type PageQuery, type SortSpec } from './paging.js';
 import type { LiveRun } from './runs.js';
 import type { AuditEntry, InboxItem, Notice, Payout, RunSummary, Vendor } from './types.js';
 import type { WorkspaceCtx } from './ctx.js';
@@ -18,6 +18,21 @@ const INBOX: SortSpec = { cols: { receivedAt: 'receivedAt', subject: 'subject' }
 const NOTICES: SortSpec = { cols: { at: 'at', kind: 'kind' }, default: '-at' };
 
 const AUDIT_LEGACY_LIMIT = 1000;
+export const MAX_ID_FILTER = 200;
+
+/** A comma-separated id list filter (`ids=a,b`). Throws BadQuery past MAX_ID_FILTER ids. */
+function idList(p: URLSearchParams, key: string): string[] | undefined {
+  const raw = param(p, key);
+  if (raw === undefined) return undefined;
+  const ids = [...new Set(raw.split(',').map((x) => x.trim()).filter(Boolean))];
+  if (ids.length > MAX_ID_FILTER) throw new BadQuery(`${key} takes at most ${MAX_ID_FILTER} ids.`);
+  return ids;
+}
+
+function inList(w: Where, col: string, ids: string[]): void {
+  if (!ids.length) add(w, '0');
+  else add(w, `${col} IN (${ids.map(() => '?').join(',')})`, ...ids);
+}
 
 export function listRuns(ctx: WorkspaceCtx, live: Map<string, LiveRun>, p: URLSearchParams): Listed<RunSummary> {
   const q = parsePageQuery(p, RUNS);
@@ -28,6 +43,8 @@ export function listRuns(ctx: WorkspaceCtx, live: Map<string, LiveRun>, p: URLSe
   if (status) add(w, 'status = ?', status);
   const trigger = param(p, 'trigger');
   if (trigger) add(w, 'trigger = ?', trigger);
+  const ids = idList(p, 'ids');
+  if (ids) inList(w, 'id', ids);
   like(w, ['name'], param(p, 'q'));
   return out(q, idx.page<RunSummary>('runs', RUNS, 'id', w, q));
 }
@@ -80,6 +97,8 @@ export async function listVendorsPage(ctx: WorkspaceCtx, live: Map<string, LiveR
   await idx.syncVendors(ctx);
   const w = where();
   if (flag(p, 'flagged')) add(w, 'flagged = 1');
+  const ids = idList(p, 'ids');
+  if (ids) inList(w, 'id', ids);
   like(w, ['name', 'id'], param(p, 'q'));
   return out(q, idx.page<Vendor>('vendors', VENDORS, 'id', w, q));
 }
@@ -91,6 +110,8 @@ export function listInboxPage(ctx: WorkspaceCtx, live: Map<string, LiveRun>, p: 
   const w = where();
   const vendorId = param(p, 'vendorId');
   if (vendorId) add(w, 'vendorId = ?', vendorId);
+  const vendors = idList(p, 'vendors');
+  if (vendors) inList(w, 'vendorId', vendors);
   if (flag(p, 'flagged')) add(w, 'flagged = 1');
   like(w, ['subject', 'fromAddr'], param(p, 'q'));
   return out(q, idx.page<InboxItem>('inbox', INBOX, 'id', w, q));

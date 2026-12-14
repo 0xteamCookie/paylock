@@ -269,3 +269,33 @@ describe('GET /events', () => {
     ac.abort();
   });
 });
+
+describe('by-id scoping for the run review', () => {
+  it('GET /runs/:id returns one summary shaped like a list item, 404 when unknown', async () => {
+    const id = fx.runIds[3]!;
+    const one = await get(`/runs/${id}`);
+    expect(one.status).toBe(200);
+    const listed = (await page<{ id: string }>('/runs?limit=200')).items.find((r) => r.id === id);
+    expect(one.body).toEqual(listed);
+    expect((await get('/runs/20200101000000-nope00')).status).toBe(404);
+    expect((await get('/runs/..%2Fetc')).status).toBe(404);
+  });
+  it('filters /vendors by ids and keeps the old behaviour without it', async () => {
+    const [a, b] = fx.vendorIds;
+    const r = await page<{ id: string }>(`/vendors?limit=50&ids=${a},${b},V99999`);
+    expect(r.items.map((v) => v.id).sort()).toEqual([a, b].sort());
+    expect(r.total).toBe(2);
+    expect((await page('/vendors?limit=1')).total).toBe(SIZE.vendors);
+  });
+  it('filters /inbox by vendors', async () => {
+    const r = await page<{ vendorId: string }>('/inbox?limit=200&vendors=V00001,V00002');
+    expect(r.items.length).toBeGreaterThan(0);
+    expect(r.items.every((m) => ['V00001', 'V00002'].includes(m.vendorId))).toBe(true);
+    expect((await page('/inbox?limit=1')).total).toBe(500);
+  });
+  it('caps an id filter at 200 ids', async () => {
+    const many = Array.from({ length: 201 }, (_, i) => `V${i}`).join(',');
+    expect((await get(`/vendors?ids=${many}`)).status).toBe(400);
+    expect((await get(`/inbox?vendors=${many}`)).status).toBe(400);
+  });
+});

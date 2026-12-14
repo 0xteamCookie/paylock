@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useSyncExternalStore, type ReactNode } from 'react';
-import { api } from '../../lib/api';
+import { api, pagedRaw } from '../../lib/api';
 import { dateTime, dur, mask, money, moneyList, reasonLabel, shortCode, signalLabel, usd } from '../../lib/format';
 import { useLoad } from '../../lib/load';
 import { railLabel } from '../../lib/labels';
@@ -205,11 +205,9 @@ function Panel({ children }: { children: ReactNode }) {
 
 export function RunReview({ id }: { id: string }) {
   const s = useSession(id);
-  const runs = useLoad(() => api.listRuns(), [id, s.status]);
+  const runs = useLoad(() => pagedRaw.run(id), [id, s.status]);
   const result = useResult(id, s);
   const payouts = useLoad(() => api.runPayouts(id).catch(() => []), [id, s.approvals.map((a) => a.state).join(',')], 5000);
-  const vendors = useLoad(() => api.listVendors().catch(() => [] as Vendor[]), []);
-  const inbox = useLoad(() => api.listInbox().catch(() => [] as InboxItem[]), []);
   const settings = useLoad(() => api.getSettings(), []);
   const [row, setRow] = useUrlState('row');
   const [payParam, setPayParam] = useUrlState('payout');
@@ -217,12 +215,15 @@ export function RunReview({ id }: { id: string }) {
   const [, setTab] = useUrlState('tab');
   const docked = useDocked();
 
-  const sum = runs.data?.find((r) => r.id === id);
+  const sum = runs.data ?? undefined;
   const data = result.data ?? null;
   const status: RunStatus = sum?.status ?? statusOf(s);
-  const name = sum?.name ?? (runs.data ? 'Run' : '…');
+  const name = sum?.name ?? (runs.data !== undefined ? 'Run' : '…');
 
   const decisions = useMemo(() => data?.result.decisions ?? [], [data]);
+  const vendorKey = useMemo(() => [...new Set(decisions.map((d) => d.vendorId))].sort().join(','), [decisions]);
+  const vendors = useLoad(() => (vendorKey ? pagedRaw.vendorsByIds(vendorKey.split(',')).catch(() => [] as Vendor[]) : Promise.resolve([] as Vendor[])), [vendorKey]);
+  const inbox = useLoad(() => (vendorKey ? pagedRaw.inboxByVendors(vendorKey.split(',')).catch(() => [] as InboxItem[]) : Promise.resolve([] as InboxItem[])), [vendorKey]);
   const byRow = useMemo(() => new Map(decisions.map((d) => [d.rowId, d])), [decisions]);
   const firstHold = decisions.find((d) => d.decision === 'HOLD' && d.hits.some((h) => h.code === 'UNVERIFIED_BANK_CHANGE')) ?? decisions.find((d) => d.decision === 'HOLD') ?? decisions[0];
   const picked = row !== null ? byRow.get(Number(row)) : undefined;
@@ -260,11 +261,11 @@ export function RunReview({ id }: { id: string }) {
 
   useEffect(() => { if (s.error) toast.error(s.error); }, [s.error]);
 
-  if (runs.data && !sum && s.status !== 'idle' && s.status !== 'starting' && s.noSession) {
+  if (runs.data === null && s.status !== 'idle' && s.status !== 'starting' && s.noSession) {
     return (<><Head crumbs={[['Runs', '/app/runs'], [id]]} title="Run not found" /><div className="pn"><EmptyState title="This run is not in the workspace." action={<Link className="ui-btn ui-btn-secondary ui-btn-md" to="/app/runs">Back to runs</Link>}>It may have been removed, or the link is wrong.</EmptyState></div></>);
   }
 
-  if (runs.error && !runs.data) {
+  if (runs.error && runs.data === undefined) {
     return (<><Head crumbs={[['Runs', '/app/runs'], [id]]} title="Run review" /><Banner tone="error" title="Could not load this run." onRetry={() => { runs.reload(); result.reload(); }}>{runs.error}</Banner></>);
   }
 

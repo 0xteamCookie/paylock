@@ -1,4 +1,4 @@
-// The workspace routes: GET /workspace, /runs, /runs/:id/payouts, /payouts, /audit, /vendors, /inbox, /notifications,
+// The workspace routes: GET /workspace, /runs, /runs/:id, /runs/:id/payouts, /payouts, /audit, /vendors, /inbox, /notifications,
 // POST /notifications/:id/read, GET and PUT /settings. See the contract in types.ts. Returns false when the path is not ours.
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { RUN_ID_RE } from '../../../mcp/src/store.js';
@@ -70,12 +70,17 @@ export async function workspaceRoute(ctx: WorkspaceCtx, h: RouteHelpers, req: In
 
   if (get && url.pathname === '/me') return h.json(res, 200, { ...h.user, workspace: (await readSettings(ctx)).workspaceName }), true;
   if (get && url.pathname === '/workspace') return h.json(res, 200, await workspace(ctx)), true;
-  if (get && ['/runs', '/payouts', '/audit', '/approvals', '/vendors', '/inbox', '/notifications'].includes(url.pathname) || (get && a === 'runs' && b && c === 'payouts' && parts.length === 3)) {
+  if (get && ['/runs', '/payouts', '/audit', '/approvals', '/vendors', '/inbox', '/notifications'].includes(url.pathname) || (get && a === 'runs' && b && (parts.length === 2 || (c === 'payouts' && parts.length === 3)))) {
     const p = url.searchParams;
     const live = h.live();
     try {
       switch (a) {
         case 'runs':
+          if (b && parts.length === 2) {
+            const one = listRuns(ctx, live, new URLSearchParams({ ids: b, format: 'array' }));
+            const hit = Array.isArray(one) ? one[0] : one.items[0];
+            return h.json(res, hit ? 200 : 404, hit ?? { error: 'Unknown run.' }), true;
+          }
           if (b) {
             if (!RUN_ID_RE.test(b) || !existsSync(path.join(ctx.runsDir, b))) return h.json(res, 404, { error: 'Unknown run.' }), true;
             return h.json(res, 200, listPayouts(ctx, live, p, b)), true;
