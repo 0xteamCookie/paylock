@@ -14,6 +14,7 @@ import {
   validateIban, validateIfsc,
 } from './deps.js';
 import { makeSourceText, parseStatementCsv, parseStatementDate, parseStatementPdfLines, readDocText, rel, resolveCaseFile } from './docs.js';
+import { writeProvisional } from './board.js';
 import { buildCard, releasableRowIds } from './card.js';
 import { proposeDecisions, readDecisions } from './gate.js';
 import { sendSupplierMail, type MailOptions } from './mail.js';
@@ -190,6 +191,7 @@ export function createPaylockServer(ctx: ServerContext = {}): McpServer {
         store.setCase(input);
       }
       appendAudit(store.runDir, id, 'events', { kind: reused ? 'case_reloaded' : 'case_loaded', caseDir: abs });
+      writeProvisional(store.runDir, id, input);
       return ok({
         runId: id,
         reused: reused || undefined,

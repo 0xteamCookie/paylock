@@ -14,7 +14,7 @@ import type {
   PaymentDecision, ReasonCode, RunResult, StatementReconciliation,
 } from '../../core/src/types.js';
 import { emailRiskSignals } from './deps.js';
-import { normText } from './util.js';
+import { normText, ToolFail } from './util.js';
 
 export interface Proposal {
   rowId: number;
@@ -39,6 +39,8 @@ export interface GateOptions {
   /** Rows the agent put on hold with hold_payment: always final HOLD. */
   holds?: Map<number, string>;
   reconciliations?: StatementReconciliation[];
+  /** Who wrote this decision set. Default 'agent'. */
+  finalisedBy?: 'agent' | 'watchdog';
   deps: GateDeps;
 }
 
@@ -143,6 +145,17 @@ function hitKey(h: CheckHit): string {
 }
 
 export async function proposeDecisions(o: GateOptions): Promise<GateOutput> {
+  // Once the watchdog has finalised a run, a late proposal from the stopped agent must not replace it.
+  const existing = path.join(o.runDir, 'decisions.json');
+  if (fs.existsSync(existing)) {
+    try {
+      if ((JSON.parse(fs.readFileSync(existing, 'utf8')) as { finalisedBy?: string }).finalisedBy === 'watchdog') {
+        throw new ToolFail('This run was already finalised by the watchdog.', 'Do not retry. Finish with a short summary.');
+      }
+    } catch (e) {
+      if (e instanceof ToolFail) throw e;
+    }
+  }
   const { accepted: verified, rejected } = await verifyFindings(o.findings, o.deps.getSourceText);
 
   // Findings that can only add a hold need a code signal; the rest are kept as they are.
@@ -256,6 +269,8 @@ export async function proposeDecisions(o: GateOptions): Promise<GateOutput> {
   fs.writeFileSync(decisionsFile, JSON.stringify({
     runId: o.runId,
     writtenAt: new Date().toISOString(),
+    stage: 'final',
+    finalisedBy: o.finalisedBy ?? 'agent',
     result,
     overrides,
     rejectedFindings: rejected,
@@ -272,6 +287,8 @@ export async function proposeDecisions(o: GateOptions): Promise<GateOutput> {
 export interface DecisionsFile {
   runId: string;
   writtenAt: string;
+  stage?: 'final';
+  finalisedBy?: 'agent' | 'watchdog';
   result: RunResult;
   overrides: GateVerdict['overrides'];
   rejectedFindings: GateVerdict['rejectedFindings'];
