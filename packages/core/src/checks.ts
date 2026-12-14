@@ -2,6 +2,7 @@
 import { TDS_194Q_ANNUAL_THRESHOLD } from './policy.js';
 import { daysBetween, addDays, financialYear, formatMoney, normaliseInvoiceNo, parseDate, validateBic, validateGstin, validateIban, validateIfsc } from './parse.js';
 import { PRIMARY_ORDER } from './types.js';
+import { SOCIAL_HOLD_SIGNALS, vendorEmailSignals } from './risk.js';
 import type {
   AgentFinding, CaseInput, CheckHit, CheckId, DecisionKind, InputProblem, InvoiceExtraction, LedgerEntry,
   Minor, PaymentDecision, PaymentRow, Policy, ReasonCode, RunResult, Severity, SourceRef, Vendor,
@@ -286,6 +287,35 @@ export function runChecks(input: CaseInput, ctx: { findings: AgentFinding[]; ext
     });
   }
 
+  // Code hits from the inbox (C14, C15). No model needed. URGENCY, SECRECY, AUTHORITY and DOMAIN_MISMATCH alone never hold.
+  const codeBankChangeVendors = new Set<string>();
+  for (const v of input.vendors) {
+    const sigs = vendorEmailSignals(input.inbox, v);
+    if (!sigs.length) continue;
+    const vRows = rows.filter((r) => key(r.p.vendorId) === key(v.vendorId));
+    const social = sigs.filter((s) => SOCIAL_HOLD_SIGNALS.has(s.code));
+    const bank = sigs.filter((s) => s.code === 'BANK_CHANGE_LANGUAGE');
+    if (bank.length) codeBankChangeVendors.add(key(v.vendorId));
+    for (const r of vRows) {
+      if (social.length) {
+        const first = social[0]!;
+        const codes = [...new Set(social.map((s) => s.code))].join(', ');
+        add(r, mk('C15', 'SOCIAL_ENGINEERING', 'hold',
+          `An email from or imitating ${v.name} (${first.msg.fromAddress}, domain ${first.msg.fromDomain}) shows ${codes}. ${first.detail}`,
+          social.map((s) => s.msg.source)));
+      }
+      for (const b of bank) {
+        const reqDate = toIso(b.msg.date);
+        if (v.bankVerifiedOn && reqDate && v.bankVerifiedOn >= reqDate) continue;
+        const phone = v.phone ? ` Call back on the phone on file (${v.phone}), not a number from the message.` : ' Call back on the phone on file, not a number from the message.';
+        add(r, mk('C14', 'UNVERIFIED_BANK_CHANGE', 'hold',
+          `An email from ${b.msg.fromAddress} (${b.msg.fromDomain}) asks to change bank details${reqDate ? ` on ${reqDate}` : ''} and the bank details were ${v.bankVerifiedOn ? `last verified on ${v.bankVerifiedOn}, before the request` : 'never verified'}. ${b.detail}${phone}`,
+          [b.msg.source]));
+        break;
+      }
+    }
+  }
+
   // Agent findings: dispute, bank change, social engineering (these can only add holds)
   const rowsOfVendor = (vendorId: string | undefined) => (vendorId ? rows.filter((r) => key(r.p.vendorId) === key(vendorId)) : []);
   for (const f of findings) {
@@ -321,7 +351,7 @@ export function runChecks(input: CaseInput, ctx: { findings: AgentFinding[]; ext
     }
   }
   // W_BANK_UNVERIFIED: only a warning when there is no bank change request
-  const bankChangeVendors = new Set(findings.filter((f) => f.kind === 'bank_change_request' && f.vendorId).map((f) => key(f.vendorId!)));
+  const bankChangeVendors = new Set([...findings.filter((f) => f.kind === 'bank_change_request' && f.vendorId).map((f) => key(f.vendorId!)), ...codeBankChangeVendors]);
   for (const r of rows) {
     if (r.vendor && !r.vendor.bankVerifiedOn && !bankChangeVendors.has(key(r.vendor.vendorId))) {
       add(r, mk('C14', 'W_BANK_UNVERIFIED', 'flag', `${r.vendor.name}'s bank details have never been verified.`, [{ ...r.vendor.source, column: 'bank_verified_on' }]));
