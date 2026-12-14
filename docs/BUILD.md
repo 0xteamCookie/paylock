@@ -1,0 +1,101 @@
+# Paylock build rules (for every builder)
+
+Design source of truth: `C:/Projects/NOV-2026/forge-hk/notes/finale/03-paylock-design-v3.md`. Read sections A–L. **Section K overrides anything earlier in the file.**
+
+Shared types: `packages/core/src/types.ts`. Do not change them without asking the orchestrator. If you need a field, say so in your report.
+
+## Package boundaries and public APIs
+
+The names below are fixed. Code against them even before they exist.
+
+### `@paylock/core` (pure, no I/O except `loadCase`)
+
+```ts
+loadCase(caseDir: string, opts?: { policyOverrides?: Partial<Policy> }): Promise<CaseInput>
+// Reads payment_run / vendors / ledger as CSV or XLSX, policy.yaml and inbox/*.eml|*.txt.
+// For .eml it uses @paylock/docs parseEml.
+// Maps column aliases (Tally, Zoho, QuickBooks, Xero, SAP names) to the canonical shape.
+// Unmappable required columns become InputProblem entries. It never throws on bad data.
+defaultPolicy(runDate?: string): Policy
+runChecks(input: CaseInput, ctx: { findings: AgentFinding[]; extractions: InvoiceExtraction[] }): RunResult
+// All C01–C27 rules, precedence, payable maths, TDS, credit notes and flags. Deterministic.
+reconcileStatement(input: CaseInput, vendorId: string, statement: StatementLine[], statementFile: string): StatementReconciliation
+normaliseInvoiceNo(s: string): string
+validateIfsc(s: string): boolean
+validateIban(s: string): boolean
+validateGstin(s: string): { ok: boolean; stateCode?: string; pan?: string; problems: string[] }
+parseMoney(s: string, currency?: Currency): Minor | undefined   // "1,23,456.50", "₹ 1,23,456", "123456.5"
+parseDate(s: string): IsoDate | undefined                      // DD-MM-YYYY first
+formatMoney(m: Minor, c: Currency): string                     // "₹1,23,456.50"
+```
+
+### `@paylock/docs` (document and email handling, no model calls)
+
+```ts
+parseEml(path: string, caseDir: string): Promise<InboxMessage>   // also .txt with From:/Date:/Subject: lines
+extractPdfText(path: string): Promise<{ pages: string[]; hasTextLayer: boolean }>
+extractInvoiceFromText(file: string, pages: string[]): InvoiceExtraction   // regex/heuristic first pass
+validateExtraction(ex: InvoiceExtraction, pages: string[] | null): InvoiceExtraction
+// Code re-check: arithmetic, GSTIN, PAN-in-GSTIN, and quotes present in the text. Sets validated/problems.
+domainSimilarity(a: string, b: string): { distance: number; lookalike: boolean; reason?: string }
+emailRiskSignals(msg: InboxMessage, vendor?: Vendor): { code: string; detail: string }[]
+// e.g. reply-to differs, lookalike domain, urgency or secrecy words, instructions to an AI or to skip checks
+```
+
+### `@paylock/mcp` (MCP server "paylock", streamable HTTP on 127.0.0.1:8787/mcp)
+
+- Read tools:
+  - `load_case`
+  - `list_payments`
+  - `get_vendor`
+  - `vendor_history`
+  - `list_documents`
+  - `read_document`: text pages, or `needs_vision` plus a file path
+  - `record_extraction`
+  - `parse_email`
+  - `run_checks`
+  - `reconcile_statement`
+  - `get_evidence`
+- Decide tool: `propose_decisions`. It runs the gate and writes `.runs/<runId>/decisions.json` before any approval.
+- Write tools (annotated `destructiveHint: true`):
+  - `release_payments`
+  - `send_supplier_query`
+  - `update_vendor_bank`
+- Safe tool: `hold_payment`.
+- Every result is at most about 8 KB. Paginate with `cursor`.
+- State lives in SQLite (`node:sqlite`) under `.runs/`.
+- Bank adapter interface: `mock | cashfree` (plus Wise for GBP/EUR).
+
+### `@paylock/agent` (TrueForge integration)
+
+- `startTrueForge()`
+- `registerProvider()`
+- `registerMcp()`
+- `ensureAgent()`
+- `runCase(caseDir, opts)`: streams events, answers approvals through a callback, returns `RunResult` plus session id and cost.
+- CLI: `npm run run-case -- <caseDir> [--auto-approve]`.
+
+### `apps/web`
+
+- Vite + React.
+- Talks to a small local API (served by `@paylock/agent`, port 8788) plus TrueForge directly, via `@truefoundry/trueforge-ui` for chat and approvals.
+
+## Conventions
+
+- **TypeScript, ESM, run with `tsx`.** No build step.
+- Strict TS: `npx tsc -p tsconfig.json --noEmit` must pass.
+- Tests use vitest under `packages/<pkg>/test/*.test.ts`. Run with `npx vitest run packages/<pkg>`.
+- **Money:** integer minor units only. Never use floats for money.
+- **No model calls outside TrueForge.** No package other than the TrueForge session may call an LLM or the gateway.
+- **Secrets:**
+  - Never print, log or commit keys.
+  - Read them from `process.env`; the root `.env` is loaded by the agent package.
+  - The Daytona key's name is `DAYTON_API_KEY` (spelled that way on purpose).
+- **Dependencies:** they are already installed. Do not run `npm install` without asking the orchestrator; concurrent installs break the lockfile. If you need a package, name it in your report.
+- **Git:** do not commit. The orchestrator commits after review.
+- **Writing:**
+  - plain, short comments;
+  - user-facing text a clerk understands;
+  - no emojis;
+  - never mention AI tools in code or docs.
+- **Paths:** Windows 11 with Git Bash. Use `path.join`, and don't assume `/tmp`.

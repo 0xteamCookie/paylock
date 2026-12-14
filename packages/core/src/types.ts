@@ -303,6 +303,16 @@ export type ReconClass =
   | 'AMOUNT_DIFFERENCE'
   | 'DISPUTED';
 
+/** One line of a supplier statement. type is the supplier's own label (OPENING, INV, CN, DN, PMT ...). */
+export interface StatementLine {
+  date: IsoDate;
+  docNo: string;
+  type: string;
+  amount: Minor; // positive figure; the type gives the direction
+  balance?: Minor; // running balance if the statement shows one
+  source: SourceRef;
+}
+
 export interface StatementReconciliation {
   vendorId: string;
   statementFile: string;

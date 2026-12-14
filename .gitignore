@@ -8,3 +8,6 @@ dist/
 coverage/
 *.log
 .DS_Store
+
+# Private planning context (not published)
+notes/
