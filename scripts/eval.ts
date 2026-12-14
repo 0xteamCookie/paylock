@@ -1,13 +1,16 @@
-// Eval harness: npm run eval [-- --mode rules|agent] [--cases "cases/*"]
+// Eval harness: npm run eval [-- --mode rules|agent] [--cases "cases/*"] [--no-start-services]
 //   rules: the rules-only baseline. loadCase + runChecks from @paylock/core, no agent findings, and only
 //          extractions that come from a PDF text layer (scans and photos are not read).
 //   agent: runCase from @paylock/agent with auto-approve, then reads .runs/<runId>/decisions.json.
+// Services: by default the MCP server (and TrueForge in agent mode) are started when not already running and
+// stopped afterwards. Pass --no-start-services to use only what you started yourself.
 // Core, docs and agent are built by other people, so they are imported by name at run time.
 import { mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import type { ExpectedCase, ReasonCode } from '../packages/core/src/types.js';
+import { startServices } from './lib/services.js';
 import { scoreCase, sumScores } from './lib/score.js';
 import type { ActualDecision, CaseScore, Totals } from './lib/score.js';
 
@@ -156,7 +159,10 @@ function printTable(results: CaseResult[], totals: Totals): void {
 }
 
 async function main(): Promise<void> {
-  const { values } = parseArgs({ options: { mode: { type: 'string' }, cases: { type: 'string' }, 'out-dir': { type: 'string' } } });
+  const { values } = parseArgs({
+    options: { mode: { type: 'string' }, cases: { type: 'string' }, 'out-dir': { type: 'string' }, 'start-services': { type: 'boolean', default: true } },
+    allowNegative: true,
+  });
   const mode = values.mode ?? 'rules';
   if (mode !== 'rules' && mode !== 'agent') throw new Error(`--mode must be rules or agent, got "${mode}"`);
   const pattern = values.cases ?? 'cases/*';
@@ -164,23 +170,35 @@ async function main(): Promise<void> {
   if (dirs.length === 0) throw new Error(`no cases match "${pattern}" (a case folder needs expected.json)`);
   console.log(`mode=${mode}  cases=${dirs.length}  pattern=${pattern}\n`);
 
+  // Rules mode needs no services; agent mode needs the MCP server and TrueForge.
+  const services = mode === 'agent' && values['start-services'] ? await startServices({ mcp: true, trueforge: true }) : undefined;
+  const stopServices = () => services?.stop() ?? Promise.resolve();
+  for (const sig of ['SIGINT', 'SIGTERM'] as const) {
+    process.once(sig, () => void stopServices().finally(() => process.exit(130)));
+  }
+
   const results: CaseResult[] = [];
-  for (const dir of dirs) {
-    const exp = JSON.parse(await readFile(path.join(dir, 'expected.json'), 'utf8')) as ExpectedCase;
-    const t0 = Date.now();
-    let out: RunOutput = { decisions: [] };
-    let error: string | undefined;
-    try {
-      out = mode === 'rules' ? await runRules(dir) : await runAgent(dir);
-    } catch (e) {
-      error = (e as Error).message;
-      console.error(`${exp.caseId}: ${error}`);
+  try {
+    for (const dir of dirs) {
+      const exp = JSON.parse(await readFile(path.join(dir, 'expected.json'), 'utf8')) as ExpectedCase;
+      const t0 = Date.now();
+      let out: RunOutput = { decisions: [] };
+      let error: string | undefined;
+      try {
+        out = mode === 'rules' ? await runRules(dir) : await runAgent(dir);
+      } catch (e) {
+        error = (e as Error).message;
+        console.error(`${exp.caseId}: ${error}`);
+      }
+      const seconds = (Date.now() - t0) / 1000;
+      results.push({
+        caseId: exp.caseId, kind: exp.kind, heldOut: !!exp.heldOut, dir: path.relative(root, dir), score: scoreCase(exp, out.decisions, out.runFlags), seconds,
+        cost: out.cost, error, note: out.note,
+      });
     }
-    const seconds = (Date.now() - t0) / 1000;
-    results.push({
-      caseId: exp.caseId, kind: exp.kind, heldOut: !!exp.heldOut, dir: path.relative(root, dir), score: scoreCase(exp, out.decisions, out.runFlags), seconds,
-      cost: out.cost, error, note: out.note,
-    });
+
+  } finally {
+    await stopServices();
   }
 
   const totals = sumScores(results);
