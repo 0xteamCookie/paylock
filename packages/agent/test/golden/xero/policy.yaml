@@ -1,0 +1,8 @@
+# Written by the Xero sync from the workspace settings.
+home_country: GB
+run_date: "2026-12-14"
+new_vendor_days: 30
+new_vendor_limit:
+  GBP: 10000
+  EUR: 10000
+  USD: 12000

@@ -109,6 +109,19 @@ npm run eval -- --mode agent --cases case-03,heldout-* --model tfgateway/opus
 
 During an agent run each finished case prints its cost and the running total. The summary shows total cost, cost per run and time. All of it, plus the repeat agreement, is saved in `eval-results/<time>.json`.
 
+## Xero connector
+
+`packages/agent/src/connectors/xero/`. Paylock pulls bills that are ready to pay (ACCPAY, AUTHORISED), checks them, and writes the outcome back after a person signs.
+
+- **Env:** `XERO_CLIENT_ID`, `XERO_CLIENT_SECRET`, `XERO_REDIRECT_URI` (default `http://localhost:8798/connect/xero/callback`, must match the Xero app exactly, so run the API with `PAYLOCK_API_PORT=8798` while connecting).
+- **Scopes:** granular only (`accounting.invoices`, `payments`, `contacts`, `attachments`, `settings.read`, plus `offline_access`). Not `accounting.transactions`.
+- **Routes (agent API):** `GET /connect/xero`, `GET /connect/xero/callback`, `GET /connect/xero/status`, `POST /connect/xero/disconnect`, `POST /connect/xero/sync` (returns `{caseDir, bills, vendors}`; start a run with `POST /runs {caseDir}`), `POST /connect/xero/writeback {runId, caseDir}` (retry).
+- **Files (gitignored):** `data/xero-tokens.json` (mode 600; the refresh token rotates on every use), `data/xero-bank-master.json` (bank details Paylock last verified per contact), `data/xero-inbox/*.eml`, `uploads/xero/<time>/` (synced case folders, each with `source.json`).
+- **Bank details:** `Contact.BankAccountDetails` is written as `IBAN GB29NWBK60161331926819 BIC NWBKGB2L`, `SC 601613 AC 31926819` or `ABA 021000021 AC 123456789`; the parser also accepts looser text. vendors.csv uses the verified record in `xero-bank-master.json`, payment_run.csv uses what Xero holds now, so a changed account is a bank mismatch. `POST /connect/xero/sync {"adoptBank": true}` records today's details as verified for contacts with no record.
+- **Write-back:** `xeroAfterRun` (called from `startRun` in api.ts when a run ends) writes a Payment for released and adjusted rows that have a payout, a History note for adjusted rows, and `HELD: <reason>, Paylock run <id>` for held rows. Runs whose case folder has no `source.json` are ignored. Each row is written once.
+- **Limits:** 60 calls/min and 5 concurrent (queued), 429 back-off from `Retry-After`, 950 calls/day cap, 60 s GET cache.
+- **Demo data:** `npm run xero:seed` creates the demo set (records tagged `PL-`); `npm run xero:reset-seed` voids it. The Demo Company resets every 28 days: reconnect and seed again.
+
 ## Conventions
 
 - **TypeScript, ESM, run with `tsx`.** No build step.

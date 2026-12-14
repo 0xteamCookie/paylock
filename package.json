@@ -30,6 +30,8 @@
     "new-case": "tsx scripts/new-case.ts",
     "submission": "tsx scripts/submission.ts",
     "gen-suite": "tsx scripts/gen-suite.ts",
+    "xero:seed": "tsx packages/agent/src/connectors/xero/seedCli.ts seed",
+    "xero:reset-seed": "tsx packages/agent/src/connectors/xero/seedCli.ts reset",
     "sandbox:check": "tsx --env-file-if-exists=.env scripts/sandbox-check.ts"
   },
   "devDependencies": {
