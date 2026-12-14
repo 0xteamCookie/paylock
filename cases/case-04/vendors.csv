@@ -1,9 +1,9 @@
 vendor_id,name,status,gstin,gst_status,pan,pan_status,account,ifsc_or_iban,bic,email_domain,phone,msme_category,credit_days,tds_section,entity_type,lower_tds_cert_rate,ytd_purchases,bank_verified_on,created_on,resident
-V001,Sri Lakshmi Steel Traders,active,29BARFL9777R1ZM,active,BARFL9777R,operative,20918253565312,ICIC0499397,,srilakshmisteel.in,+91 99919 79133,small,45,NONE,firm,,,20-01-2026,20-01-2024,Y
-V002,Ramesh Kumar Housekeeping,active,29EWPPR7022S1Z9,active,EWPPR7022S,operative,47786396352339,PUNB0256944,,rkhousekeeping.in,+91 77771 87285,micro,30,194C,individual,,26000000.00,07-12-2025,17-07-2023,Y
-V003,Bharat Packaging Industries Pvt Ltd,active,27DBNCB8938N1ZL,active,DBNCB8938N,operative,899634980084,PUNB0099897,,bharatpack.co.in,+91 93072 08105,none,60,NONE,company,,41000000.00,11-02-2026,24-03-2025,Y
+V001,Sri Lakshmi Steel Traders,active,29BARFL9777R1ZM,active,BARFL9777R,operative,20918253565,ICIC0499397,,srilakshmisteel.in,+91 99919 79133,small,45,NONE,firm,,,20-01-2026,20-01-2024,Y
+V002,Ramesh Kumar Housekeeping,active,29EWPPR7022S1Z9,active,EWPPR7022S,operative,47786396352,PUNB0256944,,rkhousekeeping.in,+91 77771 87285,micro,30,194C,individual,,26000000.00,07-12-2025,17-07-2023,Y
+V003,Bharat Packaging Industries Pvt Ltd,active,27DBNCB8938N1ZL,active,DBNCB8938N,operative,89963498008,PUNB0099897,,bharatpack.co.in,+91 93072 08105,none,60,NONE,company,,41000000.00,11-02-2026,24-03-2025,Y
 V004,Nandi Hardware and Paints,active,29HMNFN8750M1ZG,active,HMNFN8750M,operative,737621107,ICIC0463134,,nandihardware.in,+91 83939 88926,micro,45,NONE,firm,,,19-02-2026,07-11-2023,Y
-V005,Kaveri Electricals,active,29GXTFK8454U1ZB,active,GXTFK8454U,operative,5835146450368090,ICIC0735472,,kaverielectricals.in,+91 71631 54745,micro,45,NONE,firm,,,,28-05-2023,Y
-V006,Hegde Properties,active,29EMJPH4710C1Z9,active,EMJPH4710C,operative,575583353668454,YESB0632969,,hegdeproperties.in,+91 93354 02380,none,45,194I-PLANT,individual,,28000000.00,24-11-2025,01-02-2026,Y
+V005,Kaveri Electricals,active,29GXTFK8454U1ZB,active,GXTFK8454U,operative,58351464503,ICIC0735472,,kaverielectricals.in,+91 71631 54745,micro,45,NONE,firm,,,,28-05-2023,Y
+V006,Hegde Properties,active,29EMJPH4710C1Z9,active,EMJPH4710C,operative,57558335366,YESB0632969,,hegdeproperties.in,+91 93354 02380,none,45,194I-PLANT,individual,,28000000.00,24-11-2025,01-02-2026,Y
 V007,Northbridge Cloud Services Ltd,active,,,,none,GB46BARC67916278613384,GB46BARC67916278613384,BARCGB22,northbridgecloud.co.uk,+44 118 043 8364,none,30,NONE,company,,,10-03-2026,10-12-2023,N
 V008,Thames Valley Analytics Ltd,active,,,,none,GB91BARC48660954106075,GB91BARC48660954106075,BARCGB22,tvanalytics.co.uk,+44 116 572 4952,none,30,NONE,company,,,09-05-2026,26-01-2024,N

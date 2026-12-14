@@ -1,10 +1,10 @@
 vendor_id,name,status,gstin,gst_status,pan,pan_status,account,ifsc_or_iban,bic,email_domain,phone,msme_category,credit_days,tds_section,entity_type,lower_tds_cert_rate,ytd_purchases,bank_verified_on,created_on,resident
-V001,Cloudnine Hosting Services,active,27GVVFC6769R1ZP,active,GVVFC6769R,operative,191840252940110,UTIB0146950,,cloudninehosting.in,+91 91409 61702,none,30,194J-TECH,firm,,,02-07-2026,19-10-2023,Y
+V001,Cloudnine Hosting Services,active,27GVVFC6769R1ZP,active,GVVFC6769R,operative,19184025294,UTIB0146950,,cloudninehosting.in,+91 91409 61702,none,30,194J-TECH,firm,,,02-07-2026,19-10-2023,Y
 V002,Mehta Chemicals Pvt Ltd,active,27BVOCM6610H1Z2,active,BVOCM6610H,operative,53524233157,HDFC0823002,,mehtachem.com,+91 71360 18840,medium,30,NONE,company,,,,30-01-2025,Y
 V003,Sunrise Sales Agency,active,29XFTFS9687G1Z3,active,XFTFS9687G,operative,45282128117,KKBK0108416,,sunrisesales.in,+91 94767 38275,none,60,194H,firm,,,16-06-2026,24-01-2023,Y
-V004,Sri Lakshmi Steel Traders,active,29SCLFL1049F1ZN,active,SCLFL1049F,operative,913650206367,SBIN0315558,,srilakshmisteel.in,+91 69736 50570,small,45,NONE,firm,,,04-10-2025,26-02-2023,Y
-V005,Quantum Data Systems Pvt Ltd,active,09LYNCQ6539Q1ZM,active,LYNCQ6539Q,operative,3913476554083738,CNRB0982861,,quantumdata.co.in,+91 86994 53652,none,45,194J-TECH,company,0.5,,24-10-2025,18-07-2024,Y
+V004,Sri Lakshmi Steel Traders,active,29SCLFL1049F1ZN,active,SCLFL1049F,operative,91365020636,SBIN0315558,,srilakshmisteel.in,+91 69736 50570,small,45,NONE,firm,,,04-10-2025,26-02-2023,Y
+V005,Quantum Data Systems Pvt Ltd,active,09LYNCQ6539Q1ZM,active,LYNCQ6539Q,operative,39134765540,CNRB0982861,,quantumdata.co.in,+91 86994 53652,none,45,194J-TECH,company,0.5,,24-10-2025,18-07-2024,Y
 V006,Ganga Textiles Mills,active,19EDZFG6174D1ZJ,active,EDZFG6174D,operative,699783115,UTIB0823376,,gangatextiles.in,+91 94455 24398,none,45,NONE,firm,,,04-01-2026,13-02-2025,Y
-V007,Gujarat Polymers Ltd,active,24RYJCG7723X1ZS,active,RYJCG7723X,operative,3303586198769,SBIN0991027,,gujaratpolymers.com,+91 80907 83320,none,60,NONE,company,,,,01-11-2023,Y
+V007,Gujarat Polymers Ltd,active,24RYJCG7723X1ZS,active,RYJCG7723X,operative,33035861987,SBIN0991027,,gujaratpolymers.com,+91 80907 83320,none,60,NONE,company,,,,01-11-2023,Y
 V008,Northbridge Cloud Services Ltd,active,,,,none,GB08LOYD12795460915031,GB08LOYD12795460915031,LOYDGB2L,northbridgecloud.co.uk,+44 118 828 0700,none,30,NONE,company,,,24-05-2026,21-06-2023,N
 V009,Thames Valley Analytics Ltd,active,,,,none,GB47NWBK99990260759857,GB47NWBK99990260759857,NWBKGB2L,tvanalytics.co.uk,+44 117 671 1020,none,30,NONE,company,,,13-01-2026,27-08-2024,N

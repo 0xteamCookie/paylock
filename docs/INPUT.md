@@ -19,7 +19,9 @@ my-case/
 ```
 
 - `.csv` and `.xlsx` are both accepted for the three required files (first sheet is used for `.xlsx`). The file name may carry a suffix, for example `payment_run_week50.csv`.
-- A file is recognised by its name starting with `payment_run`, `vendors` or `ledger`.
+- Each table is recognised by its header row and content, not its file name. The name is only a tie-break, so `Copy of payment_run (1).csv`, `VENDORS.XLSX` or `export2.csv` all work. `.csv`, `.xlsx` and `.xls` are read. How each file was identified is listed in the mapping notes.
+- A `.zip` is accepted, either as the case path or as a file inside the case folder. It is unpacked next to itself (`<name>_unzipped/`). One top-level folder inside the zip is used as the case folder. Entries with unsafe paths (`..`, absolute) reject the whole zip; the limits are 500 files, 50 MB per file and 200 MB in total.
+- Account numbers must stay exact. A value in scientific notation (`5.01E+13`) or one that lost its last digits makes that payment HOLD with `INPUT_UNCLEAR`: "Account number looks rounded by Excel; re-export the column as text". The same applies to the vendors table. In Excel, format the account, IFSC and phone columns as Text before pasting; `samples/fraud-week-xlsx` shows this.
 - Text is UTF-8. Commas separate CSV columns. A value that contains a comma goes in double quotes.
 
 ## 2. Limits

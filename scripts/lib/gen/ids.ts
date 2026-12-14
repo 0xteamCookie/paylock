@@ -45,7 +45,8 @@ export function makeIfsc(rng: Rng, prefix?: string): { ifsc: string; bankName: s
 }
 
 export function makeAccount(rng: Rng): string {
-  return rng.digits(rng.int(9, 16), true);
+  // Drawn at 9-16 digits so every other value stays as before, then cut to 11: short enough for Excel to keep exactly.
+  return rng.digits(rng.int(9, 16), true).slice(0, 11);
 }
 
 export function makePhone(rng: Rng): string {

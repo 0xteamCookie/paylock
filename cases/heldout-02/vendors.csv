@@ -1,11 +1,11 @@
 vendor_id,name,status,gstin,gst_status,pan,pan_status,account,ifsc_or_iban,bic,email_domain,phone,msme_category,credit_days,tds_section,entity_type,lower_tds_cert_rate,ytd_purchases,bank_verified_on,created_on,resident
-V001,Mehta Chemicals Pvt Ltd,active,27FXDCM3486U1Z2,active,FXDCM3486U,operative,108568754014890,KKBK0217066,,mehtachem.com,+91 80380 54747,medium,30,NONE,company,,,31-05-2026,19-12-2023,Y
-V002,Ganga Textiles Mills,active,19HWVFG7745H1Z6,active,HWVFG7745H,operative,6797956847467748,PUNB0126219,,gangatextiles.in,+91 85153 27781,none,60,NONE,firm,,39000000.00,25-10-2025,27-08-2023,Y
-V003,Anand Fasteners and Tools,active,33ESZFA2804V1ZI,active,ESZFA2804V,operative,67523401347863,INDB0407654,,anandfasteners.in,+91 88383 39093,small,45,NONE,firm,,,23-04-2026,16-08-2024,Y
+V001,Mehta Chemicals Pvt Ltd,active,27FXDCM3486U1Z2,active,FXDCM3486U,operative,10856875401,KKBK0217066,,mehtachem.com,+91 80380 54747,medium,30,NONE,company,,,31-05-2026,19-12-2023,Y
+V002,Ganga Textiles Mills,active,19HWVFG7745H1Z6,active,HWVFG7745H,operative,67979568474,PUNB0126219,,gangatextiles.in,+91 85153 27781,none,60,NONE,firm,,39000000.00,25-10-2025,27-08-2023,Y
+V003,Anand Fasteners and Tools,active,33ESZFA2804V1ZI,active,ESZFA2804V,operative,67523401347,INDB0407654,,anandfasteners.in,+91 88383 39093,small,45,NONE,firm,,,23-04-2026,16-08-2024,Y
 V004,Prakash Warehousing,active,33OFRHP7533B1ZH,active,OFRHP7533B,operative,9299629382,KKBK0440967,,prakashwarehousing.in,+91 74831 74366,none,60,194I-PLANT,huf,,,30-11-2025,05-06-2025,Y
-V005,Cloudnine Hosting Services,active,27KDVFC7183J1Z8,active,KDVFC7183J,operative,324373788703839,UTIB0697879,,cloudninehosting.in,+91 86734 36081,none,60,194J-TECH,firm,,,23-01-2026,30-11-2023,Y
-V006,Sri Lakshmi Steel Traders,active,29PUZFL5394U1Z0,active,PUZFL5394U,operative,6718442393061,UTIB0767204,,srilakshmisteel.in,+91 91595 18367,small,30,NONE,firm,,,11-05-2026,05-12-2024,Y
+V005,Cloudnine Hosting Services,active,27KDVFC7183J1Z8,active,KDVFC7183J,operative,32437378870,UTIB0697879,,cloudninehosting.in,+91 86734 36081,none,60,194J-TECH,firm,,,23-01-2026,30-11-2023,Y
+V006,Sri Lakshmi Steel Traders,active,29PUZFL5394U1Z0,active,PUZFL5394U,operative,67184423930,UTIB0767204,,srilakshmisteel.in,+91 91595 18367,small,30,NONE,firm,,,11-05-2026,05-12-2024,Y
 V007,Northbridge Cloud Services Ltd,active,,,,none,GB25NWBK96744365633721,GB25NWBK96744365633721,NWBKGB2L,northbridgecloud.co.uk,+44 113 047 1750,none,30,NONE,company,,,19-01-2026,10-08-2025,N
 V008,Thames Valley Analytics Ltd,active,,,,none,GB94HBUK06650204158905,GB94HBUK06650204158905,HBUKGB4B,tvanalytics.co.uk,+44 115 634 2097,none,30,NONE,company,,,09-07-2026,28-09-2023,N
-V009,Rajputana Cables Ltd,active,08DQLCR2685P1ZG,active,DQLCR2685P,operative,67523401347863,INDB0407654,,rajputanacables.co.in,+91 94643 80033,none,30,NONE,company,,23000000.00,,12-09-2026,Y
-V010,Nandi Hardware and Paints,active,29TYWFN1823X1Z1,active,TYWFN1823X,operative,4939919178927798,SBIN0410480,,nandihardware.in,+91 95908 50595,micro,30,NONE,firm,,,20-01-2026,01-05-2025,Y
+V009,Rajputana Cables Ltd,active,08DQLCR2685P1ZG,active,DQLCR2685P,operative,67523401347,INDB0407654,,rajputanacables.co.in,+91 94643 80033,none,30,NONE,company,,23000000.00,,12-09-2026,Y
+V010,Nandi Hardware and Paints,active,29TYWFN1823X1Z1,active,TYWFN1823X,operative,49399191789,SBIN0410480,,nandihardware.in,+91 95908 50595,micro,30,NONE,firm,,,20-01-2026,01-05-2025,Y

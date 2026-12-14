@@ -1,10 +1,10 @@
 vendor_id,name,status,gstin,gst_status,pan,pan_status,account,ifsc_or_iban,bic,email_domain,phone,msme_category,credit_days,tds_section,entity_type,lower_tds_cert_rate,ytd_purchases,bank_verified_on,created_on,resident
-V001,Cloudnine Hosting Services,active,27UROFC0103M1Z0,active,UROFC0103M,operative,412772003290852,BARB0534744,,cloudninehosting.in,+91 79860 36787,none,45,194J-TECH,firm,,,17-08-2025,17-03-2025,Y
-V002,Rajputana Cables Ltd,active,08OUJCR3529A1Z1,active,OUJCR3529A,operative,19197682150831,SBIN0987537,,rajputanacables.co.in,+91 78161 93459,none,45,NONE,company,,48000000.00,,24-12-2025,Y
-V003,Kulkarni Legal Advisors,active,27AHQFK1045C1Z5,active,AHQFK1045C,operative,206505373581,CNRB0095725,,kulkarnilegal.in,+91 79786 64085,none,60,194J-PROF,firm,,,21-07-2026,25-06-2025,Y
-V004,Bharat Packaging Industries Pvt Ltd,active,27ELQCB4082Q1Z3,active,ELQCB4082Q,operative,8450742946846070,PUNB0367625,,bharatpack.co.in,+91 91437 50798,none,60,NONE,company,,43000000.00,13-01-2026,24-05-2025,Y
-V005,Kaveri Electricals,active,29DZKFK2557X1ZL,active,DZKFK2557X,operative,621503595059139,HDFC0604540,,kaverielectricals.in,+91 73320 55012,micro,45,NONE,firm,,,29-03-2026,27-05-2025,Y
-V006,Mehta Chemicals Pvt Ltd,active,27NUZCM5602D1ZR,active,NUZCM5602D,operative,53390088967409,ICIC0119559,,mehtachem.com,+91 68878 16914,medium,30,NONE,company,,,18-10-2025,21-01-2026,Y
+V001,Cloudnine Hosting Services,active,27UROFC0103M1Z0,active,UROFC0103M,operative,41277200329,BARB0534744,,cloudninehosting.in,+91 79860 36787,none,45,194J-TECH,firm,,,17-08-2025,17-03-2025,Y
+V002,Rajputana Cables Ltd,active,08OUJCR3529A1Z1,active,OUJCR3529A,operative,19197682150,SBIN0987537,,rajputanacables.co.in,+91 78161 93459,none,45,NONE,company,,48000000.00,,24-12-2025,Y
+V003,Kulkarni Legal Advisors,active,27AHQFK1045C1Z5,active,AHQFK1045C,operative,20650537358,CNRB0095725,,kulkarnilegal.in,+91 79786 64085,none,60,194J-PROF,firm,,,21-07-2026,25-06-2025,Y
+V004,Bharat Packaging Industries Pvt Ltd,active,27ELQCB4082Q1Z3,active,ELQCB4082Q,operative,84507429468,PUNB0367625,,bharatpack.co.in,+91 91437 50798,none,60,NONE,company,,43000000.00,13-01-2026,24-05-2025,Y
+V005,Kaveri Electricals,active,29DZKFK2557X1ZL,active,DZKFK2557X,operative,62150359505,HDFC0604540,,kaverielectricals.in,+91 73320 55012,micro,45,NONE,firm,,,29-03-2026,27-05-2025,Y
+V006,Mehta Chemicals Pvt Ltd,active,27NUZCM5602D1ZR,active,NUZCM5602D,operative,53390088967,ICIC0119559,,mehtachem.com,+91 68878 16914,medium,30,NONE,company,,,18-10-2025,21-01-2026,Y
 V007,Northbridge Cloud Services Ltd,active,,,,none,GB06BARC82507459330112,GB06BARC82507459330112,BARCGB22,northbridgecloud.co.uk,+44 118 952 5158,none,30,NONE,company,,,16-11-2025,11-09-2023,N
 V008,Thames Valley Analytics Ltd,active,,,,none,GB13NWBK21181627167665,GB13NWBK21181627167665,NWBKGB2L,tvanalytics.co.uk,+44 113 424 2209,none,30,NONE,company,,,23-06-2026,14-07-2025,N
-V009,Gujarat Polymers Ltd,active,24GGACG8076Y1Z3,active,GGACG8076Y,operative,412772003290852,BARB0534744,,gujaratpolymers.com,+91 70332 11132,none,30,NONE,company,,,,25-08-2026,Y
+V009,Gujarat Polymers Ltd,active,24GGACG8076Y1Z3,active,GGACG8076Y,operative,41277200329,BARB0534744,,gujaratpolymers.com,+91 70332 11132,none,30,NONE,company,,,,25-08-2026,Y

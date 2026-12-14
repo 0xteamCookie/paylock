@@ -1,9 +1,9 @@
 vendor_id,name,status,gstin,gst_status,pan,pan_status,account,ifsc_or_iban,bic,email_domain,phone,msme_category,credit_days,tds_section,entity_type,lower_tds_cert_rate,ytd_purchases,bank_verified_on,created_on,resident
-V001,Kaveri Electricals,active,29YQGFK4059X1ZL,active,YQGFK4059X,operative,9031344463302,INDB0077721,,kaverielectricals.in,+91 62525 03966,micro,30,NONE,firm,,16000000.00,28-10-2025,09-03-2025,Y
-V002,Deccan Office Supplies,active,36SMEFD1018X1ZS,suspended,SMEFD1018X,operative,35066547857663,INDB0987002,,deccanoffice.in,+91 96587 44485,micro,30,NONE,firm,,,,02-01-2023,Y
-V003,Dr Meera Nair Consulting,active,32ZOAPM7037D1ZP,active,ZOAPM7037D,operative,1735041511772,INDB0833105,,meeranair.in,+91 95936 37587,none,30,194J-PROF,individual,,,23-02-2026,12-09-2022,Y
+V001,Kaveri Electricals,active,29YQGFK4059X1ZL,active,YQGFK4059X,operative,90313444633,INDB0077721,,kaverielectricals.in,+91 62525 03966,micro,30,NONE,firm,,16000000.00,28-10-2025,09-03-2025,Y
+V002,Deccan Office Supplies,active,36SMEFD1018X1ZS,suspended,SMEFD1018X,operative,35066547857,INDB0987002,,deccanoffice.in,+91 96587 44485,micro,30,NONE,firm,,,,02-01-2023,Y
+V003,Dr Meera Nair Consulting,active,32ZOAPM7037D1ZP,active,ZOAPM7037D,operative,17350415117,INDB0833105,,meeranair.in,+91 95936 37587,none,30,194J-PROF,individual,,,23-02-2026,12-09-2022,Y
 V004,Gujarat Polymers Ltd,active,24WBVCG7235R1ZZ,active,WBVCG7235R,operative,616024644,HDFC0971271,,gujaratpolymers.com,+91 77551 09697,none,45,NONE,company,,58000000.00,15-05-2026,20-01-2023,Y
-V005,Anand Fasteners and Tools,active,33SXSFA4753X1ZL,active,SXSFA4753X,operative,951119643015682,KKBK0924153,,anandfasteners.in,+91 60533 85047,small,30,NONE,firm,,,10-07-2026,19-06-2025,Y
+V005,Anand Fasteners and Tools,active,33SXSFA4753X1ZL,active,SXSFA4753X,operative,95111964301,KKBK0924153,,anandfasteners.in,+91 60533 85047,small,30,NONE,firm,,,10-07-2026,19-06-2025,Y
 V006,Quantum Data Systems Pvt Ltd,active,09CAUCQ9105R1Z7,active,CAUCQ9105R,operative,8871684091,INDB0871875,,quantumdata.co.in,+91 79209 00501,none,30,194J-TECH,company,,,19-02-2026,28-11-2024,Y
 V007,Northbridge Cloud Services Ltd,active,,,,none,GB83NWBK58965399607812,GB83NWBK58965399607812,NWBKGB2L,northbridgecloud.co.uk,+44 118 824 4933,none,30,NONE,company,,,10-11-2025,03-03-2025,N
 V008,Thames Valley Analytics Ltd,active,,,,none,GB73BARC64239312634566,GB73BARC64239312634566,BARCGB22,tvanalytics.co.uk,+44 113 229 8412,none,30,NONE,company,,,13-12-2025,24-10-2024,N

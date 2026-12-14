@@ -1,9 +1,9 @@
 vendor_id,name,status,gstin,gst_status,pan,pan_status,account,ifsc_or_iban,bic,email_domain,phone,msme_category,credit_days,tds_section,entity_type,lower_tds_cert_rate,ytd_purchases,bank_verified_on,created_on,resident
-V001,Kaveri Electricals,active,29SRBFK0997B1ZW,active,SRBFK0997B,operative,99593631803079,CNRB0197142,,kaverielectricals.in,+91 80015 99819,micro,45,NONE,firm,,,18-12-2025,07-04-2023,Y
-V002,Bharat Packaging Industries Pvt Ltd,active,27BCZCB8400X1Z8,active,BCZCB8400X,operative,94248280465368,SBIN0815271,,bharatpack.co.in,+91 86359 71888,none,60,NONE,company,,15000000.00,,22-09-2023,Y
+V001,Kaveri Electricals,active,29SRBFK0997B1ZW,active,SRBFK0997B,operative,99593631803,CNRB0197142,,kaverielectricals.in,+91 80015 99819,micro,45,NONE,firm,,,18-12-2025,07-04-2023,Y
+V002,Bharat Packaging Industries Pvt Ltd,active,27BCZCB8400X1Z8,active,BCZCB8400X,operative,94248280465,SBIN0815271,,bharatpack.co.in,+91 86359 71888,none,60,NONE,company,,15000000.00,,22-09-2023,Y
 V003,Nandi Hardware and Paints,active,29KPDFN3350B1ZI,active,KPDFN3350B,operative,534273385,INDB0376085,,nandihardware.in,+91 97147 81017,micro,45,NONE,firm,,38000000.00,02-11-2025,14-08-2022,Y
 V004,Rajputana Cables Ltd,active,08SCWCR7908W1Z5,active,SCWCR7908W,operative,47114205350,UTIB0081238,,rajputanacables.co.in,+91 65149 54884,none,30,NONE,company,,,27-01-2026,17-02-2025,Y
-V005,Kulkarni Legal Advisors,active,27GRLFK0338V1ZE,active,GRLFK0338V,operative,4100785848326731,YESB0050385,,kulkarnilegal.in,+91 71599 17013,none,30,194J-PROF,firm,,,01-09-2025,06-06-2025,Y
+V005,Kulkarni Legal Advisors,active,27GRLFK0338V1ZE,active,GRLFK0338V,operative,41007858483,YESB0050385,,kulkarnilegal.in,+91 71599 17013,none,30,194J-PROF,firm,,,01-09-2025,06-06-2025,Y
 V006,Cloudnine Hosting Services,active,27VAQFC4329K1ZG,active,VAQFC4329K,operative,10334494799,HDFC0209089,,cloudninehosting.in,+91 94543 26494,none,45,194J-TECH,firm,,,03-05-2026,18-08-2023,Y
 V007,Northbridge Cloud Services Ltd,active,,,,none,GB76LOYD87340406408714,GB76LOYD87340406408714,LOYDGB2L,northbridgecloud.co.uk,+44 113 497 1030,none,30,NONE,company,,,07-05-2026,16-07-2023,N
 V008,Thames Valley Analytics Ltd,active,,,,none,GB34BARC76874396980962,GB34BARC76874396980962,BARCGB22,tvanalytics.co.uk,+44 114 868 0806,none,30,NONE,company,,,20-05-2026,02-01-2024,N

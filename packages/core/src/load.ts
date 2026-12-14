@@ -1,11 +1,12 @@
 // loadCase: read a case folder into the canonical CaseInput. Never throws on bad data.
-import { promises as fs } from 'node:fs';
+import { existsSync, promises as fs } from 'node:fs';
 import path from 'node:path';
 import Papa from 'papaparse';
 import * as XLSX from 'xlsx';
 import { parse as parseYaml } from 'yaml';
 import { defaultPolicy } from './policy.js';
 import { parseDate, parseMoney } from './parse.js';
+import { ZipError, extractZip } from './zip.js';
 import type {
   CaseInput, ControlTotal, Currency, EntityType, GstStatus, InboxMessage, InputProblem, LedgerDocType,
   LedgerEntry, LedgerStatus, MsmeCategory, PanStatus, PaymentRow, PayMode, Policy, SourceRef, Vendor,
@@ -40,7 +41,7 @@ const VENDOR_SPEC: Spec = {
   gst_status: ['gststatus', 'gstinstatus'],
   pan: ['pan', 'panno', 'pannumber', 'stcd1'],
   pan_status: ['panstatus'],
-  account: ['account', 'accountno', 'accountnumber', 'beneficiaryaccount', 'bankaccount', 'bankaccountno', 'bankn'],
+  account: ['account', 'accountno', 'accountnumber', 'acno', 'acnumber', 'beneficiaryaccount', 'bankaccount', 'bankaccountno', 'bankn'],
   bic: ['bic', 'swift', 'swiftcode', 'bicswift'],
   email_domain: ['emaildomain', 'domain', 'email', 'emailid'],
   phone: ['phone', 'phoneno', 'phonenumber', 'mobile', 'telephone', 'tel', 'contactno'],
@@ -105,30 +106,185 @@ async function exists(p: string): Promise<boolean> {
   }
 }
 
-async function readTable(caseDir: string, base: string): Promise<{ table?: Table; error?: string }> {
-  for (const ext of ['csv', 'xlsx', 'xls']) {
-    const file = `${base}.${ext}`;
-    const full = path.join(caseDir, file);
-    if (!(await exists(full))) continue;
-    try {
-      if (ext === 'csv') {
-        let text = await fs.readFile(full, 'utf8');
-        if (text.charCodeAt(0) === 0xfeff) text = text.slice(1);
-        const parsed = Papa.parse<string[]>(text, { header: false, skipEmptyLines: 'greedy' });
-        return { table: toTable(file, parsed.data) };
-      }
-      const buf = await fs.readFile(full);
-      const wb = XLSX.read(buf, { type: 'buffer', cellDates: true });
-      const sheetName = wb.SheetNames[0];
-      const sheet = sheetName ? wb.Sheets[sheetName] : undefined;
-      if (!sheet) return { error: `${file} has no sheets` };
-      const aoa = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, raw: true, defval: '' });
-      return { table: toTable(file, aoa) };
-    } catch (e) {
-      return { error: `${file} could not be read: ${(e as Error).message}` };
+const TABLE_EXT = /\.(csv|xlsx|xls)$/i;
+const SCI_NOTATION = /^[+-]?\d+(\.\d+)?e[+-]?\d+$/i;
+
+/** True when an account number shows the damage Excel does: scientific notation, or digits past the 15th zeroed. */
+export function looksExcelRounded(raw: string): boolean {
+  const t = raw.trim();
+  if (SCI_NOTATION.test(t)) return true;
+  const digits = t.replace(/[\s-]/g, '');
+  return /^\d{16,}$/.test(digits) && /^0+$/.test(digits.slice(15));
+}
+const EXCEL_ROUNDED_MESSAGE = 'Account number looks rounded by Excel; re-export the column as text';
+
+async function readTableFile(caseDir: string, file: string): Promise<{ table?: Table; error?: string }> {
+  const full = path.join(caseDir, file);
+  try {
+    if (/\.csv$/i.test(file)) {
+      let text = await fs.readFile(full, 'utf8');
+      if (text.charCodeAt(0) === 0xfeff) text = text.slice(1);
+      const parsed = Papa.parse<string[]>(text, { header: false, skipEmptyLines: 'greedy' });
+      return { table: toTable(file, parsed.data) };
     }
+    const buf = await fs.readFile(full);
+    const wb = XLSX.read(buf, { type: 'buffer', cellDates: true, cellNF: true });
+    const sheetName = wb.SheetNames[0];
+    const sheet = sheetName ? wb.Sheets[sheetName] : undefined;
+    if (!sheet) return { error: `${file} has no sheets` };
+    const aoa = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, raw: true, defval: '' });
+    // A number cell formatted as scientific (5.01E+13) keeps its shown form, so the rounding is visible downstream.
+    // General-format numbers are exact up to 15 digits, so they are left alone.
+    const ref = sheet['!ref'];
+    if (ref) {
+      const range = XLSX.utils.decode_range(ref);
+      for (let r = range.s.r; r <= range.e.r; r++) {
+        for (let c = range.s.c; c <= range.e.c; c++) {
+          const cell = sheet[XLSX.utils.encode_cell({ r, c })] as XLSX.CellObject | undefined;
+          if (cell?.t === 'n' && typeof cell.z === 'string' && /e[+-]0/i.test(cell.z) && typeof cell.w === 'string' && SCI_NOTATION.test(cell.w.trim())) {
+            const row = aoa[r - range.s.r];
+            if (row) row[c - range.s.c] = cell.w.trim();
+          }
+        }
+      }
+    }
+    return { table: toTable(file, aoa) };
+  } catch (e) {
+    return { error: `${file} could not be read: ${(e as Error).message}` };
   }
-  return { error: `${base}.csv or ${base}.xlsx was not found` };
+}
+
+// ---------- Recognising the three tables ----------
+
+type Kind = 'payment_run' | 'vendors' | 'ledger';
+const KINDS: Kind[] = ['payment_run', 'vendors', 'ledger'];
+const BANK = '*bank_code';
+
+// Each group counts once when any of its fields is present.
+const KIND_FIELDS: Record<Kind, { spec: Spec; groups: string[][] }> = {
+  payment_run: {
+    spec: PAYMENT_SPEC,
+    groups: [['vendor_id', 'vendor_name'], ['invoice_refs'], ['amount'], ['currency'], ['account'], [BANK], ['mode'], ['bic'], ['form_15cacb_ref'], ['row_id']],
+  },
+  vendors: {
+    spec: VENDOR_SPEC,
+    groups: [['vendor_id'], ['name'], ['status'], ['gstin'], ['gst_status'], ['pan'], ['pan_status'], ['account'], [BANK], ['bic'], ['email_domain'], ['phone'],
+      ['msme_category'], ['credit_days'], ['tds_section'], ['entity_type'], ['lower_tds_cert_rate'], ['ytd_purchases'], ['bank_verified_on'], ['created_on'], ['resident']],
+  },
+  ledger: {
+    spec: LEDGER_SPEC,
+    groups: [['vendor_id', 'vendor_name'], ['doc_type'], ['doc_no'], ['doc_date'], ['ref_invoice'], ['taxable_value'], ['gst'], ['total'], ['open_balance'], ['status'], ['acceptance_date']],
+  },
+};
+
+function hasField(headers: Set<string>, spec: Spec, field: string): boolean {
+  if (field === BANK) return BANK_CODE_COLUMNS.some((c) => headers.has(c));
+  return [norm(field), ...(spec[field] ?? [])].some((a) => headers.has(a));
+}
+
+/** Names of the field groups a table's header row satisfies for one kind. */
+function matchedFields(table: Table, kind: Kind): string[] {
+  const headers = new Set(table.headers.map(norm).filter(Boolean));
+  const { spec, groups } = KIND_FIELDS[kind];
+  const out: string[] = [];
+  for (const g of groups) {
+    const hit = g.find((f) => hasField(headers, spec, f));
+    if (hit) out.push(hit === BANK ? 'ifsc_or_iban' : hit);
+  }
+  return out;
+}
+
+/** The kind a file name points to: handles "Copy of payment_run (1).csv", "Vendors_Master.XLSX", "AP Ledger". */
+export function kindFromFileName(file: string): Kind | undefined {
+  const n = norm(path.basename(file).replace(/\.[^.]+$/, '').replace(/\(\d+\)|\bcopy of\b|\s-\s*copy\b/gi, ''));
+  if (n.includes('paymentrun') || n.includes('payrun') || n.includes('paymentbatch')) return 'payment_run';
+  if (n.includes('vendor') || n.includes('supplier') || n.includes('creditor')) return 'vendors';
+  if (n.includes('ledger') || n.includes('billspayable') || n.includes('payables')) return 'ledger';
+  if (n.includes('payment')) return 'payment_run';
+  return undefined;
+}
+
+const isCleanName = (file: string, kind: Kind): boolean => norm(path.basename(file).replace(/\.[^.]+$/, '')).startsWith(norm(kind));
+
+const MIN_CONTENT_SCORE = 3;
+
+interface Picked {
+  table?: Table;
+  error?: string;
+}
+
+/** Finds payment_run, vendors and ledger among the table files in a folder, by header row first and file name second. */
+async function pickTables(root: string, notes: string[]): Promise<Record<Kind, Picked>> {
+  const names = (await fs.readdir(root, { withFileTypes: true }))
+    .filter((e) => e.isFile() && TABLE_EXT.test(e.name) && !/^expected\b/i.test(e.name) && !e.name.startsWith('~$') && !e.name.startsWith('.'))
+    .map((e) => e.name)
+    .sort();
+  const tables: Table[] = [];
+  const unreadable: { file: string; error: string }[] = [];
+  for (const f of names) {
+    const r = await readTableFile(root, f);
+    if (r.table) tables.push(r.table);
+    else unreadable.push({ file: f, error: r.error ?? `${f} could not be read` });
+  }
+
+  // score[kind][i] = content score of table i for kind, plus a small file-name bonus (tie-break only)
+  const content = tables.map((t) => Object.fromEntries(KINDS.map((k) => [k, matchedFields(t, k)])) as Record<Kind, string[]>);
+  const bonus = (t: Table, k: Kind): number => (kindFromFileName(t.file) === k ? 0.5 + (isCleanName(t.file, k) ? 0.1 : 0) : 0);
+  const score = (i: number, k: Kind): number => {
+    const c = content[i]![k].length;
+    return c >= MIN_CONTENT_SCORE ? c + bonus(tables[i]!, k) : -1;
+  };
+
+  let best: (number | undefined)[] = [undefined, undefined, undefined];
+  let bestScore = -1;
+  const walk = (ki: number, chosen: (number | undefined)[], used: Set<number>, sum: number): void => {
+    if (ki === KINDS.length) {
+      if (sum > bestScore) {
+        bestScore = sum;
+        best = chosen.slice();
+      }
+      return;
+    }
+    walk(ki + 1, [...chosen, undefined], used, sum);
+    for (let i = 0; i < tables.length; i++) {
+      const s = score(i, KINDS[ki]!);
+      if (used.has(i) || s < 0) continue;
+      walk(ki + 1, [...chosen, i], new Set([...used, i]), sum + s);
+    }
+  };
+  walk(0, [], new Set(), 0);
+
+  const result = {} as Record<Kind, Picked>;
+  const used = new Set<number>();
+  const how = new Map<number, string>();
+  KINDS.forEach((k, ki) => {
+    const i = best[ki];
+    if (i === undefined) return;
+    used.add(i);
+    const t = tables[i]!;
+    result[k] = { table: t };
+    const hint = kindFromFileName(t.file);
+    const nameNote = hint === k ? 'file name agrees' : hint ? `file name suggests ${hint}, header row decided` : 'file name not used';
+    how.set(i, `${t.file}: read as ${k} from its header row (${content[i]![k].length} columns matched: ${content[i]![k].join(', ')}); ${nameNote}`);
+  });
+  // A kind with no convincing header row falls back to a file whose name points to it.
+  for (const k of KINDS) {
+    if (result[k]) continue;
+    const i = tables.findIndex((t, idx) => !used.has(idx) && kindFromFileName(t.file) === k);
+    if (i >= 0) {
+      used.add(i);
+      result[k] = { table: tables[i]! };
+      how.set(i, `${tables[i]!.file}: read as ${k} from its file name only (header row matched ${content[i]![k].length} columns)`);
+      continue;
+    }
+    const bad = unreadable.find((u) => kindFromFileName(u.file) === k);
+    result[k] = { error: bad ? bad.error : `${k}.csv or ${k}.xlsx was not found` };
+  }
+  for (const [, msg] of [...how.entries()].sort((a, b) => a[0] - b[0])) notes.push(msg);
+  tables.forEach((t, i) => {
+    if (!used.has(i)) notes.push(`${t.file}: not used (no payment_run, vendors or ledger fits it)`);
+  });
+  return result;
 }
 
 class Mapper {
@@ -327,24 +483,73 @@ function applyPolicyYaml(base: Policy, raw: unknown, problems: InputProblem[], f
   return p;
 }
 
+// ---------- Finding the case root (zip, wrapper folder) ----------
+
+const RESERVED_DIRS = new Set(['inbox', 'invoices', 'statements']);
+
+async function unzipBeside(zipPath: string, notes: string[]): Promise<string> {
+  const dest = path.join(path.dirname(zipPath), `${path.basename(zipPath).replace(/\.zip$/i, '')}_unzipped`);
+  const files = await extractZip(zipPath, dest);
+  notes.push(`${path.basename(zipPath)}: unzipped ${files.length} files into ${path.basename(dest)}/`);
+  return dest;
+}
+
+/** A zip path, or a folder that holds a zip or one wrapper folder, resolves to the folder with the tables in it. */
+async function resolveRoot(input: string, notes: string[]): Promise<string> {
+  let dir = input;
+  if (/\.zip$/i.test(dir) && (await fs.stat(dir).catch(() => undefined))?.isFile()) dir = await unzipBeside(dir, notes);
+  for (let depth = 0; depth < 4; depth++) {
+    let entries;
+    try {
+      entries = await fs.readdir(dir, { withFileTypes: true });
+    } catch {
+      return dir;
+    }
+    if (entries.some((e) => e.isFile() && TABLE_EXT.test(e.name) && !/^expected\b/i.test(e.name) && !e.name.startsWith('~$') && !e.name.startsWith('.'))) return dir;
+    const zip = entries.filter((e) => e.isFile() && /\.zip$/i.test(e.name)).map((e) => e.name).sort()[0];
+    if (zip) {
+      dir = await unzipBeside(path.join(dir, zip), notes);
+      continue;
+    }
+    const subs = entries.filter((e) => e.isDirectory() && !RESERVED_DIRS.has(e.name.toLowerCase()) && !e.name.startsWith('.') && e.name !== '__MACOSX');
+    if (subs.length !== 1) return dir;
+    dir = path.join(dir, subs[0]!.name);
+    notes.push(`${subs[0]!.name}/: used as the case folder`);
+  }
+  return dir;
+}
+
 // ---------- loadCase ----------
 
-export async function loadCase(caseDir: string, opts?: { policyOverrides?: Partial<Policy> }): Promise<CaseInput> {
+export async function loadCase(givenDir: string, opts?: { policyOverrides?: Partial<Policy> }): Promise<CaseInput> {
   const problems: InputProblem[] = [];
   const notes: string[] = [];
   const side: SideProblem[] = [];
   const runProblem = (message: string, file: string, column?: string) =>
     problems.push({ code: 'INPUT_UNCLEAR', scope: 'run', message, source: column ? { file, column } : { file } });
 
+  let caseDir = givenDir;
+  try {
+    caseDir = await resolveRoot(givenDir, notes);
+  } catch (e) {
+    runProblem(`${path.basename(givenDir)} could not be unpacked: ${e instanceof ZipError ? e.message : (e as Error).message}`, path.basename(givenDir));
+  }
+  const picked = await pickTables(caseDir, notes).catch((): Record<'payment_run' | 'vendors' | 'ledger', { table?: Table; error?: string }> => ({
+    payment_run: { error: 'payment_run file was not found' },
+    vendors: { error: 'vendors file was not found' },
+    ledger: { error: 'ledger file was not found' },
+  }));
+
   // policy
   let policy = defaultPolicy();
-  const policyPath = path.join(caseDir, 'policy.yaml');
+  const policyName = ['policy.yaml', 'policy.yml'].find((n) => existsSync(path.join(caseDir, n))) ?? 'policy.yaml';
+  const policyPath = path.join(caseDir, policyName);
   if (await exists(policyPath)) {
     try {
       const parsed = parseYaml(await fs.readFile(policyPath, 'utf8'));
-      policy = applyPolicyYaml(policy, parsed, problems, 'policy.yaml');
+      policy = applyPolicyYaml(policy, parsed, problems, policyName);
     } catch (e) {
-      runProblem(`policy.yaml could not be read: ${(e as Error).message}`, 'policy.yaml');
+      runProblem(`${policyName} could not be read: ${(e as Error).message}`, policyName);
     }
   }
   if (opts?.policyOverrides) policy = { ...policy, ...opts.policyOverrides };
@@ -352,8 +557,8 @@ export async function loadCase(caseDir: string, opts?: { policyOverrides?: Parti
   // vendors
   const vendors: Vendor[] = [];
   const nameToId = new Map<string, string>();
-  const vres = await readTable(caseDir, 'vendors');
-  if (!vres.table) runProblem(vres.error ?? 'vendors file missing', 'vendors.csv');
+  const vres = picked.vendors;
+  if (!vres.table) runProblem(vres.error ?? 'vendors file missing', 'vendors');
   else {
     const t = vres.table;
     const m = new Mapper(t, VENDOR_SPEC, notes);
@@ -453,6 +658,9 @@ export async function loadCase(caseDir: string, opts?: { policyOverrides?: Parti
       const emailDomain = emailRaw ? (emailRaw.includes('@') ? emailRaw.split('@').pop() : emailRaw) : undefined;
       const bic = m.get(row, 'bic').trim().toUpperCase();
       const phone = m.get(row, 'phone').trim();
+      if (looksExcelRounded(m.get(row, 'account'))) {
+        side.push({ vendorId, message: `vendors row ${rowNo}: ${EXCEL_ROUNDED_MESSAGE}`, source: src('account') });
+      }
       const v: Vendor = {
         vendorId,
         name: name || vendorId,
@@ -489,8 +697,8 @@ export async function loadCase(caseDir: string, opts?: { policyOverrides?: Parti
 
   // ledger
   const ledger: LedgerEntry[] = [];
-  const lres = await readTable(caseDir, 'ledger');
-  if (!lres.table) runProblem(lres.error ?? 'ledger file missing', 'ledger.csv');
+  const lres = picked.ledger;
+  if (!lres.table) runProblem(lres.error ?? 'ledger file missing', 'ledger');
   else {
     const t = lres.table;
     const m = new Mapper(t, LEDGER_SPEC, notes);
@@ -568,8 +776,8 @@ export async function loadCase(caseDir: string, opts?: { policyOverrides?: Parti
   // payment run
   const payments: PaymentRow[] = [];
   let controlTotal: ControlTotal | undefined;
-  const pres = await readTable(caseDir, 'payment_run');
-  if (!pres.table) runProblem(pres.error ?? 'payment_run file missing', 'payment_run.csv');
+  const pres = picked.payment_run;
+  if (!pres.table) runProblem(pres.error ?? 'payment_run file missing', 'payment_run');
   else {
     const t = pres.table;
     const m = new Mapper(t, PAYMENT_SPEC, notes);
@@ -633,6 +841,9 @@ export async function loadCase(caseDir: string, opts?: { policyOverrides?: Parti
         else rowBad('mode', modeRaw);
       }
       if ((m.has('vendor_id') || m.has('vendor_name')) && !vendorId) rowBad('vendor_id', '');
+      if (looksExcelRounded(m.get(row, 'account'))) {
+        problems.push({ code: 'INPUT_UNCLEAR', scope: 'row', rowId, message: `payment_run row ${rowNo}: ${EXCEL_ROUNDED_MESSAGE}`, source: src('account') });
+      }
       const p: PaymentRow = {
         rowId,
         vendorId,
