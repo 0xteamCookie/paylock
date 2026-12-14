@@ -643,3 +643,5 @@ dl.kv2.inv dd{text-align:left}
 .rside.is-docked{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow-y:auto}
 .ui-drawer .mail{white-space:pre-wrap}
 .ui-drawer .ev{padding:0}
+.drw .req + .kv2,.drw .kv2 + .hint{margin-top:14px}
+.drw .hint + .wide{margin-top:12px}
