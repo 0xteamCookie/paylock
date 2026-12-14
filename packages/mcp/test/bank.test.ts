@@ -367,3 +367,14 @@ describe('airwallex (fixtures, no network)', () => {
     expect((await bank.pay([gbp(1)]))[0]).toMatchObject({ status: 'SUCCESS', provider: 'airwallex(mock)' });
   });
 });
+
+describe('wise recipient', () => {
+  it('cleans the holder name and marks companies as business', async () => {
+    const { wiseHolderName, recipientBody } = await import('../src/bank/wise.js');
+    expect(wiseHolderName('Harlow & Finch Packaging Ltd')).toBe('Harlow and Finch Packaging Ltd');
+    expect(wiseHolderName('Müller–Lüdenscheid GmbH')).toBe('Muller Ludenscheid GmbH');
+    const b = recipientBody(1, { beneficiaryName: 'Harlow & Finch Packaging Ltd', currency: 'GBP', account: '12345678', ifscOrIban: '40-12-76' } as never);
+    expect(b.accountHolderName).toBe('Harlow and Finch Packaging Ltd');
+    expect((b.details as { legalType: string }).legalType).toBe('BUSINESS');
+  });
+});
