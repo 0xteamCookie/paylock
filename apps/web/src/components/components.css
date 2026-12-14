@@ -294,3 +294,57 @@
   .ui-pager{justify-content:center}
 }
 
+
+/* date field + calendar popover */
+.ui-date{position:relative;display:inline-flex;width:100%;min-width:150px}
+.ui-date-in{padding-right:34px;font-variant-numeric:tabular-nums}
+.ui-date-sm .ui-date-in{height:28px;font-size:12.5px;padding:0 30px 0 8px}
+.ui-date-btn{position:absolute;right:0;top:0;bottom:0;width:32px;display:inline-flex;align-items:center;justify-content:center;background:none;border:0;padding:0;color:#000;cursor:pointer}
+.ui-date-sm .ui-date-btn{width:28px}
+.ui-date-btn svg{width:14px;height:14px}
+.ui-date-btn:hover{color:var(--cb)}
+.ui-date-btn:focus-visible{outline:2px solid var(--cb);outline-offset:-2px}
+.ui-date-btn:disabled{color:#9a9a9a;cursor:not-allowed}
+.ui-cal{width:280px;max-width:calc(100vw - 16px);padding:8px;overflow-y:auto}
+.ui-cal-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.ui-cal-t{font:500 13.5px var(--sans);text-align:center;flex:1}
+.ui-cal-nav{width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;background:#fff;border:1px solid transparent;color:#000;cursor:pointer;padding:0}
+.ui-cal-nav svg{width:14px;height:14px}
+.ui-cal-nav:hover:not(:disabled){border-color:#000}
+.ui-cal-nav:focus-visible,.ui-cal-act:focus-visible,.ui-cal-d:focus-visible{outline:2px solid var(--cb);outline-offset:-2px}
+.ui-cal-nav:disabled{color:#c8c8c8;cursor:not-allowed}
+.ui-cal-g{width:100%;border-collapse:collapse;table-layout:fixed}
+.ui-cal-g th{font:500 10.5px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--soft);padding:6px 0;text-align:center}
+.ui-cal-g td{padding:0;text-align:center}
+.ui-cal-d{width:100%;height:34px;background:#fff;border:1px solid transparent;font:400 13px var(--sans);font-variant-numeric:tabular-nums;color:#000;cursor:pointer;padding:0}
+.ui-cal-d:hover:not(:disabled){background:var(--cb-t1);border-color:var(--cb-t2)}
+.ui-cal-d.is-out{color:#8a8a8a}
+.ui-cal-d.is-today{border-color:#000;font-weight:600}
+.ui-cal-d.is-sel,.ui-cal-d.is-sel:hover{background:var(--cb);border-color:var(--cb);color:#fff;font-weight:500}
+.ui-cal-d:disabled{color:#c8c8c8;cursor:not-allowed}
+.ui-cal-f{display:flex;justify-content:space-between;margin-top:6px;padding-top:6px;border-top:1px solid var(--hair)}
+.ui-cal-act{background:none;border:0;font:500 12.5px var(--sans);color:var(--cb);padding:6px 8px;cursor:pointer}
+.ui-cal-act:hover:not(:disabled){text-decoration:underline}
+.ui-cal-act:disabled{color:#9a9a9a;cursor:not-allowed}
+
+/* data table: scroll affordance */
+.ui-tshell{position:relative;min-width:0}
+.ui-tshell::before,.ui-tshell::after{content:"";position:absolute;top:0;bottom:0;width:24px;z-index:4;pointer-events:none;opacity:0;transition:opacity .15s}
+.ui-tshell::before{left:0;background:linear-gradient(90deg,rgba(0,0,0,.14),rgba(0,0,0,0))}
+.ui-tshell::after{right:0;background:linear-gradient(270deg,rgba(0,0,0,.14),rgba(0,0,0,0))}
+.ui-tshell.has-l::before,.ui-tshell.has-r::after{opacity:1}
+@media (max-width:640px){
+  .ui-hn{display:none}
+  .ui-tshell::before{display:none}
+  .ui-table td.is-first,.ui-table th.is-first{position:sticky;left:0;background:#fff}
+  .ui-table th.is-first{z-index:3}
+  .ui-table td.is-first{z-index:1}
+  .ui-tshell.is-selectable .ui-table .ui-td-sel{position:sticky;left:0;background:#fff;z-index:1}
+  .ui-tshell.is-selectable .ui-table th.ui-td-sel{z-index:3}
+  .ui-table tr.is-sel td.ui-td-sel{background:var(--cb-t1)}
+  .ui-tshell.is-selectable .ui-table td.is-first,.ui-tshell.is-selectable .ui-table th.is-first{left:40px}
+  .ui-tshell.has-l .ui-table .is-first{box-shadow:6px 0 6px -4px rgba(0,0,0,.18)}
+  .ui-table tr.is-act:hover td.is-first,.ui-table tr.is-sel td.is-first{background:var(--cb-t1)}
+  .ui-table tr.is-cur td.is-first{background:var(--cb-t2)}
+  .ui-table td.is-first.is-trunc{max-width:42vw}
+}

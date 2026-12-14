@@ -10,3 +10,4 @@
 .ui-gal-split>*{border:1px solid var(--hair)}
 @media (max-width:600px){.ui-gal-row{grid-template-columns:minmax(0,1fr);gap:6px}}
 .ui-gal-row.is-nolabel{grid-template-columns:minmax(0,1fr)}
+.ui-gal-date-sm{width:180px}

@@ -6,6 +6,7 @@ export { ToastProvider, toast, useToast, type ToastOptions } from './Toast';
 export { Select, type SelectOption, type SelectGroup, type SelectItems } from './Select';
 export { Combobox } from './Combobox';
 export { Menu, type MenuItem, type MenuAction } from './Menu';
+export { DateField, type DateFieldProps } from './DateField';
 export { Field } from './Field';
 export { Input, Textarea } from './Input';
 export { Checkbox } from './Checkbox';

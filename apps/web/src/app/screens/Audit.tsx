@@ -4,7 +4,7 @@ import { dateTime } from '../../lib/format';
 import { Link, navigate } from '../../lib/router';
 import type { AuditEntry } from '../../lib/types';
 import { useAutoRefresh, useRunNames, useSearchParam, useSortParam } from '../../lib/useListState';
-import { Banner, Button, DataTable, Drawer, EmptyState, Input, Pagination, Select, useUrlState, usePaginatedQuery, type Column } from '../../components';
+import { Banner, Button, DataTable, Drawer, DateField, EmptyState, Input, Pagination, Select, useUrlState, usePaginatedQuery, type Column } from '../../components';
 import { CopyButton } from '../CopyButton';
 import { Head } from '../ui';
 import './lists.css';
@@ -70,7 +70,7 @@ export function Audit() {
     { key: 'action', header: 'Action', sortable: true, cell: (a) => actionLabel(a.action) },
     { key: 'detail', header: 'Detail', truncate: true, width: '32%', cell: (a) => a.detail },
     { key: 'run', header: 'Run', cell: (a) => (a.runId ? <Link to={`/app/runs/${a.runId}`}>{runName(a.runId)}</Link> : <span className="dim">–</span>) },
-    { key: 'hash', header: 'Hash', cell: (a) => (a.hash ? <span className="num dim">…{a.hash.slice(-6)}</span> : '') },
+    { key: 'hash', header: 'Hash', hideNarrow: true, cell: (a) => (a.hash ? <span className="num dim">…{a.hash.slice(-6)}</span> : '') },
   ];
 
   const empty = filtered || runId
@@ -87,8 +87,8 @@ export function Audit() {
           <div className="l">
             <Select size="sm" aria-label="Actor" value={actor ?? 'all'} options={ACTOR_OPTIONS} onChange={(v) => setActor(v === 'all' ? null : v)} />
             <Select size="sm" aria-label="Action" value={action ?? 'all'} options={ACTION_OPTIONS} onChange={(v) => setAction(v === 'all' ? null : v)} />
-            <Input className="ls-date" type="date" aria-label="From date" value={from ?? ''} max={to ?? undefined} onChange={(e) => setFrom(e.target.value || null)} />
-            <Input className="ls-date" type="date" aria-label="To date" value={to ?? ''} min={from ?? undefined} onChange={(e) => setTo(e.target.value || null)} />
+            <DateField size="sm" className="ls-date" aria-label="From date" value={from} max={to ?? undefined} onChange={(v) => setFrom(v || null)} />
+            <DateField size="sm" className="ls-date" aria-label="To date" value={to} min={from ?? undefined} onChange={(v) => setTo(v || null)} />
           </div>
           <div className="r"><Input type="search" aria-label="Search events" placeholder="Search detail, action, person" value={q} onChange={(e) => setQ(e.target.value)} /></div>
         </div>

@@ -7,7 +7,7 @@ export function Head({ crumbs, title, sub, acts }: { crumbs: [string, string?][]
     <>
       <div className="crumb">
         {crumbs.map(([label, to], i) => (
-          <span key={i} style={{ display: 'contents' }}>
+          <span key={i} className="crumb-i">
             {i > 0 && <span aria-hidden>/</span>}
             {to ? <Link to={to}>{label}</Link> : <span>{label}</span>}
           </span>

@@ -1,13 +1,13 @@
 /**
  * DataTable: column defs, sortable headers (aria-sort), sticky header, optional selection, row activation, skeleton rows,
- * empty slot, truncation, horizontal scroll on narrow screens, and windowed rendering for long lists.
+ * empty slot, truncation, horizontal scroll on narrow screens (edge fades show which side has more, first column stays pinned), and windowed rendering for long lists.
  *   <DataTable caption="Runs" rows={runs} rowKey={(r) => r.id} onRowActivate={(r) => navigate(`/app/runs/${r.id}`)}
  *     columns={[{ key: 'name', header: 'Run', cell: (r) => r.name, sortValue: (r) => r.name, truncate: true },
  *               { key: 'total', header: 'Total', cell: (r) => money(r.total), align: 'right', sortValue: (r) => r.total }]}
  *     loading={q.loading} empty={<EmptyState title="No runs yet" />} maxHeight={560} />
  *   Server sort: pass sort + onSortChange (rows are then shown as given). Selection: selected + onSelectedChange.
  */
-import { useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import { Checkbox } from './Checkbox';
 import { IconSort } from './icons';
 import { cx } from './util';
@@ -22,6 +22,8 @@ export interface Column<T> {
   width?: number | string;
   truncate?: boolean;
   title?: (row: T) => string;
+  /** Hide this column on narrow screens (under 640px) to keep the table readable. */
+  hideNarrow?: boolean;
 }
 export interface SortState { key: string; dir: 'asc' | 'desc' }
 
@@ -56,6 +58,22 @@ export function DataTable<T>(p: DataTableProps<T>) {
   const manual = !!p.onSortChange;
   const scroller = useRef<HTMLDivElement>(null);
   const [scrollTop, setScrollTop] = useState(0);
+  const [edge, setEdge] = useState({ l: false, r: false });
+  const measure = useCallback(() => {
+    const el = scroller.current;
+    if (!el) return;
+    const l = el.scrollLeft > 1, r = el.scrollLeft + el.clientWidth < el.scrollWidth - 1;
+    setEdge((o) => (o.l === l && o.r === r ? o : { l, r }));
+  }, []);
+  useEffect(() => {
+    const el = scroller.current;
+    if (!el) return;
+    measure();
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
+    ro?.observe(el);
+    if (el.firstElementChild) ro?.observe(el.firstElementChild);
+    return () => ro?.disconnect();
+  }, [measure]);
 
   const sorted = useMemo(() => {
     if (manual || !sort) return rows;
@@ -106,14 +124,15 @@ export function DataTable<T>(p: DataTableProps<T>) {
   const busy = loading && !rows.length;
 
   return (
+    <div className={cx('ui-tshell', edge.l && 'has-l', edge.r && 'has-r', selectable && 'is-selectable')}>
     <div ref={scroller} className={cx('ui-table-wrap', !!maxHeight && 'is-scroll', p.className)} style={maxHeight ? { maxHeight } : undefined}
-      onScroll={windowed ? (e) => setScrollTop(e.currentTarget.scrollTop) : undefined} tabIndex={maxHeight ? 0 : undefined}
+      onScroll={(e) => { measure(); if (windowed) setScrollTop(e.currentTarget.scrollTop); }} tabIndex={maxHeight ? 0 : undefined}
       role={maxHeight ? 'region' : undefined} aria-label={maxHeight ? caption ?? 'Table' : undefined}>
       <table className="ui-table" aria-busy={loading || undefined} aria-rowcount={windowed ? sorted.length + 1 : undefined}>
         {caption && <caption className="ui-sr">{caption}</caption>}
         <colgroup>
           {selectable && <col className="ui-col-sel" />}
-          {columns.map((c) => <col key={c.key} style={c.width !== undefined ? { width: c.width } : undefined} />)}
+          {columns.map((c) => <col key={c.key} className={cx(c.hideNarrow && 'ui-hn')} style={c.width !== undefined ? { width: c.width } : undefined} />)}
         </colgroup>
         <thead>
           <tr>
@@ -122,11 +141,11 @@ export function DataTable<T>(p: DataTableProps<T>) {
                 <Checkbox aria-label="Select all rows" checked={!!keys.length && nSel === keys.length} indeterminate={nSel > 0 && nSel < keys.length} onChange={toggleAll} disabled={!keys.length} />
               </th>
             )}
-            {columns.map((c) => {
+            {columns.map((c, ci) => {
               const can = c.sortable ?? !!c.sortValue;
               const dir = sort?.key === c.key ? sort.dir : null;
               return (
-                <th key={c.key} scope="col" className={cx(c.align === 'right' && 'is-r')}
+                <th key={c.key} scope="col" className={cx(c.align === 'right' && 'is-r', ci === 0 && 'is-first', c.hideNarrow && 'ui-hn')}
                   aria-sort={can ? (dir === 'asc' ? 'ascending' : dir === 'desc' ? 'descending' : 'none') : undefined}>
                   {can
                     ? <button type="button" className={cx('ui-th-sort', dir && 'is-on')} onClick={() => toggleSort(c.key)}>{c.header}<IconSort dir={dir} /></button>
@@ -154,10 +173,10 @@ export function DataTable<T>(p: DataTableProps<T>) {
                 onClick={onRowActivate ? (e) => activate(row, e) : undefined}
                 onKeyDown={onRowActivate ? (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget) { e.preventDefault(); activate(row, e); } } : undefined}>
                 {selectable && <td className="ui-td-sel"><Checkbox aria-label="Select row" checked={!!on} onChange={() => toggleRow(k)} /></td>}
-                {columns.map((c) => {
+                {columns.map((c, ci) => {
                   const v = c.cell(row);
                   const title = c.title?.(row) ?? (c.truncate && (typeof v === 'string' || typeof v === 'number') ? String(v) : undefined);
-                  return <td key={c.key} className={cx(c.align === 'right' && 'is-r', c.truncate && 'is-trunc')} title={title}>{c.truncate ? <span className="ui-trunc">{v}</span> : v}</td>;
+                  return <td key={c.key} className={cx(c.align === 'right' && 'is-r', c.truncate && 'is-trunc', ci === 0 && 'is-first', c.hideNarrow && 'ui-hn')} title={title}>{c.truncate ? <span className="ui-trunc">{v}</span> : v}</td>;
                 })}
               </tr>
             );
@@ -165,6 +184,7 @@ export function DataTable<T>(p: DataTableProps<T>) {
           {windowed && end < sorted.length && <tr aria-hidden="true" className="ui-tr-pad"><td colSpan={ncols} style={{ height: (sorted.length - end) * rowHeight }} /></tr>}
         </tbody>
       </table>
+    </div>
     </div>
   );
 }
