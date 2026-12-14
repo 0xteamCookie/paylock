@@ -610,8 +610,9 @@ export function runChecks(input: CaseInput, ctx: { findings: AgentFinding[]; ext
       add(r, mk('C22', 'PROFORMA_OR_ADVANCE', 'hold', `${ex.file} is a proforma or advance request, not a tax invoice.`, [exSrc(ex.isProforma)]));
     }
     // C21 future date from the document
-    if (ex.invoiceDate && ex.invoiceDate.value > runDate) {
-      add(r, mk('C21', 'FUTURE_DATED', 'hold', `Invoice date ${ex.invoiceDate.value} is after the run date ${runDate}.`, [exSrc(ex.invoiceDate)]));
+    const invDate = ex.invoiceDate ? parseDate(String(ex.invoiceDate.value)) : undefined;
+    if (invDate && invDate > runDate) {
+      add(r, mk('C21', 'FUTURE_DATED', 'hold', `Invoice date ${invDate} is after the run date ${runDate}.`, [exSrc(ex.invoiceDate)]));
     }
     // C11 document vs books
     const diffs: string[] = [];

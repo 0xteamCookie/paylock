@@ -178,6 +178,12 @@ describe('validateExtraction', () => {
     expect(ex.problems.filter((p) => /place of supply/i.test(p))).toEqual([]);
   });
 
+  it.each(['22-09-2026', '22/09/2026', '22 Sep 2026', '2026-09-22'])('stores the invoice date %j as ISO', (d) => {
+    const base = extractInvoiceFromText('a.pdf', pages1);
+    const ex = validateExtraction({ ...base, invoiceDate: { ...base.invoiceDate!, value: d } }, null);
+    expect(ex.invoiceDate!.value).toBe('2026-09-22');
+  });
+
   it('flags a place of supply that is no state', () => {
     const base = extractInvoiceFromText('a.pdf', pages1);
     const ex = validateExtraction({ ...base, placeOfSupplyState: { ...base.placeOfSupplyState!, value: 'Atlantis' } }, null);
