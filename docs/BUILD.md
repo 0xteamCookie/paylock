@@ -64,7 +64,10 @@ emailRiskSignals(msg: InboxMessage, vendor?: Vendor): { code: string; detail: st
 - Safe tool: `hold_payment`.
 - Every result is at most about 8 KB. Paginate with `cursor`.
 - State lives in SQLite (`node:sqlite`) under `.runs/`.
-- Bank adapter interface: `mock | cashfree` (plus Wise for GBP/EUR).
+- Bank adapter interface: INR is `PAYLOCK_BANK=mock | cashfree`; GBP goes to Wise only with `PAYLOCK_BANK_GBP=wise`. Everything else, and the default, is mock.
+- `verify_bank_account` (read, informational): Cashfree bank account check with a name-match score and the bank's registered name. Returns "not configured" unless `PAYLOCK_BANK=cashfree` with keys. It never changes a decision.
+- Live sandbox probe: `npm run sandbox:check` (needs `.env`, prints PASS/FAIL with status codes only). Unit tests never call a sandbox; they use `packages/mcp/test/fixtures/sandbox.json`.
+- Sandbox notes (14 Dec 2026): Cashfree allows one beneficiary per account + IFSC, so the adapter looks it up first. Payouts balance has no working v2 route (`/payout/balance` needs a paymentInstrumentId). Test transfers end REJECTED / ERROR_SELECTING_FUND_SOURCE until the payouts balance is funded. Secure ID bank verification answers "service not enabled for this account" until it is enabled. Wise funding from a personal token returns 403 (PSD2), so the sandbox simulation endpoints move the transfer; on a live host that is reported as FAILED.
 
 ### `@paylock/agent` (TrueForge integration)
 

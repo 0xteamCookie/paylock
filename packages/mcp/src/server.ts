@@ -8,7 +8,7 @@ import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/
 import { z } from 'zod';
 import type { AgentFinding, CaseInput, InvoiceExtraction, PaymentDecision, RunResult } from '../../core/src/types.js';
 import { appendAudit } from './audit.js';
-import { bankFor as defaultBankFor, type BankAdapter } from './bank/index.js';
+import { bankFor as defaultBankFor, verifierFor, type BankAdapter, type VerifyResult } from './bank/index.js';
 import {
   emailRiskSignals, extractInvoiceFromText, loadCase, reconcileStatement, runChecks, validateExtraction,
   validateIban, validateIfsc,
@@ -26,6 +26,8 @@ export interface ServerContext {
   root?: string;
   bankFor?: (c: 'INR' | 'GBP' | 'EUR', db: Store['db']) => BankAdapter;
   mail?: MailOptions;
+  /** Bank account verifier behind verify_bank_account. Default: Cashfree when PAYLOCK_BANK=cashfree and keys are set. */
+  verifier?: { verifyAccount(account: string, ifsc: string, name: string): Promise<VerifyResult> } | null;
 }
 
 const stores = new Map<string, Store>();
@@ -238,6 +240,27 @@ export function createPaylockServer(ctx: ServerContext = {}): McpServer {
       const v = input.vendors.find((x) => x.vendorId === vendorId);
       if (!v) throw new ToolFail(`Vendor ${vendorId} is not in the vendor master.`, 'That is itself a finding (UNKNOWN_VENDOR). Do not guess details; use list_payments for valid ids.');
       return ok(v);
+    });
+
+  tool('verify_bank_account',
+    'Asks the bank rail whether the vendor master account exists and how well its registered name matches the vendor name (Cashfree bank account verification, penny drop). INFORMATIONAL: it does not change any decision, hold or check. Returns the name-match score and the name the bank has on file, or "not configured" when no verifier is set up. Use it as extra evidence when bank details are in question.',
+    { runId, vendorId: z.string() }, READ,
+    async ({ runId: id, vendorId }) => {
+      const input = storeFor(ctx, id).getCase();
+      const v = input.vendors.find((x) => x.vendorId === vendorId);
+      if (!v) throw new ToolFail(`Vendor ${vendorId} is not in the vendor master.`, 'That is itself a finding (UNKNOWN_VENDOR). Use list_payments for valid ids.');
+      const verifier = ctx.verifier === undefined ? verifierFor() : ctx.verifier;
+      if (!verifier) return ok({ vendorId, informational: true, configured: false, result: 'not configured', hint: 'No bank verification is set up (PAYLOCK_BANK=cashfree with Cashfree keys). Rely on the other checks.' });
+      if (!/^[A-Za-z]{4}0[A-Za-z0-9]{6}$/.test(v.ifscOrIban)) return ok({ vendorId, informational: true, configured: true, result: 'not supported', hint: 'Bank verification covers Indian (IFSC) accounts only.' });
+      const r = await verifier.verifyAccount(v.account, v.ifscOrIban, v.name);
+      return ok({
+        vendorId, informational: true, configured: true,
+        account: v.account, ifsc: v.ifscOrIban, vendorName: v.name,
+        accountValid: r.notAvailable ? 'unknown' : r.ok,
+        nameMatchScore: r.nameMatchScore, nameMatchResult: r.nameMatchResult, nameAtBank: r.nameAtBank,
+        reason: r.reason, provider: r.provider,
+        note: 'Informational only. A low score or a different registered name is evidence to weigh with the other checks, not a decision.',
+      });
     });
 
   tool('vendor_history',

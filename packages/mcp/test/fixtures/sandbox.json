@@ -1,0 +1,23 @@
+{
+  "note": "Shapes recorded from the 14 Dec 2026 sandbox runs, trimmed. No keys, tokens or real identifiers.",
+  "cashfree": {
+    "beneficiaryNotFound": { "type": "invalid_request_error", "code": "beneficiary_not_found", "message": "Beneficiary id does not exist" },
+    "beneficiaryCreated": { "beneficiary_id": "pl_026291800001191_YESB0000262", "beneficiary_status": "VERIFIED" },
+    "beneficiaryFound": { "beneficiary_id": "existing_ben_1", "beneficiary_status": "VERIFIED" },
+    "beneficiaryConflict": { "type": "invalid_request_error", "code": "conflict_with_existing_beneficiary", "message": "Beneficiary with the given bank_account_number and bank_ifsc already exists" },
+    "transferReceived": { "transfer_id": "run1_1", "cf_transfer_id": "668080150", "status": "RECEIVED", "status_code": "RECEIVED" },
+    "transferRejected": { "transfer_id": "run1_1", "cf_transfer_id": "668080150", "status": "REJECTED", "status_code": "ERROR_SELECTING_FUND_SOURCE", "status_description": "No fund source could be selected." },
+    "transferSuccess": { "transfer_id": "run1_1", "cf_transfer_id": "668080150", "status": "SUCCESS", "status_code": "COMPLETED" },
+    "bavNotEnabled": { "type": "validation_error", "code": "invalid_request", "message": "service not enabled for this account" },
+    "bavValid": { "reference_id": 34, "name_at_bank": "JOHN DOE", "bank_name": "YES BANK", "name_match_score": "90.00", "name_match_result": "GOOD_PARTIAL_MATCH", "account_status": "VALID", "account_status_code": "ACCOUNT_IS_VALID" },
+    "bavInvalid": { "name_at_bank": "", "name_match_score": "0.00", "name_match_result": "NO_MATCH", "account_status": "INVALID", "account_status_code": "INVALID_ACCOUNT_FAIL" }
+  },
+  "wise": {
+    "profiles": [{ "id": 111, "type": "PERSONAL" }, { "id": 222, "type": "BUSINESS" }],
+    "quote": { "id": "bf94a06b-0000-4000-8000-000000000001" },
+    "recipient": { "id": 704906290, "currency": "GBP", "type": "sort_code" },
+    "transferWaiting": { "id": 2150214441, "status": "incoming_payment_waiting" },
+    "fundForbidden": { "error": "forbidden" },
+    "sim": { "processing": { "status": "processing" }, "funds_converted": { "status": "funds_converted" }, "outgoing_payment_sent": { "status": "outgoing_payment_sent" } }
+  }
+}
