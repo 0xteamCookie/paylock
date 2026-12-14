@@ -1,0 +1,6 @@
+vendor_id,name,status,gstin,gst_status,pan,pan_status,account,ifsc_or_iban,bic,email_domain,phone,msme_category,credit_days,tds_section,entity_type,lower_tds_cert_rate,ytd_purchases,bank_verified_on,created_on
+XRAAAAAA,Harlow & Finch Packaging Ltd,active,,,,none,GB29NWBK60161331926819,GB29NWBK60161331926819,NWBKGB2L,harlowfinch.example,+44 20 7946 0101,none,30,NONE,company,,,2026-02-12,2026-09-14
+XRBBBBBB,Kestrel Freight Services Ltd,active,,,,none,34981698,20-04-01,,kestrelfreight.example,,none,45,NONE,company,,,2026-05-18,2026-10-01
+XRCCCCCC,Tallis Analytics Ltd,active,,,,none,GB97LOYD30949011223344,GB97LOYD30949011223344,LOYDGB2L,tallisanalytics.example,,none,30,NONE,company,,,2026-06-15,2026-09-05
+XRDDDDDD,Vantage Cloud Labs Ltd,active,,,,none,GB61CPBK08929910112233,GB61CPBK08929910112233,CPBKGB22,vantagecloudlabs.example,,none,30,NONE,company,,,,2026-12-03
+XREEEEEE,Lakeshore Industrial Supply Inc,active,,,,none,483920174455,021000021,,lakeshore-industrial.example,,none,30,NONE,company,,,2026-03-12,2026-11-02
