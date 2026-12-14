@@ -2,8 +2,8 @@ vendor_id,name,status,gstin,gst_status,pan,pan_status,account,ifsc_or_iban,bic,e
 V001,Pixel Bridge Technologies,active,36GXLCP9252M1Z7,active,GXLCP9252M,operative,296937191,HDFC0589410,,pixelbridge.io,+91 81254 18075,none,45,194J-TECH,company,0.5,35000000.00,,23-09-2023,Y
 V002,Nandi Hardware and Paints,active,29QPEFN0420H1ZA,active,QPEFN0420H,operative,12792189153,ICIC0813256,,nandihardware.in,+91 92054 94398,micro,45,NONE,firm,,,17-03-2026,21-10-2024,Y
 V003,Ganga Textiles Mills,active,19LXOFG4647D1ZK,active,LXOFG4647D,operative,737665157,CNRB0694204,,gangatextiles.in,+91 66274 73146,none,30,NONE,firm,,,31-08-2026,08-09-2023,Y
-V004,Rajputana Cables Ltd,active,08AOYCR6103J1Z1,active,AOYCR6103J,operative,703270211151,YESB0312614,,rajputanacables.co.in,+91 83932 56021,none,45,NONE,company,,60000000.00,20-04-2026,22-12-2024,Y
-V005,Orchid Software Solutions Pvt Ltd,active,29FXUCO5026U1ZR,active,FXUCO5026U,operative,82704523148019,SBIN0500847,,orchidsoft.com,+91 70280 45954,none,45,194J-TECH,company,,,22-10-2026,24-07-2023,Y
-V006,Mehta Chemicals Pvt Ltd,active,27VCWCM3389M1ZO,active,VCWCM3389M,operative,77655684944437,KKBK0819144,,mehtachem.com,+91 83571 71673,medium,30,NONE,company,,,10-01-2026,07-06-2024,Y
+V004,Rajputana Cables Ltd,active,08AOYCR6103J1Z1,active,AOYCR6103J,operative,70327021115,YESB0312614,,rajputanacables.co.in,+91 83932 56021,none,45,NONE,company,,60000000.00,20-04-2026,22-12-2024,Y
+V005,Orchid Software Solutions Pvt Ltd,active,29FXUCO5026U1ZR,active,FXUCO5026U,operative,82704523148,SBIN0500847,,orchidsoft.com,+91 70280 45954,none,45,194J-TECH,company,,,22-10-2026,24-07-2023,Y
+V006,Mehta Chemicals Pvt Ltd,active,27VCWCM3389M1ZO,active,VCWCM3389M,operative,77655684944,KKBK0819144,,mehtachem.com,+91 83571 71673,medium,30,NONE,company,,,10-01-2026,07-06-2024,Y
 V007,Northbridge Cloud Services Ltd,active,,,,none,GB28BARC96576160874548,GB28BARC96576160874548,BARCGB22,northbridgecloud.co.uk,+44 116 293 4918,none,30,NONE,company,,,24-04-2026,18-10-2024,N
 V008,Thames Valley Analytics Ltd,active,,,,none,GB32NWBK47734665176653,GB32NWBK47734665176653,NWBKGB2L,tvanalytics.co.uk,+44 117 797 0459,none,30,NONE,company,,,17-03-2026,21-08-2024,N

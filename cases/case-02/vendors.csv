@@ -1,11 +1,11 @@
 vendor_id,name,status,gstin,gst_status,pan,pan_status,account,ifsc_or_iban,bic,email_domain,phone,msme_category,credit_days,tds_section,entity_type,lower_tds_cert_rate,ytd_purchases,bank_verified_on,created_on,resident
-V001,Nandi Hardware and Paints,active,29VTCFN4195I1Z8,active,VTCFN4195I,operative,7181382409742090,ICIC0499994,,nandihardware.in,+91 70647 98021,micro,45,NONE,firm,,,21-05-2026,01-10-2025,Y
+V001,Nandi Hardware and Paints,active,29VTCFN4195I1Z8,active,VTCFN4195I,operative,71813824097,ICIC0499994,,nandihardware.in,+91 70647 98021,micro,45,NONE,firm,,,21-05-2026,01-10-2025,Y
 V002,Sri Lakshmi Steel Traders,active,29LUGFL4558L1Z9,active,LUGFL4558L,operative,95929824839,KKBK0167429,,srilakshmisteel.in,+91 69536 73569,small,30,NONE,firm,,,01-02-2026,12-06-2023,Y
-V003,Gujarat Polymers Ltd,active,24VKBCG2576J1ZF,active,VKBCG2576J,operative,7784849699392036,SBIN0664792,,gujaratpolymers.com,+91 91364 10823,none,60,NONE,company,,,13-12-2025,15-03-2025,Y
+V003,Gujarat Polymers Ltd,active,24VKBCG2576J1ZF,active,VKBCG2576J,operative,77848496993,SBIN0664792,,gujaratpolymers.com,+91 91364 10823,none,60,NONE,company,,,13-12-2025,15-03-2025,Y
 V004,Lakeview Estates LLP,active,29CJXFL6258I1ZS,active,CJXFL6258I,operative,713186995,BARB0064771,,lakeviewestates.in,+91 62073 45200,none,30,194I-LAND,firm,,42000000.00,12-07-2026,21-04-2023,Y
 V005,Prakash Warehousing,active,33YFMHP7109G1Z6,active,YFMHP7109G,operative,3315388609,PUNB0952833,,prakashwarehousing.in,+91 99007 25404,none,30,194I-LAND,huf,,44000000.00,05-05-2026,26-02-2026,Y
-V006,Bharat Packaging Industries Pvt Ltd,active,27JTICB5795F1ZZ,active,JTICB5795F,operative,418747755744912,CNRB0617626,,bharatpack.co.in,+91 85596 61854,none,30,NONE,company,,10000000.00,,09-01-2026,Y
-V007,Joshi Commission Agents,active,27FDMPJ0483Z1Z9,active,FDMPJ0483Z,operative,85348131385086,HDFC0880357,,joshiagents.in,+91 70686 58283,none,45,194H,individual,,52000000.00,14-07-2026,14-06-2023,Y
+V006,Bharat Packaging Industries Pvt Ltd,active,27JTICB5795F1ZZ,active,JTICB5795F,operative,41874775574,CNRB0617626,,bharatpack.co.in,+91 85596 61854,none,30,NONE,company,,10000000.00,,09-01-2026,Y
+V007,Joshi Commission Agents,active,27FDMPJ0483Z1Z9,active,FDMPJ0483Z,operative,85348131385,HDFC0880357,,joshiagents.in,+91 70686 58283,none,45,194H,individual,,52000000.00,14-07-2026,14-06-2023,Y
 V008,Ganga Textiles Mills,active,19TVWFG2616T1ZM,active,TVWFG2616T,operative,179279184,HDFC0256576,,gangatextiles.in,+91 96828 53573,none,60,NONE,firm,,,,07-12-2022,Y
 V009,Northbridge Cloud Services Ltd,active,,,,none,GB50HBUK17317440973562,GB50HBUK17317440973562,HBUKGB4B,northbridgecloud.co.uk,+44 115 689 3896,none,30,NONE,company,,,13-05-2026,25-07-2025,N
 V010,Thames Valley Analytics Ltd,active,,,,none,GB53NWBK75586814448745,GB53NWBK75586814448745,NWBKGB2L,tvanalytics.co.uk,+44 113 039 4875,none,30,NONE,company,,,25-03-2026,09-08-2024,N

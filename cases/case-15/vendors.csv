@@ -1,10 +1,10 @@
 vendor_id,name,status,gstin,gst_status,pan,pan_status,account,ifsc_or_iban,bic,email_domain,phone,msme_category,credit_days,tds_section,entity_type,lower_tds_cert_rate,ytd_purchases,bank_verified_on,created_on,resident
-V001,Deccan Office Supplies,active,36ZQMFD7503R1Z7,active,ZQMFD7503R,operative,900424288576,UTIB0685522,,deccanoffice.in,+91 96806 93951,micro,30,NONE,firm,,49000000.00,19-10-2026,18-01-2026,Y
+V001,Deccan Office Supplies,active,36ZQMFD7503R1Z7,active,ZQMFD7503R,operative,90042428857,UTIB0685522,,deccanoffice.in,+91 96806 93951,micro,30,NONE,firm,,49000000.00,19-10-2026,18-01-2026,Y
 V002,Sri Lakshmi Steel Traders,active,29DNIFL7416X1ZA,active,DNIFL7416X,operative,2294124,KKBK0109403,,srilakshmisteel.in,+91 88013 15427,small,30,NONE,firm,,13000000.00,17-12-2025,22-02-2023,Y
 V003,Nandi Hardware and Paints,active,29EINFN8282X1Z2,active,EINFN8282X,operative,15405102544,UTIB0779129,,nandihardware.in,+91 91051 42931,micro,30,NONE,firm,,,18-04-2026,11-11-2022,Y
-V004,Anand Fasteners and Tools,active,33RCZFA7094A1ZP,active,RCZFA7094A,operative,71682134463402,HDFC0190101,,anandfasteners.in,+91 97814 61231,small,45,NONE,firm,,,03-04-2026,05-06-2023,Y
-V005,Prakash Warehousing,active,33OWIHP3561J1ZE,active,OWIHP3561J,operative,8410848175193,UTIB0424695,,prakashwarehousing.in,+91 91559 70575,none,60,194I-PLANT,huf,,13000000.00,19-09-2026,24-08-2023,Y
-V006,Hegde Properties,active,29UXTPH8502Y1ZI,active,UXTPH8502Y,operative,530844182573929,SBIN0083992,,hegdeproperties.in,+91 89447 80481,none,60,194I-LAND,individual,,43000000.00,23-09-2026,16-06-2023,Y
+V004,Anand Fasteners and Tools,active,33RCZFA7094A1ZP,active,RCZFA7094A,operative,71682134463,HDFC0190101,,anandfasteners.in,+91 97814 61231,small,45,NONE,firm,,,03-04-2026,05-06-2023,Y
+V005,Prakash Warehousing,active,33OWIHP3561J1ZE,active,OWIHP3561J,operative,84108481751,UTIB0424695,,prakashwarehousing.in,+91 91559 70575,none,60,194I-PLANT,huf,,13000000.00,19-09-2026,24-08-2023,Y
+V006,Hegde Properties,active,29UXTPH8502Y1ZI,active,UXTPH8502Y,operative,53084418257,SBIN0083992,,hegdeproperties.in,+91 89447 80481,none,60,194I-LAND,individual,,43000000.00,23-09-2026,16-06-2023,Y
 V007,Northbridge Cloud Services Ltd,active,,,,none,GB85HBUK88485936862493,GB85HBUK88485936862493,HBUKGB4B,northbridgecloud.co.uk,+44 114 730 3046,none,30,NONE,company,,,04-10-2026,13-05-2025,N
 V008,Thames Valley Analytics Ltd,active,,,,none,GB75HBUK31864564937468,GB75HBUK31864564937468,HBUKGB4B,tvanalytics.co.uk,+44 118 463 5223,none,30,NONE,company,,,18-08-2026,26-01-2024,N
 V009,Orchid Software Solutions Pvt Ltd,active,29CKNCO9724J1Z0,active,CKNCO9724J,operative,11403926376,UTIB0991459,,orchidsoft.com,+91 92685 40389,none,45,194J-TECH,company,,,24-10-2026,28-04-2023,Y

@@ -1,10 +1,10 @@
 vendor_id,name,status,gstin,gst_status,pan,pan_status,account,ifsc_or_iban,bic,email_domain,phone,msme_category,credit_days,tds_section,entity_type,lower_tds_cert_rate,ytd_purchases,bank_verified_on,created_on,resident
-V001,Rajputana Cables Ltd,active,08BQSCR8511X1Z2,active,BQSCR8511X,operative,533661343588,PUNB0456055,,rajputanacables.co.in,+91 91431 76855,none,60,NONE,company,,,22-06-2026,11-11-2025,Y
-V002,Hegde Properties,active,29TWBPH5940X1Z1,active,TWBPH5940X,operative,8651264251624,SBIN0325021,,hegdeproperties.in,+91 91871 99911,none,30,194I-LAND,individual,,,02-05-2026,13-06-2024,Y
-V003,Nandi Hardware and Paints,active,29WJVFN4373G1ZH,active,WJVFN4373G,operative,682814659594,YESB0457999,,nandihardware.in,+91 65030 92314,micro,30,NONE,firm,,,18-10-2025,02-03-2023,Y
-V004,Joshi Commission Agents,active,27YWUPJ9570F1Z6,active,YWUPJ9570F,operative,82917465703477,UTIB0373495,,joshiagents.in,+91 72350 22672,none,45,194H,individual,,,17-12-2025,21-03-2024,Y
-V005,Kaveri Electricals,active,29GAJFK3221H1Z8,active,GAJFK3221H,operative,5973371094938616,UTIB0935819,,kaverielectricals.in,+91 94401 81150,micro,45,NONE,firm,,54000000.00,29-07-2026,22-01-2025,Y
-V006,Mehta Chemicals Pvt Ltd,active,27FHOCM4248G1ZN,active,FHOCM4248G,operative,3866891626943216,ICIC0046900,,mehtachem.com,+91 83047 94379,medium,30,NONE,company,,49000000.00,,16-04-2023,Y
+V001,Rajputana Cables Ltd,active,08BQSCR8511X1Z2,active,BQSCR8511X,operative,53366134358,PUNB0456055,,rajputanacables.co.in,+91 91431 76855,none,60,NONE,company,,,22-06-2026,11-11-2025,Y
+V002,Hegde Properties,active,29TWBPH5940X1Z1,active,TWBPH5940X,operative,86512642516,SBIN0325021,,hegdeproperties.in,+91 91871 99911,none,30,194I-LAND,individual,,,02-05-2026,13-06-2024,Y
+V003,Nandi Hardware and Paints,active,29WJVFN4373G1ZH,active,WJVFN4373G,operative,68281465959,YESB0457999,,nandihardware.in,+91 65030 92314,micro,30,NONE,firm,,,18-10-2025,02-03-2023,Y
+V004,Joshi Commission Agents,active,27YWUPJ9570F1Z6,active,YWUPJ9570F,operative,82917465703,UTIB0373495,,joshiagents.in,+91 72350 22672,none,45,194H,individual,,,17-12-2025,21-03-2024,Y
+V005,Kaveri Electricals,active,29GAJFK3221H1Z8,active,GAJFK3221H,operative,59733710949,UTIB0935819,,kaverielectricals.in,+91 94401 81150,micro,45,NONE,firm,,54000000.00,29-07-2026,22-01-2025,Y
+V006,Mehta Chemicals Pvt Ltd,active,27FHOCM4248G1ZN,active,FHOCM4248G,operative,38668916269,ICIC0046900,,mehtachem.com,+91 83047 94379,medium,30,NONE,company,,49000000.00,,16-04-2023,Y
 V007,Iyer and Associates Chartered Accountants,active,33GJUFI4221R1Z4,active,GJUFI4221R,operative,6586848589,PUNB0602371,,iyerassociates.in,+91 84973 12494,none,60,194J-PROF,firm,,3000000.00,25-05-2026,12-05-2025,Y
 V008,Northbridge Cloud Services Ltd,active,,,,none,GB10HBUK12225971543022,GB10HBUK12225971543022,HBUKGB4B,northbridgecloud.co.uk,+44 115 489 4385,none,30,NONE,company,,,09-06-2026,10-10-2023,N
 V009,Thames Valley Analytics Ltd,active,,,,none,GB49HBUK49876565598459,GB49HBUK49876565598459,HBUKGB4B,tvanalytics.co.uk,+44 114 201 0635,none,30,NONE,company,,,21-03-2026,13-05-2024,N
