@@ -64,7 +64,7 @@ describe('gate: stricter wins', () => {
     expect(d.payableAmount).toBe(180000);
   });
   it('turns rows the agent held with hold_payment into HOLD', async () => {
-    const { out } = await gate([], [], new Map([[5, 'phone call pending']]));
+    const { out } = await gate([], [], new Map([[5, 'DOC_MISMATCH: scan shows a different bank account']]));
     expect(out.result.decisions.find((x) => x.rowId === 5)!.decision).toBe('HOLD');
   });
   it('an accepted finding reaches the code checks; a rejected one does not', async () => {
@@ -141,8 +141,14 @@ describe('gate: agent-only holds need a code signal (D024)', () => {
     });
     expect(row(out, 5).decision).toBe('HOLD');
   });
-  it('does not downgrade a hold_payment hold', async () => {
-    const { out } = await gate([], [], new Map([[5, 'looks odd']]));
-    expect(row(out, 5).decision).toBe('HOLD');
+  it('downgrades a hold_payment hold that has no code backing', async () => {
+    const { out } = await gate([], [], new Map([[5, 'looks odd'], [6, 'SOCIAL_ENGINEERING: vendor sounded pushy on the phone']]));
+    expect(row(out, 5).decision).toBe('RELEASE');
+    expect(row(out, 6).decision).toBe('RELEASE');
+    expect(row(out, 5).hits.some((h) => h.severity === 'flag' && h.origin === 'agent')).toBe(true);
+  });
+  it('keeps a hold_payment hold with a code-backed fraud reason', async () => {
+    const { out } = await gate([], [], new Map([[1, 'SOCIAL_ENGINEERING: bank change email']]));
+    expect(row(out, 1).decision).toBe('HOLD');
   });
 });

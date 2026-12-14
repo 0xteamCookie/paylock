@@ -505,9 +505,10 @@ export function createPaylockServer(ctx: ServerContext = {}): McpServer {
     { runId, vendorId: z.string(), account: z.string().min(5), ifscOrIban: z.string().min(8), callbackEvidence: z.string().describe('Who was called, on which number from the vendor master, when, and what they confirmed.') }, DESTRUCTIVE,
     ({ runId: id, ...a }) => ok(updateVendorBank(storeFor(ctx, id), a as any, { validateIfsc, validateIban })));
 
-  tool('hold_payment', 'Put one payment row on hold with a reason. Safe: it can only make a result stricter. The row cannot be released until propose_decisions is run again after the cause is resolved.',
-    { runId, rowId: z.number().int(), reason: z.string().min(3).max(500) }, WRITE_LOCAL,
-    ({ runId: id, rowId, reason }) => {
+  tool('hold_payment', 'Put one payment row on hold with a reason code and a reason. The gate keeps it only if code backs it: a fraud reason (DISPUTED, UNVERIFIED_BANK_CHANGE, SOCIAL_ENGINEERING) needs a code signal in the emails, and DOC_UNVERIFIABLE or INPUT_UNCLEAR needs something code also finds unclear on that row. Unverified bank details on file (a warning) and a payment with no invoice document are not hold reasons.',
+    { runId, rowId: z.number().int(), reasonCode: z.string().regex(/^[A-Z_]+$/).optional().describe('A reason code such as DOC_MISMATCH or SOCIAL_ENGINEERING.'), reason: z.string().min(3).max(500) }, WRITE_LOCAL,
+    ({ runId: id, rowId, reasonCode, reason: text }) => {
+      const reason = reasonCode ? `${reasonCode}: ${text}` : text;
       const s = storeFor(ctx, id);
       if (!s.getCase().payments.some((p) => p.rowId === rowId)) throw new ToolFail(`No row ${rowId}.`, 'Use a rowId from list_payments.');
       const paid = s.getPayout(rowId);
