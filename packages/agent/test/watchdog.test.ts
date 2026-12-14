@@ -26,6 +26,8 @@ function hangingClient() {
     },
     cancel,
     approve: async () => {},
+    upsertSetting: async () => {},
+    upsertAgent: async () => {},
   } as unknown as TrueForgeClient;
   return { tf, cancel };
 }
