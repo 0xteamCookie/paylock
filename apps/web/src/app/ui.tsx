@@ -1,6 +1,5 @@
 import { type ReactNode } from 'react';
-import { toast as uiToast } from '../components';
-import type { DecisionKind, RunStatus } from '../lib/types';
+import type { RunStatus } from '../lib/types';
 import { Link, navigate } from '../lib/router';
 
 export function Head({ crumbs, title, sub, acts }: { crumbs: [string, string?][]; title: ReactNode; sub?: ReactNode; acts?: ReactNode }) {
@@ -51,19 +50,6 @@ export function Empty({ title, children, action }: { title: string; children?: R
   return <div className="empty"><h3>{title}</h3>{children && <p>{children}</p>}{action}</div>;
 }
 
-export function Skeleton({ lines = 6 }: { lines?: number }) {
-  return <div className="pb" aria-busy="true" aria-label="Loading">{Array.from({ length: lines }, (_, i) => <span key={i} className="sk" style={{ width: `${70 + ((i * 37) % 30)}%` }} />)}</div>;
-}
-
-export function LoadError({ error, retry }: { error: string; retry(): void }) {
-  return (
-    <div className="banner" role="alert" style={{ display: 'flex', gap: 12, alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap' }}>
-      <span><b>Could not load this.</b> {error}</span>
-      <button className="b" onClick={retry}>Try again</button>
-    </div>
-  );
-}
-
 const RUN_ST: Record<RunStatus, [string, string]> = {
   running: ['ru', 'Running'],
   awaiting_approval: ['aw', 'Awaiting approval'],
@@ -75,30 +61,11 @@ const RUN_ST: Record<RunStatus, [string, string]> = {
 export const RunChip = ({ s }: { s: RunStatus }) => <span className={`st ${RUN_ST[s][0]}`}>{RUN_ST[s][1]}</span>;
 export const St = ({ k, children }: { k: string; children: ReactNode }) => <span className={`st ${k}`}>{children}</span>;
 
-const DCLS: Record<DecisionKind, string> = { RELEASE: 'REL', ADJUST: 'ADJ', HOLD: 'HOLD' };
-export const DChip = ({ d }: { d: DecisionKind }) => <span className={`chip ${DCLS[d]}`}>{d}</span>;
-
-export function DBar({ c }: { c: { release: number; adjust: number; hold: number } }) {
-  const n = c.release + c.adjust + c.hold || 1;
-  return (
-    <>
-      <div className="dbar" aria-hidden="true">
-        <i style={{ width: `${(c.release / n) * 100}%`, background: 'var(--rel)' }} />
-        <i style={{ width: `${(c.adjust / n) * 100}%`, background: 'var(--adj)' }} />
-        <i style={{ width: `${(c.hold / n) * 100}%`, background: 'var(--hold)' }} />
-      </div>
-      <div className="dcount"><span>{c.release} rel</span><span>{c.adjust} adj</span><span>{c.hold} hold</span></div>
-    </>
-  );
-}
-
 /** A tagbar like the mockup: "::" label, optional right-hand note. */
 export const TagBar = ({ children, em, right }: { children: ReactNode; em?: ReactNode; right?: ReactNode }) => (
   <div className="tagbar"><span>{children}</span>{em && <em>{em}</em>}{right}</div>
 );
 
-/** Shim for screens not yet moved to the components toast. */
-export const toast = (msg: string): void => { uiToast.info(msg); };
 
 /** Highlights each quote inside a text block. */
 export function Marked({ text, marks }: { text: string; marks: string[] }) {
