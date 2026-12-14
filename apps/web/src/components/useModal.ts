@@ -1,5 +1,5 @@
 import { useEffect, useRef, type RefObject } from 'react';
-import { focusables } from './util';
+import { focusables, tipGate } from './util';
 
 let locks = 0;
 let saved = '';
@@ -14,7 +14,9 @@ export function useModal(open: boolean, panel: RefObject<HTMLElement | null>, on
     if (locks++ === 0) { saved = document.body.style.overflow; document.body.style.overflow = 'hidden'; }
     const el = panel.current;
     const first = initialFocus?.current ?? (el && (el.querySelector<HTMLElement>('[data-autofocus]') ?? focusables(el).find((f) => !f.hasAttribute('data-close')))) ?? el;
+    tipGate.quiet = true;
     first?.focus();
+    tipGate.quiet = false;
     const key = (e: KeyboardEvent) => {
       if (e.defaultPrevented) return;
       if (!el || !isTop(el)) return;

@@ -7,6 +7,7 @@ import { cloneElement, isValidElement, useEffect, useId, useRef, useState, type 
 import { createPortal } from 'react-dom';
 import type { Placement } from '@floating-ui/react-dom';
 import { useAnchored } from './floating';
+import { tipGate } from './util';
 
 type Child = ReactElement<{ ref?: Ref<HTMLElement>; 'aria-describedby'?: string; onMouseEnter?: () => void; onMouseLeave?: () => void; onFocus?: () => void; onBlur?: () => void }>;
 
@@ -33,7 +34,7 @@ export function Tooltip({ content, children, placement = 'top', delay = 300 }: {
         'aria-describedby': [cp['aria-describedby'], open ? id : undefined].filter(Boolean).join(' ') || undefined,
         onMouseEnter: () => { cp.onMouseEnter?.(); show(false); },
         onMouseLeave: () => { cp.onMouseLeave?.(); hide(); },
-        onFocus: () => { cp.onFocus?.(); show(true); },
+        onFocus: () => { cp.onFocus?.(); if (!tipGate.quiet) show(true); },
         onBlur: () => { cp.onBlur?.(); hide(); },
       })}
       {open && createPortal(<div ref={fl.refs.setFloating} style={fl.floatingStyles} id={id} role="tooltip" className="ui-tip">{content}</div>, document.body)}

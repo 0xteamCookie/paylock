@@ -432,7 +432,7 @@ dl.kv2 dd{text-align:right;min-width:0;font-variant-numeric:tabular-nums}
   .kpis>div{border-bottom:1px solid var(--hair)}
 }
 @media (max-width:900px){
-  .ash{grid-template-columns:minmax(0,1fr)}
+  .ash{grid-template-columns:minmax(0,1fr);align-content:start}
   .aside{position:sticky;top:0;z-index:30;height:auto;border-right:0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:1fr auto;overflow:visible}
   .aside .logo{border-bottom:0;padding:12px 14px}
   .aside .nr{margin:8px 14px 8px 0;width:auto}
