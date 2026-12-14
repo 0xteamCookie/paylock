@@ -1,21 +1,11 @@
 import { useEffect, useState, type AnchorHTMLAttributes, type MouseEvent } from 'react';
-import { MOCK } from './api';
 
 const EVT = 'paylock:navigate';
 
-/** Adds ?mock=1 back to an app path while in mock mode. */
-export function href(path: string): string {
-  if (!MOCK || !path.startsWith('/')) return path;
-  const [p, hash] = path.split('#');
-  const q = p!.includes('?') ? '&mock=1' : '?mock=1';
-  return `${p}${q}${hash !== undefined ? `#${hash}` : ''}`;
-}
-
 export function navigate(path: string, replace = false): void {
-  const to = href(path);
-  if (replace) history.replaceState(null, '', to); else history.pushState(null, '', to);
+  if (replace) history.replaceState(null, '', path); else history.pushState(null, '', path);
   window.dispatchEvent(new Event(EVT));
-  if (!to.includes('#')) window.scrollTo(0, 0);
+  if (!path.includes('#')) window.scrollTo(0, 0);
 }
 
 /** Path plus query string, so a query change re-renders too. */
@@ -38,7 +28,7 @@ export function Link({ to, onClick, ...rest }: { to: string } & AnchorHTMLAttrib
     e.preventDefault();
     navigate(to);
   };
-  return <a href={href(to)} onClick={go} {...rest} />;
+  return <a href={to} onClick={go} {...rest} />;
 }
 
 /** Matches "/app/runs/:id" style patterns. */

@@ -10,7 +10,7 @@ interface Ctx {
   /** Opens the run's event stream once; the server replays earlier events first. */
   watch(runId: string): void;
   start(opts: StartOptions): Promise<string | undefined>;
-  decide(runId: string, toolCallId: string, decision: 'allow' | 'deny', reason?: string): Promise<void>;
+  decide(runId: string, toolCallId: string, decision: 'allow' | 'deny', reason?: string, secondApprover?: string): Promise<void>;
 }
 
 type Act = { runId: string; a: Action };
@@ -49,10 +49,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     return started.runId;
   }, [watch]);
 
-  const decide = useCallback(async (runId: string, toolCallId: string, decision: 'allow' | 'deny', reason?: string) => {
+  const decide = useCallback(async (runId: string, toolCallId: string, decision: 'allow' | 'deny', reason?: string, secondApprover?: string) => {
     dispatch({ runId, a: { t: 'approval', id: toolCallId, state: 'sending', ...(reason ? { reason } : {}) } });
     try {
-      await api.approve(runId, toolCallId, decision, reason);
+      await api.approve(runId, toolCallId, decision, reason, secondApprover);
       dispatch({ runId, a: { t: 'approval', id: toolCallId, state: decision === 'allow' ? 'allowed' : 'denied', ...(reason ? { reason } : {}), now: Date.now() } });
       changed();
     } catch (e) {

@@ -1,7 +1,7 @@
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 
-// The AP Desk talks to the local Paylock agent API. `?mock=1` replays fixtures and needs no backend.
+// The app talks to the Paylock agent API through the /api proxy.
 export default defineConfig(({ mode }) => {
   // Ports come from the repo's .env, so they can move when a default port is taken.
   const env = { ...loadEnv(mode, '../..', 'PAYLOCK_'), ...process.env };

@@ -4,7 +4,7 @@ import { Link } from '../../lib/router';
 import type { ApprovalCall } from '../../lib/run';
 import { useSessions } from '../../lib/sessions';
 import { asReleaseCard, ToolApproval } from '../approval';
-import { Empty, Head, St, TagBar } from '../ui';
+import { Empty, Head, LoadError, St, TagBar } from '../ui';
 
 interface Item { runId: string; call: ApprovalCall }
 
@@ -46,6 +46,7 @@ export function Approvals() {
   return (
     <>
       <Head crumbs={[['Approvals']]} title="Approvals" sub="The agent stops here before it releases money, emails a supplier or changes bank details. Each request shows its exact arguments." />
+      {runs.error && !runs.data && <LoadError error={runs.error} retry={runs.reload} />}
       {pending.length ? pending.map(card) : (
         <div className="pn"><Empty title="Nothing waiting.">When the agent asks to release payments, email a supplier or change a bank account, the request appears here with its arguments, and you are notified.</Empty></div>
       )}

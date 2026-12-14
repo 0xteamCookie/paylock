@@ -51,14 +51,14 @@ export function Settings() {
     const mins = Number(wd);
     const list = emails.split(/[,\s]+/).map((e) => e.trim()).filter(Boolean);
     const bad = list.find((e) => !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e));
-    const err = typeof dl === 'string' ? dl : typeof nl === 'string' ? nl
+    const err = !d.workspaceName.trim() ? 'Give the workspace a name.' : typeof dl === 'string' ? dl : typeof nl === 'string' ? nl
       : !(Number.isInteger(mins) && mins >= 1 && mins <= 30) ? 'The watchdog must be between 1 and 30 minutes.'
       : bad ? `${bad} is not an email address.` : null;
     if (err || typeof dl === 'string' || typeof nl === 'string') { setMsg({ ok: false, text: err ?? '' }); return; }
     setSaving(true); setMsg(null);
     try {
       const patch: Partial<S> = {
-        defaultModel: d.defaultModel, railsByCurrency: d.railsByCurrency, countryPacks: d.countryPacks, homeCountry: d.homeCountry,
+        workspaceName: d.workspaceName.trim(), defaultModel: d.defaultModel, railsByCurrency: d.railsByCurrency, countryPacks: d.countryPacks, homeCountry: d.homeCountry,
         dualApprovalLimit: dl, newVendorLimit: nl, watchdogSeconds: mins * 60, notify: { email: list, slack: d.notify.slack, inApp: true },
       };
       const next = await api.putSettings(patch);
@@ -76,6 +76,10 @@ export function Settings() {
     <>
       <Head crumbs={[['Settings']]} title="Settings" sub="Workspace defaults. A run can choose its own model." />
       <form className="pn" id="setf" onSubmit={(e) => { e.preventDefault(); void save(); }}>
+        <div className="sgrid2"><div><h3>Workspace</h3><p className="d">The name shown in the sidebar and in emails.</p></div>
+          <div><label className="fl" htmlFor="wsn">Workspace name</label>
+            <input className="inp" id="wsn" style={{ width: 'min(420px,100%)' }} maxLength={80} value={d.workspaceName} onChange={(e) => set('workspaceName', e.target.value)} /></div></div>
+
         <div className="sgrid2"><div><h3>Model</h3><p className="d">Default for new runs. Code checks run the same with any model.</p></div>
           <div><label className="fl" htmlFor="smd">Default model</label>
             <select className="sel" id="smd" style={{ width: 'min(320px,100%)' }} value={d.defaultModel} onChange={(e) => set('defaultModel', e.target.value)}>

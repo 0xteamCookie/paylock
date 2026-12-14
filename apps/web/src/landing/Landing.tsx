@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type KeyboardEvent, type ReactElement } from 'react';
-import { globalRun, type SampleRow } from '../fixtures/samples';
+import { globalRun, type SampleRow } from './example';
 import { money } from '../lib/format';
 import { Link } from '../lib/router';
 import { Marked } from '../app/ui';
@@ -254,7 +254,7 @@ export function Landing() {
             <svg className="iso" viewBox="170 30 900 620" role="img" aria-label="Isometric view of Supplier run · 19 Dec: 7 held, 1 adjusted, 7 released, one large first payment to a new vendor" dangerouslySetInnerHTML={{ __html: hero }} />
           </div>
           <div className="cap">
-            <div><b>Run</b>Supplier run · 19 Dec, 15 payments</div>
+            <div><b>Example run</b>Supplier run · 19 Dec, 15 payments. An illustration from a test case, not your data.</div>
             <div><b>Decisions</b><span className="dec" style={{ background: 'var(--rel)' }} />7 release <span className="dec" style={{ background: 'var(--adj)', marginLeft: 8 }} />1 adjust <span className="dec" style={{ background: 'var(--hold)', marginLeft: 8 }} />7 hold</div>
             <div><b>Ready to sign</b>8 payments on 3 rails</div>
             <div><b>Per run</b>about $0.03 and 45 s</div>

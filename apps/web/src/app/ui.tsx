@@ -52,11 +52,10 @@ export function Skeleton({ lines = 6 }: { lines?: number }) {
 
 export function LoadError({ error, retry }: { error: string; retry(): void }) {
   return (
-    <div className="pn"><div className="empty">
-      <h3>Could not load this.</h3>
-      <p className="err" style={{ marginTop: 6 }}>{error}</p>
-      <button className="b" style={{ marginTop: 12 }} onClick={retry}>Try again</button>
-    </div></div>
+    <div className="banner" role="alert" style={{ display: 'flex', gap: 12, alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap' }}>
+      <span><b>Could not load this.</b> {error}</span>
+      <button className="b" onClick={retry}>Try again</button>
+    </div>
   );
 }
 
