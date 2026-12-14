@@ -1,0 +1,5 @@
+date,doc_no,description,debit,credit,balance
+01-03-2026,OPENING,Opening balance,,,0.00
+01-03-2026,MIF/26-27/062,Invoice,204401.96,,204401.96
+21-03-2026,PMT-166210,Payment received,,204401.96,0.00
+12-09-2026,MIF/26-27/069,Invoice,70884.96,,70884.96

@@ -1,0 +1,6 @@
+date,doc_no,description,debit,credit,balance
+21-04-2026,OPENING,Opening balance,,,0.00
+21-04-2026,KE/26-27/577,Invoice,194835.20,,194835.20
+26-05-2026,PMT-129598,Payment received,,194835.20,0.00
+28-08-2026,KE/26-27/584,Invoice,280924.00,,280924.00
+01-09-2026,KE/26-27/589,Invoice,191429.04,,472353.04

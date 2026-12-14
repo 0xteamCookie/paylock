@@ -1,0 +1,6 @@
+date,doc_no,description,debit,credit,balance
+23-03-2026,OPENING,Opening balance,,,0.00
+23-03-2026,GTM00545,Invoice,110399.62,,110399.62
+26-04-2026,PMT-775623,Payment received,,110399.62,0.00
+08-09-2026,GTM00553,Invoice,286084.96,,286084.96
+20-09-2026,GTM00550,Invoice,62495.16,,348580.12

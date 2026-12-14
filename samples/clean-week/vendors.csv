@@ -1,0 +1,11 @@
+vendor_id,name,status,gstin,gst_status,pan,pan_status,account,ifsc_or_iban,bic,email_domain,phone,msme_category,credit_days,tds_section,entity_type,lower_tds_cert_rate,ytd_purchases,bank_verified_on,created_on,resident
+V001,Dr Meera Nair Consulting,active,32ZSHPM6818O1ZK,active,ZSHPM6818O,operative,938444248249089,SBIN0278324,,meeranair.in,+91 70193 88046,none,60,194J-PROF,individual,,,,10-10-2023,Y
+V002,Bharat Packaging Industries Pvt Ltd,active,27CGTCB3508J1ZY,active,CGTCB3508J,operative,6893182407445735,YESB0491685,,bharatpack.co.in,+91 64453 42249,none,45,NONE,company,,,10-07-2026,07-10-2022,Y
+V003,Kaveri Electricals,active,29ASFFK2313U1ZR,active,ASFFK2313U,operative,67314444071,SBIN0019242,,kaverielectricals.in,+91 62404 14536,micro,30,NONE,firm,,,02-10-2025,22-08-2025,Y
+V004,Rajputana Cables Ltd,active,08TYBCR3151U1ZX,active,TYBCR3151U,operative,685107447718530,SBIN0356815,,rajputanacables.co.in,+91 62388 02806,none,45,NONE,company,,,05-07-2026,18-12-2024,Y
+V005,Patel Transport Co,active,24CPFFP9548J1ZV,active,CPFFP9548J,operative,14653145303,PUNB0854933,,pateltransport.in,+91 90535 10077,small,45,194C,firm,,,,16-07-2024,Y
+V006,Sri Lakshmi Steel Traders,active,29IANFL6772G1ZH,active,IANFL6772G,operative,4750114870814,SBIN0206067,,srilakshmisteel.in,+91 98931 19097,small,45,NONE,firm,,,22-10-2025,01-10-2025,Y
+V007,Sunrise Sales Agency,active,29ROTFS3778Z1ZZ,active,ROTFS3778Z,operative,1496565368202611,UTIB0120071,,sunrisesales.in,+91 83483 10365,none,30,194H,firm,,,01-04-2026,06-08-2023,Y
+V008,Nandi Hardware and Paints,active,29FOCFN8467W1ZZ,active,FOCFN8467W,operative,78182828320846,KKBK0764443,,nandihardware.in,+91 71849 05507,micro,45,NONE,firm,,,,11-05-2024,Y
+V009,Northbridge Cloud Services Ltd,active,,,,none,GB34NWBK50320075258756,GB34NWBK50320075258756,NWBKGB2L,northbridgecloud.co.uk,+44 114 009 7367,none,30,NONE,company,,,23-04-2026,18-12-2023,N
+V010,Thames Valley Analytics Ltd,active,,,,none,GB65BARC63523029074898,GB65BARC63523029074898,BARCGB22,tvanalytics.co.uk,+44 117 815 8001,none,30,NONE,company,,,26-04-2026,02-07-2024,N

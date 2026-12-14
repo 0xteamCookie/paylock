@@ -1,0 +1,7 @@
+date,doc_no,description,debit,credit,balance
+02-05-2026,OPENING,Opening balance,,,0.00
+02-05-2026,SLST/26-27/411,Invoice,255160.84,,255160.84
+02-06-2026,PMT-757523,Payment received,,255160.84,0.00
+21-07-2026,SLST/26-27/412,Invoice,285312.20,,285312.20
+15-08-2026,PMT-339201,Payment received,,285312.20,0.00
+12-10-2026,SLST/26-27/413,Invoice,175186.34,,175186.34

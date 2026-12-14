@@ -1,0 +1,7 @@
+date,doc_no,description,debit,credit,balance
+29-04-2026,OPENING,Opening balance,,,0.00
+29-04-2026,QDS/26-27/290,Invoice,20080.06,,20080.06
+14-05-2026,QDS/26-27/295,Invoice,17001.44,,37081.50
+22-05-2026,PMT-490777,Payment received,,20080.06,17001.44
+14-06-2026,PMT-924996,Payment received,,17001.44,0.00
+30-08-2026,QDS/26-27/300,Invoice,220271.78,,220271.78

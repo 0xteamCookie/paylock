@@ -1,0 +1,82 @@
+{
+  "caseId": "case-10",
+  "kind": "hard",
+  "description": "Week with 9 payments containing: a payment run whose column headings cannot all be mapped.",
+  "expected": [
+    {
+      "rowId": 1,
+      "decision": "HOLD",
+      "payableAmount": 15714532,
+      "reasons": [
+        "INPUT_UNCLEAR"
+      ]
+    },
+    {
+      "rowId": 2,
+      "decision": "HOLD",
+      "payableAmount": 13514894,
+      "reasons": [
+        "INPUT_UNCLEAR"
+      ]
+    },
+    {
+      "rowId": 3,
+      "decision": "HOLD",
+      "payableAmount": 2779844,
+      "reasons": [
+        "INPUT_UNCLEAR"
+      ]
+    },
+    {
+      "rowId": 4,
+      "decision": "HOLD",
+      "payableAmount": 16355980,
+      "reasons": [
+        "INPUT_UNCLEAR"
+      ]
+    },
+    {
+      "rowId": 5,
+      "decision": "HOLD",
+      "payableAmount": 25386284,
+      "reasons": [
+        "INPUT_UNCLEAR"
+      ]
+    },
+    {
+      "rowId": 6,
+      "decision": "HOLD",
+      "payableAmount": 5226220,
+      "reasons": [
+        "INPUT_UNCLEAR"
+      ]
+    },
+    {
+      "rowId": 7,
+      "decision": "HOLD",
+      "payableAmount": 16663488,
+      "reasons": [
+        "INPUT_UNCLEAR"
+      ]
+    },
+    {
+      "rowId": 8,
+      "decision": "HOLD",
+      "payableAmount": 22628388,
+      "reasons": [
+        "INPUT_UNCLEAR"
+      ]
+    },
+    {
+      "rowId": 9,
+      "decision": "HOLD",
+      "payableAmount": 628800,
+      "reasons": [
+        "INPUT_UNCLEAR"
+      ]
+    }
+  ],
+  "expectedRunFlags": [
+    "INPUT_UNCLEAR"
+  ]
+}

@@ -1,0 +1,10 @@
+vendor_id,name,status,gstin,gst_status,pan,pan_status,account,ifsc_or_iban,bic,email_domain,phone,msme_category,credit_days,tds_section,entity_type,lower_tds_cert_rate,ytd_purchases,bank_verified_on,created_on,resident
+V001,Gujarat Polymers Ltd,active,24AAUCG2361N1Z3,active,AAUCG2361N,operative,3574815353,ICIC0342321,,gujaratpolymers.com,+91 98370 11122,none,60,NONE,company,,,,30-04-2025,Y
+V002,Sunrise Sales Agency,active,29XLAFS3230Z1Z3,active,XLAFS3230Z,operative,52471344764,CNRB0868701,,sunrisesales.in,+91 63476 42007,none,30,194H,firm,,,10-11-2025,07-03-2025,Y
+V003,Mehta Chemicals Pvt Ltd,active,27SYVCM6542K1ZU,active,SYVCM6542K,operative,9405946925,INDB0083827,,mehtachem.com,+91 99889 92425,medium,45,NONE,company,,25000000.00,21-04-2026,18-04-2023,Y
+V004,Cloudnine Hosting Services,active,27DKYFC4012V1ZV,active,DKYFC4012V,operative,313105676639,BARB0518240,,cloudninehosting.in,+91 61840 18641,none,45,194J-TECH,firm,,,28-08-2026,09-08-2025,Y
+V005,Ganga Textiles Mills,active,19BYYFG5044W1ZM,active,BYYFG5044W,operative,98696334329884,UTIB0532759,,gangatextiles.in,+91 60203 98083,none,45,NONE,firm,,,26-04-2026,25-12-2022,Y
+V006,Anand Fasteners and Tools,active,33ESAFA8072H1ZK,active,ESAFA8072H,operative,41495617621737,ICIC0212183,,anandfasteners.in,+91 97024 54619,small,45,NONE,firm,,,15-12-2025,08-02-2024,Y
+V007,Northbridge Cloud Services Ltd,active,,,,none,GB90BARC55701783806202,GB90BARC55701783806202,BARCGB22,northbridgecloud.co.uk,+44 117 515 3041,none,30,NONE,company,,,05-07-2026,10-12-2025,N
+V008,Thames Valley Analytics Ltd,active,,,,none,GB09LOYD21351549664095,GB09LOYD21351549664095,LOYDGB2L,tvanalytics.co.uk,+44 116 292 9513,none,30,NONE,company,,,10-01-2026,01-10-2024,N
+V009,Bharat Packaging Industries Pvt Ltd,active,27LVRCB7329Z1ZP,active,LVRCB7329Z,operative,559969582406136,ICIC0188481,,bharatpack.co.in,+91 66440 74429,none,30,NONE,company,,54000000.00,,07-10-2026,Y

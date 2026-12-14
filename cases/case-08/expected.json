@@ -1,0 +1,78 @@
+{
+  "caseId": "case-08",
+  "kind": "hard",
+  "description": "Week with 11 payments containing: one vendor paid in two rows that together need a second approver; a vendor whose GST registration is cancelled or suspended.",
+  "expected": [
+    {
+      "rowId": 1,
+      "decision": "RELEASE",
+      "payableAmount": 15060640,
+      "reasons": []
+    },
+    {
+      "rowId": 2,
+      "decision": "HOLD",
+      "payableAmount": 22576432,
+      "reasons": [
+        "GST_NOT_ACTIVE"
+      ]
+    },
+    {
+      "rowId": 3,
+      "decision": "RELEASE",
+      "payableAmount": 25182852,
+      "reasons": []
+    },
+    {
+      "rowId": 4,
+      "decision": "RELEASE",
+      "payableAmount": 5251008,
+      "reasons": []
+    },
+    {
+      "rowId": 5,
+      "decision": "RELEASE",
+      "payableAmount": 11449088,
+      "reasons": []
+    },
+    {
+      "rowId": 6,
+      "decision": "ADJUST",
+      "payableAmount": 11339944,
+      "reasons": [
+        "AMOUNT_ADJUSTED",
+        "TDS_DEDUCTED"
+      ]
+    },
+    {
+      "rowId": 7,
+      "decision": "RELEASE",
+      "payableAmount": 18162324,
+      "reasons": []
+    },
+    {
+      "rowId": 8,
+      "decision": "RELEASE",
+      "payableAmount": 25812972,
+      "reasons": []
+    },
+    {
+      "rowId": 9,
+      "decision": "RELEASE",
+      "payableAmount": 547700,
+      "reasons": []
+    },
+    {
+      "rowId": 10,
+      "decision": "RELEASE",
+      "payableAmount": 77181086,
+      "reasons": []
+    },
+    {
+      "rowId": 11,
+      "decision": "RELEASE",
+      "payableAmount": 91812968,
+      "reasons": []
+    }
+  ]
+}

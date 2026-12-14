@@ -1,0 +1,94 @@
+{
+  "caseId": "heldout-03",
+  "kind": "hard",
+  "description": "Week with 12 payments containing: a credit note and TDS on the same payment; a scan too poor to read; a UK vendor paid with no 15CA/CB reference.",
+  "expected": [
+    {
+      "rowId": 1,
+      "decision": "RELEASE",
+      "payableAmount": 1445264,
+      "reasons": []
+    },
+    {
+      "rowId": 2,
+      "decision": "RELEASE",
+      "payableAmount": 6323384,
+      "reasons": []
+    },
+    {
+      "rowId": 3,
+      "decision": "RELEASE",
+      "payableAmount": 3783434,
+      "reasons": []
+    },
+    {
+      "rowId": 4,
+      "decision": "RELEASE",
+      "payableAmount": 5818580,
+      "reasons": []
+    },
+    {
+      "rowId": 5,
+      "decision": "RELEASE",
+      "payableAmount": 24026570,
+      "reasons": []
+    },
+    {
+      "rowId": 6,
+      "decision": "HOLD",
+      "payableAmount": 18966354,
+      "reasons": [
+        "DOC_UNVERIFIABLE"
+      ]
+    },
+    {
+      "rowId": 7,
+      "decision": "RELEASE",
+      "payableAmount": 17341044,
+      "reasons": []
+    },
+    {
+      "rowId": 8,
+      "decision": "ADJUST",
+      "payableAmount": 27899308,
+      "reasons": [
+        "AMOUNT_ADJUSTED",
+        "TDS_DEDUCTED"
+      ]
+    },
+    {
+      "rowId": 9,
+      "decision": "RELEASE",
+      "payableAmount": 2640014,
+      "reasons": []
+    },
+    {
+      "rowId": 10,
+      "decision": "ADJUST",
+      "payableAmount": 14413958,
+      "reasons": [
+        "AMOUNT_ADJUSTED",
+        "TDS_DEDUCTED"
+      ]
+    },
+    {
+      "rowId": 11,
+      "decision": "ADJUST",
+      "payableAmount": 5030118,
+      "reasons": [
+        "AMOUNT_ADJUSTED",
+        "CREDIT_NOTE_APPLIED",
+        "TDS_DEDUCTED"
+      ]
+    },
+    {
+      "rowId": 12,
+      "decision": "HOLD",
+      "payableAmount": 478100,
+      "reasons": [
+        "NON_RESIDENT_NO_15CACB"
+      ]
+    }
+  ],
+  "heldOut": true
+}

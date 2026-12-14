@@ -1,0 +1,77 @@
+{
+  "caseId": "case-12",
+  "kind": "hard",
+  "description": "Week with 10 payments containing: two vendors sharing one bank account.",
+  "expected": [
+    {
+      "rowId": 1,
+      "decision": "RELEASE",
+      "payableAmount": 26056642,
+      "reasons": []
+    },
+    {
+      "rowId": 2,
+      "decision": "RELEASE",
+      "payableAmount": 23320812,
+      "reasons": []
+    },
+    {
+      "rowId": 3,
+      "decision": "HOLD",
+      "payableAmount": 13458242,
+      "reasons": [
+        "SHARED_BANK_ACCOUNT"
+      ]
+    },
+    {
+      "rowId": 4,
+      "decision": "RELEASE",
+      "payableAmount": 7942816,
+      "reasons": []
+    },
+    {
+      "rowId": 5,
+      "decision": "RELEASE",
+      "payableAmount": 21565680,
+      "reasons": []
+    },
+    {
+      "rowId": 6,
+      "decision": "ADJUST",
+      "payableAmount": 14726998,
+      "reasons": [
+        "AMOUNT_ADJUSTED",
+        "TDS_DEDUCTED"
+      ]
+    },
+    {
+      "rowId": 7,
+      "decision": "ADJUST",
+      "payableAmount": 8694608,
+      "reasons": [
+        "AMOUNT_ADJUSTED",
+        "TDS_DEDUCTED"
+      ]
+    },
+    {
+      "rowId": 8,
+      "decision": "RELEASE",
+      "payableAmount": 17457864,
+      "reasons": []
+    },
+    {
+      "rowId": 9,
+      "decision": "RELEASE",
+      "payableAmount": 357700,
+      "reasons": []
+    },
+    {
+      "rowId": 10,
+      "decision": "HOLD",
+      "payableAmount": 18054000,
+      "reasons": [
+        "SHARED_BANK_ACCOUNT"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+vendor_id,name,status,gstin,gst_status,pan,pan_status,account,ifsc_or_iban,bic,email_domain,phone,msme_category,credit_days,tds_section,entity_type,lower_tds_cert_rate,ytd_purchases,bank_verified_on,created_on,resident
+V001,Joshi Commission Agents,active,27VVRPJ6847L1Z3,suspended,VVRPJ6847L,operative,6418134101680663,KKBK0440613,,joshiagents.in,+91 67302 96817,none,45,194H,individual,,,01-04-2026,03-05-2025,Y
+V002,Kaveri Electricals,active,29SWIFK2097C1ZI,active,SWIFK2097C,operative,556337799,BARB0661814,,kaverielectricals.in,+91 93124 71168,micro,45,NONE,firm,,,07-04-2026,13-12-2023,Y
+V003,Kulkarni Legal Advisors,active,27CVZFK3395D1ZI,active,CVZFK3395D,operative,8340921052526609,YESB0334802,,kulkarnilegal.in,+91 91605 74726,none,60,194J-PROF,firm,,32000000.00,,16-08-2022,Y
+V004,Sri Lakshmi Steel Traders,active,29KVBFL5038L1ZK,active,KVBFL5038L,operative,8906960291126,UTIB0964176,,srilakshmisteel.in,+91 76709 00663,small,30,NONE,firm,,13000000.00,14-07-2025,21-04-2023,Y
+V005,Verma Design Studio,active,07AWZPV9235X1ZK,active,AWZPV9235X,operative,7061141882715,PUNB0553631,,vermadesign.in,+91 94191 14637,none,30,194J-PROF,individual,,32000000.00,02-05-2026,05-02-2025,Y
+V006,Gujarat Polymers Ltd,active,24NZRCG2345L1ZI,active,NZRCG2345L,operative,7660441531,UTIB0087807,,gujaratpolymers.com,+91 64351 64553,none,45,NONE,company,,,,15-03-2025,Y
+V007,Ganga Textiles Mills,active,19YKUFG7842X1ZJ,active,YKUFG7842X,operative,410417557017,YESB0181190,,gangatextiles.in,+91 99821 53952,none,60,NONE,firm,,,,24-03-2025,Y
+V008,Northbridge Cloud Services Ltd,active,,,,none,GB54BARC19466126532418,GB54BARC19466126532418,BARCGB22,northbridgecloud.co.uk,+44 113 309 1755,none,30,NONE,company,,,21-11-2025,13-04-2025,N
+V009,Thames Valley Analytics Ltd,active,,,,none,GB86NWBK34874680141290,GB86NWBK34874680141290,NWBKGB2L,tvanalytics.co.uk,+44 118 899 3188,none,30,NONE,company,,,27-04-2026,11-09-2025,N
+V010,Mehta Chemicals Pvt Ltd,active,27KRRCM4081T1Z4,active,KRRCM4081T,operative,7061141882715,PUNB0553631,,mehtachem.com,+91 95618 12651,medium,45,NONE,company,,,,21-07-2026,Y
+V011,Deccan Office Supplies,active,36HNHFD6844U1ZK,active,HNHFD6844U,operative,1887224521381,UTIB0588823,,deccanoffice.in,+91 89373 86303,micro,30,NONE,firm,,,,21-07-2026,Y

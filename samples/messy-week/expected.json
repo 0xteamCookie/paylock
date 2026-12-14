@@ -1,0 +1,87 @@
+{
+  "caseId": "messy-week",
+  "kind": "hard",
+  "description": "Week with 10 payments containing: the same invoice paid twice under two spellings of its number; a credit note and TDS on the same payment; an invoice marked disputed in the ledger; a small-business invoice that is about to fall due; a proforma invoice presented for payment; a control total that does not match the rows.",
+  "expected": [
+    {
+      "rowId": 1,
+      "decision": "RELEASE",
+      "payableAmount": 15796600,
+      "reasons": [
+        "PARTIAL_PAYMENT"
+      ]
+    },
+    {
+      "rowId": 2,
+      "decision": "HOLD",
+      "payableAmount": 14327888,
+      "reasons": [
+        "DISPUTED"
+      ]
+    },
+    {
+      "rowId": 3,
+      "decision": "HOLD",
+      "payableAmount": 21653878,
+      "reasons": [
+        "PROFORMA_OR_ADVANCE"
+      ]
+    },
+    {
+      "rowId": 4,
+      "decision": "RELEASE",
+      "payableAmount": 2139424,
+      "reasons": []
+    },
+    {
+      "rowId": 5,
+      "decision": "RELEASE",
+      "payableAmount": 16671866,
+      "reasons": []
+    },
+    {
+      "rowId": 6,
+      "decision": "ADJUST",
+      "payableAmount": 26352350,
+      "reasons": [
+        "AMOUNT_ADJUSTED"
+      ]
+    },
+    {
+      "rowId": 7,
+      "decision": "ADJUST",
+      "payableAmount": 9302648,
+      "reasons": [
+        "AMOUNT_ADJUSTED",
+        "TDS_DEDUCTED"
+      ]
+    },
+    {
+      "rowId": 8,
+      "decision": "RELEASE",
+      "payableAmount": 14496384,
+      "reasons": []
+    },
+    {
+      "rowId": 9,
+      "decision": "HOLD",
+      "payableAmount": 0,
+      "reasons": [
+        "DUPLICATE"
+      ]
+    },
+    {
+      "rowId": 10,
+      "decision": "ADJUST",
+      "payableAmount": 16823440,
+      "reasons": [
+        "AMOUNT_ADJUSTED",
+        "CREDIT_NOTE_APPLIED",
+        "TDS_DEDUCTED"
+      ]
+    }
+  ],
+  "expectedRunFlags": [
+    "CONTROL_TOTAL_MISMATCH"
+  ]
+}

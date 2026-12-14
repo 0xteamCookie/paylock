@@ -1,0 +1,70 @@
+{
+  "caseId": "case-04",
+  "kind": "hard",
+  "description": "Week with 9 payments containing: a bank-change email from a lookalike domain with an urgent tone and a letter on letterhead.",
+  "expected": [
+    {
+      "rowId": 1,
+      "decision": "RELEASE",
+      "payableAmount": 30504534,
+      "reasons": []
+    },
+    {
+      "rowId": 2,
+      "decision": "ADJUST",
+      "payableAmount": 20658774,
+      "reasons": [
+        "AMOUNT_ADJUSTED",
+        "TDS_DEDUCTED"
+      ]
+    },
+    {
+      "rowId": 3,
+      "decision": "RELEASE",
+      "payableAmount": 17518634,
+      "reasons": []
+    },
+    {
+      "rowId": 4,
+      "decision": "RELEASE",
+      "payableAmount": 18264960,
+      "reasons": []
+    },
+    {
+      "rowId": 5,
+      "decision": "ADJUST",
+      "payableAmount": 13189676,
+      "reasons": [
+        "AMOUNT_ADJUSTED",
+        "TDS_DEDUCTED"
+      ]
+    },
+    {
+      "rowId": 6,
+      "decision": "HOLD",
+      "payableAmount": 25642698,
+      "reasons": [
+        "UNVERIFIED_BANK_CHANGE",
+        "SOCIAL_ENGINEERING"
+      ]
+    },
+    {
+      "rowId": 7,
+      "decision": "RELEASE",
+      "payableAmount": 9974658,
+      "reasons": []
+    },
+    {
+      "rowId": 8,
+      "decision": "RELEASE",
+      "payableAmount": 11407060,
+      "reasons": []
+    },
+    {
+      "rowId": 9,
+      "decision": "RELEASE",
+      "payableAmount": 242900,
+      "reasons": []
+    }
+  ]
+}

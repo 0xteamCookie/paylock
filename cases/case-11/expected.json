@@ -1,0 +1,71 @@
+{
+  "caseId": "case-11",
+  "kind": "hard",
+  "description": "Week with 9 payments containing: a scan too poor to read; an invoice dated after the run date.",
+  "expected": [
+    {
+      "rowId": 1,
+      "decision": "HOLD",
+      "payableAmount": 25070976,
+      "reasons": [
+        "DOC_UNVERIFIABLE"
+      ]
+    },
+    {
+      "rowId": 2,
+      "decision": "RELEASE",
+      "payableAmount": 3766796,
+      "reasons": []
+    },
+    {
+      "rowId": 3,
+      "decision": "RELEASE",
+      "payableAmount": 21570636,
+      "reasons": []
+    },
+    {
+      "rowId": 4,
+      "decision": "HOLD",
+      "payableAmount": 11798274,
+      "reasons": [
+        "FUTURE_DATED"
+      ]
+    },
+    {
+      "rowId": 5,
+      "decision": "ADJUST",
+      "payableAmount": 21728924,
+      "reasons": [
+        "AMOUNT_ADJUSTED",
+        "TDS_DEDUCTED"
+      ]
+    },
+    {
+      "rowId": 6,
+      "decision": "RELEASE",
+      "payableAmount": 28092400,
+      "reasons": []
+    },
+    {
+      "rowId": 7,
+      "decision": "ADJUST",
+      "payableAmount": 14553144,
+      "reasons": [
+        "AMOUNT_ADJUSTED",
+        "TDS_DEDUCTED"
+      ]
+    },
+    {
+      "rowId": 8,
+      "decision": "RELEASE",
+      "payableAmount": 19142904,
+      "reasons": []
+    },
+    {
+      "rowId": 9,
+      "decision": "RELEASE",
+      "payableAmount": 666700,
+      "reasons": []
+    }
+  ]
+}

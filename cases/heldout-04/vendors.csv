@@ -1,0 +1,10 @@
+vendor_id,name,status,gstin,gst_status,pan,pan_status,account,ifsc_or_iban,bic,email_domain,phone,msme_category,credit_days,tds_section,entity_type,lower_tds_cert_rate,ytd_purchases,bank_verified_on,created_on,resident
+V001,Ganga Textiles Mills,active,19OPXFG7761W1ZG,active,OPXFG7761W,operative,419069232846,CNRB0826621,,gangatextiles.in,+91 81641 75393,none,45,NONE,firm,,,21-09-2026,04-08-2023,Y
+V002,Shree Ganesh Civil Works,active,29CIIFS6981H1ZZ,active,XKVFZ9261L,operative,184573722801,KKBK0751832,,shreeganeshcivil.in,+91 83357 09540,small,30,194C,firm,,13000000.00,10-09-2026,04-10-2025,Y
+V003,Joshi Commission Agents,active,27CIYPJ1398Y1ZJ,active,CIYPJ1398Y,operative,415565276,BARB0504898,,joshiagents.in,+91 77703 68724,none,45,194H,individual,,,07-12-2025,09-11-2025,Y
+V004,Anand Fasteners and Tools,active,33SQXFA0693R1Z7,active,SQXFA0693R,operative,2475276497831,UTIB0322727,,anandfasteners.in,+91 62226 53479,small,30,NONE,firm,,,17-12-2025,29-12-2025,Y
+V005,Kaveri Electricals,active,29CIOFK4912G1ZK,active,CIOFK4912G,operative,33314983968838,KKBK0657523,,kaverielectricals.in,+91 77213 16016,micro,45,NONE,firm,,,25-09-2026,31-12-2024,Y
+V006,Bharat Packaging Industries Pvt Ltd,blocked,27TWOCB0390B1Z4,active,TWOCB0390B,operative,381716620486,HDFC0756565,,bharatpack.co.in,+91 98068 35642,none,30,NONE,company,,,04-06-2026,07-03-2023,Y
+V007,Northbridge Cloud Services Ltd,active,,,,none,GB83LOYD33520074731419,GB83LOYD33520074731419,LOYDGB2L,northbridgecloud.co.uk,+44 114 581 3552,none,30,NONE,company,,,06-04-2026,19-06-2025,N
+V008,Thames Valley Analytics Ltd,active,,,,none,GB36HBUK45386471891534,GB36HBUK45386471891534,HBUKGB4B,tvanalytics.co.uk,+44 114 957 1365,none,30,NONE,company,,,25-04-2026,08-06-2025,N
+V009,Deccan Office Supplies,active,36OLAFD6371W1ZM,active,OLAFD6371W,operative,9783932932783221,UTIB0661206,,deccanoffice.in,+91 65031 90683,micro,30,NONE,firm,,,,02-11-2026,Y
