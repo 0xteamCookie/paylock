@@ -36,7 +36,8 @@
     "gen-suite": "tsx scripts/gen-suite.ts",
     "xero:seed": "tsx packages/agent/src/connectors/xero/seedCli.ts seed",
     "xero:reset-seed": "tsx packages/agent/src/connectors/xero/seedCli.ts reset",
-    "sandbox:check": "tsx --env-file-if-exists=.env scripts/sandbox-check.ts"
+    "sandbox:check": "tsx --env-file-if-exists=.env scripts/sandbox-check.ts",
+    "press": "tsx scripts/press.ts"
   },
   "devDependencies": {
     "@types/mailparser": "^3.9.0",
