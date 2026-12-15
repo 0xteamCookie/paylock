@@ -186,11 +186,8 @@ export async function resetSeed(client: XeroClient, o: SeedOpts = {}): Promise<{
   }
   const contacts = (await client.getAll<XC>('/Contacts', 'Contacts', {}, 100)).filter((c) => c.AccountNumber?.startsWith(TAG));
   const master = readMaster(dir);
-  for (const c of contacts) {
-    await client.request('POST', `/Contacts/${c.ContactID}`, { json: { Contacts: [{ ContactID: c.ContactID, ContactStatus: 'ARCHIVED' }] } });
-    delete master[c.ContactID];
-    log(`archived contact ${c.Name ?? c.ContactID}`);
-  }
+  // Contacts stay active: Xero's API cannot restore an archived contact, so archiving would block the next seed.
+  for (const c of contacts) delete master[c.ContactID];
   writeMaster(master, dir);
   rmSync(path.join(dir, 'xero-inbox', 'bank-change-tallis.eml'), { force: true });
   return { voided: invoices.length, creditNotes: cns.length, contacts: contacts.length };
