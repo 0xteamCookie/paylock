@@ -53,6 +53,16 @@ async function sendEmail(raw: string, smtp: { host: string; port: number }): Pro
   }
 }
 
+/** Account number for the nth generation of a seed contact: PL-HF, PL-HF2, PL-HF3. */
+export const genTag = (t: string, gen: number): string => (gen ? `${t}${gen + 1}` : t);
+
+/** Legal name for the nth generation: the long legal form first, then a numbered suffix. */
+export function genName(name: string, gen: number): string {
+  if (!gen) return name;
+  const long = name.replace(/ Ltd$/, ' Limited').replace(/ Inc$/, ', Inc.').replace(/ GmbH$/, ' GmbH & Co. KG');
+  return gen === 1 && long !== name ? long : `${long} (${gen})`;
+}
+
 export async function seedXero(client: XeroClient, o: SeedOpts = {}): Promise<{ contacts: number; bills: number; paid: number; creditNotes: number; attachments: number; skippedCurrencies: string[] }> {
   const log = o.log ?? (() => {});
   const today = o.today ?? new Date();
@@ -64,20 +74,26 @@ export async function seedXero(client: XeroClient, o: SeedOpts = {}): Promise<{ 
   let createdContacts = 0;
   for (const v of VENDORS) {
     const details = formatBankDetails(v.bank);
-    const have = existingContacts.find((c) => c.AccountNumber === tag(v.key));
+    // Xero's API can neither edit nor restore an archived contact, and it refuses a new contact with an archived one's name.
+    // So an archived seed contact is skipped and the vendor is created again under its next account number and legal name.
+    const at = (g: number) => existingContacts.find((c) => c.AccountNumber === genTag(tag(v.key), g));
+    let gen = 0;
+    let have = at(gen);
+    while (have?.ContactStatus === 'ARCHIVED') have = at(++gen);
     if (have) {
       contactId.set(v.key, have.ContactID);
-      if (have.BankAccountDetails !== details || have.ContactStatus === 'ARCHIVED') {
-        await client.request('POST', `/Contacts/${have.ContactID}`, { json: { Contacts: [{ ContactID: have.ContactID, BankAccountDetails: details, ContactStatus: 'ACTIVE' }] } });
+      if (have.BankAccountDetails !== details) {
+        await client.request('POST', `/Contacts/${have.ContactID}`, { json: { Contacts: [{ ContactID: have.ContactID, BankAccountDetails: details }] } });
       }
       continue;
     }
+    const name = genName(v.name, gen);
     const r = await client.request<{ Contacts: XC[] }>('POST', '/Contacts', {
-      json: { Contacts: [{ Name: v.name, EmailAddress: v.email, AccountNumber: tag(v.key), BankAccountDetails: details, Phones: [{ PhoneType: 'DEFAULT', PhoneNumber: v.phone }] }] },
+      json: { Contacts: [{ Name: name, EmailAddress: v.email, AccountNumber: genTag(tag(v.key), gen), BankAccountDetails: details, Phones: [{ PhoneType: 'DEFAULT', PhoneNumber: v.phone }] }] },
     });
     contactId.set(v.key, r.Contacts[0]!.ContactID);
     createdContacts++;
-    log(`contact ${v.name}`);
+    log(`contact ${name}`);
   }
 
   const accounts = await client.get<{ Accounts?: { Code?: string }[] }>('/Accounts', { where: 'Class=="EXPENSE" AND Status=="ACTIVE"' });
@@ -100,7 +116,8 @@ export async function seedXero(client: XeroClient, o: SeedOpts = {}): Promise<{ 
     const issued = day(today, b.billDaysAgo);
     if (!inv) {
       try {
-        const r = await client.request<{ Invoices: XI[] }>('POST', '/Invoices', {
+        // PUT only creates; POST would match a voided bill with the same number and try to update it.
+        const r = await client.request<{ Invoices: XI[] }>('PUT', '/Invoices', {
           json: {
             Invoices: [{
               Type: 'ACCPAY', Contact: { ContactID: contactId.get(b.vendor) }, InvoiceNumber: b.number, Reference: tag(b.key),
@@ -137,7 +154,7 @@ export async function seedXero(client: XeroClient, o: SeedOpts = {}): Promise<{ 
   let creditNotes = 0;
   for (const c of CREDIT_NOTES) {
     if (haveCn.some((x) => x.CreditNoteNumber === tag(c.number))) continue;
-    await client.request('POST', '/CreditNotes', {
+    await client.request('PUT', '/CreditNotes', {
       json: {
         CreditNotes: [{
           Type: 'ACCPAYCREDIT', Contact: { ContactID: contactId.get(c.vendor) }, CreditNoteNumber: tag(c.number), Reference: c.appliesTo,

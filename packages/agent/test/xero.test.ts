@@ -354,3 +354,15 @@ describe('routes', () => {
     }
   });
 });
+
+describe('seed generations', () => {
+  it('names and tags a re-created seed contact', async () => {
+    const { genName, genTag } = await import('../src/connectors/xero/seed.js');
+    expect(genTag('PL-HF', 0)).toBe('PL-HF');
+    expect(genTag('PL-HF', 1)).toBe('PL-HF2');
+    expect(genName('Harlow & Finch Packaging Ltd', 1)).toBe('Harlow & Finch Packaging Limited');
+    expect(genName('Lakeshore Industrial Supply Inc', 1)).toBe('Lakeshore Industrial Supply, Inc.');
+    expect(genName('Brennholt Maschinenbau GmbH', 1)).toBe('Brennholt Maschinenbau GmbH & Co. KG');
+    expect(genName('Harlow & Finch Packaging Ltd', 2)).toBe('Harlow & Finch Packaging Limited (2)');
+  });
+});
