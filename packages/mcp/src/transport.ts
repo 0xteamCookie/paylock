@@ -6,9 +6,13 @@ export interface OutMail {
   to: string | string[];
   subject: string;
   text: string;
+  /** Optional HTML alternative; text is always sent as the fallback part. */
+  html?: string;
   /** Used when PAYLOCK_MAIL_FROM is not set. */
   from?: string;
   headers?: Record<string, string>;
+  /** Where replies go, e.g. the workspace's forwarding inbox. */
+  replyTo?: string;
   /** Skips PAYLOCK_MAIL_ALLOW_DOMAINS. Only for mail to the person who asked for it, such as a sign-in code. */
   bypassGuard?: boolean;
 }
@@ -77,7 +81,7 @@ export async function sendMail(m: OutMail, opts: TransportOptions = {}): Promise
     const r = await (opts.fetch ?? globalThis.fetch)(RESEND_URL, {
       method: 'POST',
       headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
-      body: JSON.stringify({ from, to, subject, text: m.text, ...(m.headers ? { headers: m.headers } : {}) }),
+      body: JSON.stringify({ from, to, subject, text: m.text, ...(m.html ? { html: m.html } : {}), ...(m.replyTo ? { reply_to: m.replyTo } : {}), ...(m.headers ? { headers: m.headers } : {}) }),
       signal: AbortSignal.timeout(10_000),
     });
     if (!r.ok) {
@@ -98,6 +102,6 @@ export async function sendMail(m: OutMail, opts: TransportOptions = {}): Promise
     greetingTimeout: 1500,
     socketTimeout: 4000,
   });
-  const info = await t.sendMail({ from: m.from ?? DEFAULT_FROM, to: to.join(', '), subject, text: m.text, ...(m.headers ? { headers: m.headers } : {}) });
+  const info = await t.sendMail({ from: m.from ?? DEFAULT_FROM, to: to.join(', '), subject, text: m.text, ...(m.html ? { html: m.html } : {}), ...(m.replyTo ? { replyTo: m.replyTo } : {}), ...(m.headers ? { headers: m.headers } : {}) });
   return { provider: 'smtp', messageId: info.messageId };
 }
