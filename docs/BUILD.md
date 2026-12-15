@@ -1,6 +1,5 @@
 # Paylock build rules (for every builder)
 
-Design source of truth: `C:/Projects/NOV-2026/forge-hk/notes/finale/03-paylock-design-v3.md`. Read sections A–L. **Section K overrides anything earlier in the file.**
 
 Shared types: `packages/core/src/types.ts`. Do not change them without asking the orchestrator. If you need a field, say so in your report.
 

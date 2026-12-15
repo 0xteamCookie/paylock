@@ -75,6 +75,12 @@ function fill(): Record<string, string | null> {
   const results = loadResults();
   const chosen: Record<string, EvalFile | undefined> = {};
   for (const key of Object.keys(BLOCKS)) chosen[key] = results.find(BLOCKS[key]!.pick);
+  // eval-results/ is not committed: fall back to the totals kept in results.json by an earlier run.
+  const kept = existsSync(path.join(DIR, 'results.json')) ? (JSON.parse(readFileSync(path.join(DIR, 'results.json'), 'utf8')) as Record<string, (Omit<EvalFile, 'file' | 'repeat'> & { source: string }) | null>) : {};
+  for (const key of Object.keys(BLOCKS)) {
+    const k = kept[key];
+    if (!chosen[key] && k) chosen[key] = { ...k, file: path.basename(k.source), repeat: 1 };
+  }
   for (const f of ['brief.html', 'slides.html']) {
     const p = path.join(DIR, f);
     let html = readFileSync(p, 'utf8');
