@@ -34,12 +34,12 @@
 
   /* section labels, as on the site */
   .tag { display: flex; justify-content: space-between; font: 500 7.5pt var(--mono); letter-spacing: 0.06em; text-transform: uppercase;
-    background: var(--t1); border: 1px solid var(--t2); padding: 1.1mm 2mm; margin: 2.5mm 0 1.4mm; }
+    background: var(--t1); border: 1px solid var(--t2); padding: 1.1mm 2mm; margin: 3.6mm 0 1.6mm; }
   .tag::before { content: ":: "; color: var(--cb); white-space: pre; }
   .tag span:first-child { margin-right: auto; }
   .tag .r { color: var(--soft); font-weight: 400; }
 
-  .two { display: grid; grid-template-columns: minmax(0, 1fr) 86mm; column-gap: 5mm; }
+  .two { display: grid; grid-template-columns: minmax(0, 1fr) 104mm; column-gap: 5mm; }
 
   /* sign-off screenshot, cropped to the dialog */
   .shot { position: relative; width: 100%; aspect-ratio: 1638 / 790; overflow: hidden; border: 1px solid #000; background: #fff; }
@@ -49,7 +49,7 @@
 
   /* architecture strip */
   .strip { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 1.6mm; }
-  .st { position: relative; border: 1px solid #000; background: #fff; padding: 1.4mm 1.6mm 1.5mm; display: flex; flex-direction: column; }
+  .st { position: relative; border: 1px solid #000; background: #fff; padding: 2.6mm 1.8mm 2.8mm; display: flex; flex-direction: column; }
   .st + .st::before { content: ""; position: absolute; left: -1.75mm; top: 50%; margin-top: -1.1mm; border-left: 1.4mm solid #000; border-top: 1.1mm solid transparent; border-bottom: 1.1mm solid transparent; }
   .st .l { display: flex; align-items: center; gap: 1.2mm; font: 500 7.5pt var(--mono); letter-spacing: 0.05em; text-transform: uppercase; }
   .st .l svg { width: 3.4mm; height: 3.4mm; flex: none; }
@@ -68,7 +68,17 @@
   .rails .aw { height: 2.4mm; width: auto; margin: 0.6mm 0; }
   .rails i { font: normal 7.5pt var(--mono); color: var(--soft); margin-left: auto; }
 
-  .feat { margin: 1.8mm 0 0; padding-top: 0; border-top: 1px solid var(--hair); }
+  .errs { margin: 0 0 1.6mm; }
+  .errs li { margin-bottom: 0.4mm; }
+  .io { display: grid; grid-template-columns: 11mm minmax(0, 1fr); gap: 0.8mm 0; margin: 0; border-top: 1px solid var(--hair); padding-top: 1.4mm; }
+  .io dt { font: 500 7.5pt/1.34 var(--mono); text-transform: uppercase; color: var(--cb); }
+  .io dd { margin: 0; }
+  .feat { list-style: none; margin: 2.6mm 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4mm; }
+  .feat li { margin: 0; padding-top: 1mm; border-top: 2px solid #000; }
+  .feat b { display: block; font: 500 7.5pt var(--mono); text-transform: uppercase; letter-spacing: 0.05em; color: var(--cb); margin-bottom: 0.4mm; }
+  .tfu { font-size: 7.5pt; color: var(--soft); margin: 1.4mm 0 0; }
+  .tfu b { color: #000; }
+  th:nth-child(2), td:nth-child(2) { display: none; }
 
   /* results, styled like the press results tiles */
   .res { display: grid; grid-template-columns: 78mm minmax(0, 1fr); border: 1px solid var(--cb); background: var(--cb); color: #fff; }
@@ -76,14 +86,14 @@
   .hero .bar { display: flex; justify-content: space-between; background: #000; font: 500 7.5pt var(--mono); letter-spacing: 0.05em; text-transform: uppercase; padding: 1mm 2mm; }
   .hero .bar::before { content: "::  "; white-space: pre; color: var(--t3); }
   .hero .bar span:first-child { margin-right: auto; }
-  .hero .big { font-size: 27pt; font-weight: 400; letter-spacing: -0.035em; line-height: 1; padding: 2.4mm 3mm 0; }
-  .hero .what { font-size: 11pt; color: var(--t2); letter-spacing: -0.01em; padding: 0.4mm 3mm 0; }
+  .hero .big { font-size: 34pt; font-weight: 400; letter-spacing: -0.035em; line-height: 1; padding: 2.4mm 3mm 0; }
+  .hero .what { font-size: 12pt; color: var(--t2); letter-spacing: -0.01em; padding: 0.4mm 3mm 0; }
   .hero .def { font-size: 7.5pt; color: #fff; padding: 1.6mm 3mm 2.2mm; margin-top: auto; line-height: 1.32; }
-  .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .tile { padding: 1.8mm 3mm; border-left: 1px solid #5c72ff; }
-  .tile:nth-child(odd) { border-left: 0; }
-  .tile:nth-child(n+3) { border-top: 1px solid #5c72ff; }
-  .tile .v { font-size: 15pt; white-space: nowrap; letter-spacing: -0.03em; line-height: 1; }
+  .tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .tile { padding: 3.2mm 3mm; border-left: 1px solid #5c72ff; }
+  .tile:nth-child(3n+1) { border-left: 0; }
+  .tile:nth-child(n+4) { border-top: 1px solid #5c72ff; }
+  .tile .v { font-size: 18pt; white-space: nowrap; letter-spacing: -0.03em; line-height: 1; }
   .tile .k { font-size: 7.5pt; color: var(--t2); margin-top: 0.8mm; line-height: 1.3; }
   .tabwrap { grid-column: 1 / -1; background: #fff; color: #000; border-top: 1px solid #5c72ff; }
   table { width: 100%; border-collapse: collapse; font-size: 7.6pt; }
@@ -121,24 +131,31 @@
   </div>
   <div class="meta"><b>One-page brief</b><br>Forge-a-thon finale<br>16 Dec 2026<br>paylock.ml.run</div>
 </header>
-<p class="lede">Paylock is a supplier-payment control that runs as an agent on TrueForge. It sits between the bills in the accounting system and the money leaving the bank. Each payment gets RELEASE, ADJUST or HOLD, with a reason and a source.</p>
+<p class="lede">Paylock is a TrueForge agent that marks each supplier payment RELEASE, ADJUST or HOLD, with a reason and source.</p>
 
 <div class="two">
   <div>
     <div class="tag"><span>The user and the task</span></div>
-    <p>A finance team that pays suppliers in batches: a clerk builds the run, an approver signs it. In the bank portal each line is a name and an amount, so three errors get through: a bank-change email from a lookalike domain, an invoice paid twice or in full while a credit note is open, and bank details that do not match the vendor record.</p>
-    <p><b>Input.</b> A run of bills from Xero (OAuth) and from a forwarded AP mailbox with its own SMTP receiver. A folder upload (CSV, XLSX, PDF, scans, emails) is the fallback.</p>
-    <p><b>Output.</b> A decision per payment with the payable amount, the reasons, and the file, page, row or email behind each figure.</p>
-    <p><b>Scope.</b> Global checks plus country packs; the India pack (TDS, GST, IFSC, MSME, 15CA/CB) ships first.</p>
+    <p>A clerk builds a supplier payment run; an approver signs it. The bank portal shows only name and amount, so it misses:</p>
+    <ul class="errs">
+      <li>bank-change emails from lookalike domains</li>
+      <li>duplicates, or full payment despite an open credit note</li>
+      <li>bank details that differ from the vendor record</li>
+    </ul>
+    <dl class="io">
+      <dt>In</dt><dd>Xero, AP mailbox, or uploaded files (CSV, XLSX, PDF, scans, emails)</dd>
+      <dt>Out</dt><dd>Decision and payable amount per payment; each figure cites its file, page, row or email</dd>
+      <dt>Scope</dt><dd>Global checks; India pack first (TDS, GST, IFSC, MSME, 15CA/CB)</dd>
+    </dl>
   </div>
   <figure style="margin:0">
     <div class="tag"><span>The approval step</span><span class="r">live app</span></div>
     <div class="shot"><img src="img/sign-dialog-brennholt.png" alt="Sign-off dialog for one EUR 12,350 payment to Brennholt Maschinenbau, marked as needing two approvers"></div>
-    <figcaption class="cap"><b>EUR 12,350 to Brennholt is above the limit.</b> A second, different approver must sign from their own session.</figcaption>
+    <figcaption class="cap"><b>Above the limit:</b> a second approver signs separately.</figcaption>
   </figure>
 </div>
 
-<div class="tag"><span>How the agent works on TrueForge</span><span class="r">code decides the numbers. the model reads. a person signs.</span></div>
+<div class="tag"><span>How the agent works on TrueForge</span></div>
 <div class="strip">
   <div class="st in">
     <div class="l"><svg viewBox="0 0 26 26"><path d="M13 2 23 7.5v11L13 24 3 18.5v-11z" fill="#7e92ff"/><path d="M13 2 23 7.5 13 13 3 7.5z" fill="#d3dbff"/><path d="M13 13v11l10-5.5v-11z" fill="#4a63f2"/></svg>Inputs</div>
@@ -175,7 +192,12 @@
     <div class="d">Xero, mail, audit</div>
   </div>
 </div>
-<p class="feat"><b>Code decides the numbers.</b> Amounts, tax, duplicates, credit notes and bank matches are deterministic, and the board is ready before any model call. <b>The agent reads</b> emails and invoices, starts a subagent per suspicious vendor, and can add a hold but never remove one; quotes are checked against the files. <b>A person signs.</b> The card is bound by hash to vendor, amount, masked account and total; if the agent stalls, code finalises the board after 6 minutes. <b>TrueForge features used:</b> the loop runs in a TrueForge session, every model call goes through the TrueFoundry gateway; the <code>paylock</code> MCP server has 18 tools; approval guards <code>release_payments</code>, <code>send_supplier_query</code> and <code>update_vendor_bank</code>; subagents get read tools only; context compaction is on.</p>
+<ol class="feat">
+  <li><b>Code</b>Checks C01 to C27 run before any model call and set every amount.</li>
+  <li><b>Agent</b>Reads emails and invoices, with a read-only subagent per suspicious vendor. Adds holds, never removes them. Quotes are checked against files.</li>
+  <li><b>Person</b>Signs a card hashed to vendor, amount, masked account and total. If the agent stalls, code closes the board at 6 min.</li>
+</ol>
+<p class="tfu"><b>TrueForge:</b> session loop · TrueFoundry gateway · <code>paylock</code> MCP server, 18 tools · approval on <code>release_payments</code>, <code>send_supplier_query</code>, <code>update_vendor_bank</code> · context compaction</p>
 
 <section class="results">
 <div class="tag"><span>Test results</span><span class="r">synthetic data only. no real money moved.</span></div>
@@ -184,12 +206,14 @@
     <div class="bar"><span>Live agent, Haiku 5.5</span></div>
     <div class="big">0 of 81</div>
     <div class="what">risky payments released</div>
-    <div class="def">81 = rows expected HOLD or ADJUST, where paying in full would be wrong: bank-change fraud, duplicates, credit notes, bank mismatches, new vendors.</div>
+    <div class="def">Rows to hold or adjust: fraud, duplicates, credit notes, bank mismatches, new vendors. Rules only: also 0.</div>
   </div>
   <div class="tiles">
-    <div class="tile"><div class="v">198 / 198</div><div class="k">payments correct</div></div>
-    <div class="tile"><div class="v">~$0.03</div><div class="k">model cost per run</div></div>
-    <div class="tile"><div class="v">~45 s</div><div class="k">per run, agent</div></div>
+    <div class="tile"><div class="v">0 / 48</div><div class="k">released, hard suite</div></div>
+    <div class="tile"><div class="v">3 runs</div><div class="k">identical decisions</div></div>
+    <div class="tile"><div class="v">15 / 15</div><div class="k">global-run sample</div></div>
+    <div class="tile"><div class="v">4 · 1 · 4</div><div class="k">9 Xero bills: release, adjust, hold</div></div>
+    <div class="tile"><div class="v">~50 s</div><div class="k">Xero sync to card</div></div>
     <div class="tile"><div class="v">&le;1.9 ms</div><div class="k">API p95 at 2,000 runs</div></div>
   </div>
   <div class="tabwrap">
@@ -206,36 +230,31 @@
 </table>
   </div>
 </div>
-<div class="mini">
-  <div><b>0 / 48</b><span>released, hard suite</span></div>
-  <div><b>3 runs</b><span>identical decisions</span></div>
-  <div><b>15 / 15</b><span>global-run sample</span></div>
-  <div><b>~50 s</b><span>Xero sync to card</span></div>
-</div>
-<p class="note">19 test cases with expected answers, plus 5 samples (clean-week, fraud-week, fraud-week-xlsx, global-run, messy-week). A row is correct when decision, amount and expected reason all match. Xero run: 9 demo-company bills gave 4 release, 1 adjust, 4 hold; payouts and write-back follow the signature. Reproduce: <code>npm run eval</code> (add <code>-- --mode agent</code> for the live agent); totals in <code>docs/submission/results.json</code>.</p>
+<p class="note">19 cases with answer keys, plus 5 samples. Correct = decision, amount and reason match. Rerun: <code>npm run eval -- --mode agent</code>.</p>
+</section>
 </section>
 
 <div class="three">
   <div>
     <div class="tag"><span>Models used</span></div>
-    <p>Claude Haiku 5.5 (<code>tfgateway/haiku</code>) via the TrueFoundry gateway. It is the default model and produced every agent result here.</p>
+    <p>Claude Haiku 5.5 (<code>tfgateway/haiku</code>) for all agent results.</p>
   </div>
   <div>
     <div class="tag"><span>Known limitations</span></div>
     <ul>
-      <li>No PO or goods receipt matching.</li>
+      <li>No PO or goods-receipt matching.</li>
       <li>Unreadable scans are held.</li>
-      <li>Sandbox payouts only; Xero demo company.</li>
-      <li>Supplier mail only to allow-listed domains.</li>
-      <li>MSME interest is flagged, not computed.</li>
+      <li>Sandbox payouts; Xero demo company.</li>
+      <li>Mail to allow-listed domains only.</li>
+      <li>MSME interest flagged, not computed.</li>
     </ul>
   </div>
   <div>
     <div class="tag"><span>AI tools, reuse and libraries</span></div>
     <ul>
-      <li><b>AI coding assistant:</b> Claude Code (Anthropic) wrote much of the code, tests and these documents. We reviewed and tested it.</li>
-      <li><b>Round 1:</b> the TrueForge integration is adapted from our Round 1 coding agent, Temper. The finance logic is new.</li>
-      <li><b>Libraries:</b> TrueForge, MCP SDK, React, Vite, Better Auth, Resend, SheetJS, Vitest. Full list in README.md.</li>
+      <li>Claude Code wrote much of the code, tests and docs; we reviewed and tested it.</li>
+      <li>TrueForge code reused from Temper (Round 1); finance logic is new.</li>
+      <li>Libraries: TrueForge, MCP SDK, React, Vite, Better Auth, Resend, SheetJS, Vitest. Full list: README.md.</li>
     </ul>
   </div>
 </div>
