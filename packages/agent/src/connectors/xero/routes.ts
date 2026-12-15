@@ -7,6 +7,7 @@
 //   POST /connect/xero/writeback   {runId, caseDir} retry the write-back of a finished run
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import * as path from 'node:path';
+import { renderPage } from '../../../../mcp/src/emailLayout.js';
 import { tokenStore, xeroCreds, XeroError } from './config.js';
 import { XeroClient } from './client.js';
 import { authorizeUrl, consumeState, createState } from './oauth.js';
@@ -29,9 +30,8 @@ function json(res: ServerResponse, status: number, body: unknown): void {
 }
 
 function page(res: ServerResponse, status: number, title: string, text: string): void {
-  const esc = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
   res.writeHead(status, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
-  res.end(`<!doctype html><meta charset="utf-8"><title>${esc(title)}</title><body style="font:16px system-ui;max-width:32rem;margin:4rem auto"><h1>${esc(title)}</h1><p>${esc(text)}</p></body>`);
+  res.end(renderPage({ title, text, label: 'Xero' }));
 }
 
 async function body(req: IncomingMessage): Promise<Record<string, unknown>> {

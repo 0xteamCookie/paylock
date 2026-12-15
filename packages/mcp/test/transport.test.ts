@@ -81,3 +81,53 @@ describe('recipient guard', () => {
     expect(guardRecipients(['x@real.com'], 's', {}).to).toEqual([]);
   });
 });
+
+describe('html part', () => {
+  it('sends html next to text through Resend', async () => {
+    calls.length = 0;
+    await sendMail({ to: ['a@x.example'], subject: 'Hi', text: 'Body', html: '<p>Body</p>' }, { env: { RESEND_API_KEY: 'k' }, fetch: fakeFetch() });
+    expect(JSON.parse(String(calls[0]!.init.body))).toMatchObject({ text: 'Body', html: '<p>Body</p>' });
+  });
+
+  it('omits html when none is given and keeps the recipient guard', async () => {
+    calls.length = 0;
+    await sendMail({ to: ['a@elsewhere.io'], subject: 'Hi', text: 'Body', html: '<p>x</p>' }, { env: { RESEND_API_KEY: 'k', PAYLOCK_MAIL_REDIRECT_TO: 'me@example.com' }, fetch: fakeFetch() });
+    const sent = JSON.parse(String(calls[0]!.init.body));
+    expect(sent.to).toEqual(['me@example.com']);
+    expect(sent.subject).toContain('[for a@elsewhere.io]');
+  });
+});
+
+describe('email layout', () => {
+  it('escapes interpolated text and renders the code, button and footer', async () => {
+    const { renderEmail, renderPage } = await import('../src/emailLayout.js');
+    const h = renderEmail({ label: 'Test', heading: '<b>Hi</b>', paragraphs: ['a & "b"'], code: '123456', button: { label: 'Go', url: 'https://paylock.ml.run/app?a=1&b=2' }, why: 'Because.' });
+    expect(h).not.toContain('<b>Hi</b>');
+    expect(h).toContain('&#60;b&#62;Hi');
+    expect(h).toContain('a &#38; &#34;b&#34;');
+    expect(h).toContain('123456');
+    expect(h).toContain('a=1&#38;b=2');
+    expect(h).toContain('paylock.ml.run');
+    expect(renderPage({ title: '<x>', text: 't' })).toContain('href="/app"');
+  });
+
+  it('builds a supplier mail whose plain text is the whole body', async () => {
+    const { supplierHtml } = await import('../src/mail.js');
+    expect(supplierHtml('Bank details', 'First para.\n\nSecond <para>.')).toContain('Second &#60;para&#62;.');
+  });
+});
+
+describe('supplier reply-to', () => {
+  it('points replies at the workspace inbox when one is set', async () => {
+    const { inboxAddress } = await import('../src/mail.js');
+    expect(inboxAddress({ PAYLOCK_INBOUND_DOMAIN: 'in.x.example' })).toBe('ap-main@in.x.example');
+    expect(inboxAddress({ PAYLOCK_INBOUND_DOMAIN: 'In.X.example', PAYLOCK_INBOUND_PREFIX: '', PAYLOCK_INBOUND_WORKSPACES: 'acme,b' })).toBe('acme@in.x.example');
+    expect(inboxAddress({})).toBeUndefined();
+  });
+  it('sends reply_to to Resend', async () => {
+    let body: Record<string, unknown> = {};
+    const f = (async (_u: string, init: { body: string }) => { body = JSON.parse(init.body); return new Response(JSON.stringify({ id: 'x' }), { status: 200 }); }) as unknown as typeof fetch;
+    await sendMail({ to: 'a@x.example', subject: 's', text: 't', replyTo: 'ap-main@in.x.example' }, { env: { RESEND_API_KEY: 'k', PAYLOCK_MAIL_ALLOW_DOMAINS: 'x.example' }, fetch: f });
+    expect(body.reply_to).toBe('ap-main@in.x.example');
+  });
+});

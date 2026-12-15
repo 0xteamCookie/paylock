@@ -4,7 +4,7 @@ import { sendNoticeMail } from '../../../mcp/src/mail.js';
 import { dataDir as defaultDataDir, readJsonFile, writeJsonFile } from '../../../mcp/src/workspaceData.js';
 import type { CaseInput } from '../../../core/src/types.js';
 
-export interface MailMessage { to: string[]; subject: string; text: string }
+export interface MailMessage { to: string[]; subject: string; text: string; html?: string }
 
 export interface WorkspaceCtx {
   repoRoot: string;

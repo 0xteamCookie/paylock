@@ -10,6 +10,7 @@ import { APIError, createAuthMiddleware } from 'better-auth/api';
 import { getMigrations } from 'better-auth/db/migration';
 import { emailOTP } from 'better-auth/plugins/email-otp';
 import { fromNodeHeaders, toNodeHandler } from 'better-auth/node';
+import { renderEmail } from '../../../mcp/src/emailLayout.js';
 import { isProduction, sendMail, type OutMail } from '../../../mcp/src/transport.js';
 import { ROLES, type CurrentUser, type Person, type Role } from '../workspace/types.js';
 
@@ -138,6 +139,15 @@ export function createAuthService(o: AuthOptions) {
             to: email,
             subject: `Your Paylock sign-in code: ${otp}`,
             text: `Your Paylock sign-in code is ${otp}.\n\nIt works once and expires in ${OTP_EXPIRY_SECONDS / 60} minutes. If you did not ask for it, ignore this email.`,
+            html: renderEmail({
+              label: 'Sign-in code',
+              preheader: `Your code is ${otp}. It expires in ${OTP_EXPIRY_SECONDS / 60} minutes.`,
+              heading: 'Your sign-in code',
+              paragraphs: ['Enter this code to sign in to Paylock.'],
+              code: otp,
+              note: `It works once and expires in ${OTP_EXPIRY_SECONDS / 60} minutes.`,
+              why: 'You got this because someone asked to sign in to Paylock with this address. If it was not you, ignore this email. Nobody can sign in without the code.',
+            }),
             bypassGuard: true,
           });
         },
