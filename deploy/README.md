@@ -54,7 +54,7 @@ Logs: `journalctl -u paylock-api -f` (same for the others).
 ## Decisions
 
 - `app.paylock.ml.run` redirects to `paylock.ml.run`. One origin means one certificate, one set of stored sessions and a same-origin `/api` with no CORS.
-- The TrueForge UI is not routed by Caddy. Open it through a tunnel: `ssh -L 8790:127.0.0.1:8790 you@server`, then browse to `http://127.0.0.1:8790`. TODO: real auth before it is ever made public.
+- The TrueForge UI is not routed by Caddy. Open it through a tunnel: `ssh -L 8790:127.0.0.1:8790 you@server`, then browse to `http://127.0.0.1:8790`. Put real authentication in front of it before it is ever made public.
 - Mail goes out through Resend over HTTPS. With `NODE_ENV` or `PAYLOCK_ENV` set to `production`, the API and MCP server refuse to start without `RESEND_API_KEY`, and SMTP is never used.
 - The inbound receiver speaks plain SMTP (no STARTTLS yet) and checks neither SPF nor DKIM. The inbox ignores any `Authentication-Results` header in saved mail, since the sender controls it.
 
