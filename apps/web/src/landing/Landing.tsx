@@ -71,7 +71,7 @@ const STEPS: { title: string; text: string; art: ReactElement }[] = [
   {
     title: 'Connect once',
     text: 'Connect the accounting system for bills, vendors and bank details. Forward the AP mailbox to a Paylock address. Connect the payout rail.',
-    art: <ul className="art-l"><li><b>Xero</b><i className="ok">connected</i></li><li><b>AP mailbox</b><i>ap-alderwick@in.paylock.example</i></li><li><b>Airwallex</b><i>GBP, EUR</i></li><li><b>Increase</b><i>USD</i></li></ul>,
+    art: <ul className="art-l"><li><b>Xero</b><i className="ok">connected</i></li><li><b>AP mailbox</b><i>ap-alderwick@in.paylock.example</i></li><li><b>Wise</b><i>GBP</i></li><li><b>Airwallex</b><i>EUR</i></li><li><b>Increase</b><i>USD</i></li></ul>,
   },
   {
     title: 'A run starts by itself',
@@ -95,8 +95,8 @@ const STEPS: { title: string; text: string; art: ReactElement }[] = [
   },
   {
     title: 'Money moves, the books update',
-    text: 'Payouts go out on Airwallex, Increase or Wise. Each bill is marked paid in the accounting system, or held with the reason.',
-    art: <ul className="art-l"><li><b>Airwallex</b><i>£34,214.00, €21,425.50 sent</i></li><li><b>Increase</b><i>$7,250.00 sent</i></li><li><b>Xero</b><i className="ok">8 paid, 7 held</i></li></ul>,
+    text: 'Payouts go out on Wise (GBP), Airwallex (EUR) and Increase (USD). Each bill is marked paid in the accounting system, or held with the reason.',
+    art: <ul className="art-l"><li><b>Wise</b><i>£34,214.00 sent</i></li><li><b>Airwallex</b><i>€21,425.50 sent</i></li><li><b>Increase</b><i>$7,250.00 sent</i></li><li><b>Xero</b><i className="ok">8 paid, 7 held</i></li></ul>,
   },
 ];
 
@@ -263,9 +263,9 @@ export function Landing() {
             <div className="t">Xero<small>Accounting</small></div>
             <div className="t">QuickBooks<small>Accounting, coming next</small></div>
             <div className="t">AP mailbox<small>Forwarded email</small></div>
-            <div className="t">Airwallex<small>Payouts: GBP, EUR, USD</small></div>
-            <div className="t">Increase<small>Payouts: USD ACH, wire</small></div>
-            <div className="t">Wise<small>Payouts: GBP, EUR</small></div>
+            <div className="t">Airwallex<small>Payouts: EUR (also GBP, USD)</small></div>
+            <div className="t">Increase<small>Payouts: USD</small></div>
+            <div className="t">Wise<small>Payouts: GBP</small></div>
           </div>
         </div>
       </header>
@@ -276,8 +276,8 @@ export function Landing() {
       <section id="checks">
         <div className="wrap">
           <span className="tag">Checks</span>
-          <h2 className="sec">Checks that work anywhere.<span> Rule packs for each country.</span></h2>
-          <p className="sub">Universal checks run on every payment run. Country packs add local rules on top. The India pack, with TDS, GST and IFSC, is the first one shipped.</p>
+          <h2 className="sec">Global checks.<span> Country packs on top.</span></h2>
+          <p className="sub">Universal checks run on every payment run; these are some of the 27. Country packs add local rules on top. The India pack, with TDS, GST and IFSC, is the first one shipped.</p>
           <div className="mosaic mosaic-4">
             <div className="t">Bank-change fraud<small>Universal</small></div>
             <div className="t">Lookalike sender domains<small>Universal</small></div>
@@ -298,7 +298,7 @@ export function Landing() {
       <section id="security">
         <div className="wrap">
           <span className="tag">Control</span>
-          <h2 className="sec">Five rules the product keeps.<span> No exceptions.</span></h2>
+          <h2 className="sec">Five rules the product keeps.<span> Enforced in code.</span></h2>
           <div className="ctl">
             <div className="c fl"><div className="tagbar"><span>Sign-off</span></div><h3>Nothing pays without a named sign-off.</h3><p>The approval is bound by hash to vendor, amount, masked account and total. Large totals need a second approver.</p></div>
             <div className="c"><div className="tagbar"><span>Sources</span></div><h3>Every figure shows its source.</h3><p>File, page, row or email, next to the number. No figure appears without one.</p></div>
@@ -333,7 +333,7 @@ export function Landing() {
       </div>
       <footer>
         <div className="wrap">
-          <div><Link className="logo" to="/">Paylock</Link><p className="foot-blurb">Supplier payment control for finance teams, in any currency. Country rule packs on top.</p></div>
+          <div><Link className="logo" to="/">Paylock</Link><p className="foot-blurb">Supplier payment control for finance teams. Global core; India is the first country pack.</p></div>
           <div><h5>Product</h5><ul><li><a href="#board">Decision board</a></li><li><a href="#agent">Agent session</a></li><li><Link to="/app/runs">Workspace</Link></li></ul></div>
           <div><h5>Read</h5><ul><li><a href="#problem">The problem</a></li><li><a href="#how">How it works</a></li><li><a href="#tests">How we test it</a></li></ul></div>
           <div><h5>Status</h5><ul><li>Sandbox and test payouts only</li><li>Runs on TrueForge</li></ul></div>
