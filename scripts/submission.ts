@@ -1,9 +1,9 @@
 // npm run submission: fills the results tables in docs/submission/*.html from the newest eval results,
-// then renders brief.pdf (A4, one page) and slides.pdf (16:9, at most 6 pages) with Playwright.
+// then renders brief.pdf (A4, one page), slides.pdf (1920x1080, at most 6 pages) and slides/slide-N.png with Playwright.
 // Options: --results <dir> (default eval-results/, or PAYLOCK_EVAL_RESULTS). Playwright is not a project
 // dependency: it is loaded from this project, then PLAYWRIGHT_MODULE (a path to the package), then the global npm root.
 import { execSync } from 'node:child_process';
-import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -102,7 +102,11 @@ function fill(): Record<string, string | null> {
 interface Pw {
   chromium: {
     launch(): Promise<{
-      newPage(): Promise<{ goto(url: string, o: { waitUntil: 'load' }): Promise<unknown>; pdf(o: Record<string, unknown>): Promise<Buffer> }>;
+      newPage(o?: Record<string, unknown>): Promise<{
+        goto(url: string, o: { waitUntil: 'load' }): Promise<unknown>;
+        pdf(o: Record<string, unknown>): Promise<Buffer>;
+        locator(sel: string): { count(): Promise<number>; nth(i: number): { screenshot(o: { path: string }): Promise<Buffer> } };
+      }>;
       close(): Promise<void>;
     }>;
   };
@@ -137,13 +141,19 @@ async function render(): Promise<{ brief: number; slides: number }> {
     const out: Record<string, number> = {};
     for (const [name, opts] of [
       ['brief', { format: 'A4', margin: { top: '0', bottom: '0', left: '0', right: '0' } }],
-      ['slides', { width: '13.333in', height: '7.5in' }],
+      ['slides', { width: '1920px', height: '1080px' }],
     ] as const) {
       await page.goto(pathToFileURL(path.join(DIR, `${name}.html`)).href, { waitUntil: 'load' });
       const pdf = await page.pdf({ ...opts, printBackground: true, preferCSSPageSize: false });
       writeFileSync(path.join(DIR, `${name}.pdf`), pdf);
       out[name] = pageCount(pdf);
     }
+    // One PNG per slide, 1920x1080, for PowerPoint.
+    const shots = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+    await shots.goto(pathToFileURL(path.join(DIR, 'slides.html')).href, { waitUntil: 'load' });
+    mkdirSync(path.join(DIR, 'slides'), { recursive: true });
+    const slides = shots.locator('.slide');
+    for (let i = 0; i < (await slides.count()); i++) await slides.nth(i).screenshot({ path: path.join(DIR, 'slides', `slide-${i + 1}.png`) });
     return { brief: out.brief!, slides: out.slides! };
   } finally {
     await browser.close();

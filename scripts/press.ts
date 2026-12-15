@@ -33,7 +33,7 @@ async function waitFor(url: string, ms = 30000) {
 }
 
 const { chromium } = loadPlaywright();
-const vite = spawn('npx', ['vite', '--port', String(port), '--strictPort'], { cwd: join(root, 'apps/web'), stdio: 'ignore' });
+const vite = spawn('npx', ['vite', '--host', '127.0.0.1', '--port', String(port), '--strictPort'], { cwd: join(root, 'apps/web'), stdio: 'ignore', detached: true });
 try {
   const base = `http://127.0.0.1:${port}`;
   await waitFor(`${base}/press`);
@@ -41,7 +41,7 @@ try {
   const browser = await chromium.launch();
   for (const scale of [2, 1]) {
     const page = await browser.newPage({ viewport: { width: 1800, height: 1000 }, deviceScaleFactor: scale, reducedMotion: 'reduce' });
-    if (shots) await page.route('**/press-shots/*', (r: any) => r.fulfill({ path: join(shots, String(r.request().url()).split('/').pop()!) }));
+    if (shots) await page.route('**/press-shots/*', (r: any) => { const f = join(shots, String(r.request().url()).split('/').pop()!); return existsSync(f) ? r.fulfill({ path: f }) : r.fulfill({ status: 404 }); });
     await page.goto(`${base}/press`, { waitUntil: 'networkidle' });
     await page.evaluate(() => document.fonts.ready);
     const names = await page.$$eval('[data-press]', (els: Element[]) => els.map((e) => e.getAttribute('data-press')!));
@@ -58,5 +58,6 @@ try {
   }
   await browser.close();
 } finally {
-  vite.kill();
+  // npx starts vite as a child; kill the whole group so no dev server is left behind.
+  try { process.kill(-vite.pid!); } catch { vite.kill(); }
 }

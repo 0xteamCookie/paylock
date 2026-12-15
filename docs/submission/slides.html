@@ -3,194 +3,239 @@
 <head>
 <meta charset="utf-8">
 <title>Paylock: slides</title>
-<!-- Source for slides.pdf. Rebuild with: npm run submission (fills the RESULTS blocks, renders 16:9, checks there are at most 6 pages). -->
+<!-- Source for slides.pdf and slides/slide-N.png. Rebuild with: npm run submission (renders 1920x1080 pages, checks there are at most 6). Figures come from results.json. -->
 <style>
   @font-face { font-family: "Schibsted Grotesk"; font-weight: 400 900; src: url(../../apps/web/public/fonts/schibsted-grotesk-latin.woff2) format("woff2"); }
   @font-face { font-family: "Geist Mono"; font-weight: 100 900; src: url(../../apps/web/public/fonts/geist-mono-latin.woff2) format("woff2"); }
-  @page { size: 13.333in 7.5in; margin: 0; }
-  :root { --cb: #2340ff; --cbd: #1428b8; --t1: #eef1ff; --t2: #d3dbff; --t3: #a3b2ff; --soft: #5a5a5a; --hair: #d9d9d9; --rel: #0b8a4b; --adj: #f0a500; --hold: #e5341d; }
+  @page { size: 1920px 1080px; margin: 0; }
+  :root { --cb: #2340ff; --cbd: #1428b8; --t1: #eef1ff; --t2: #d3dbff; --t3: #a3b2ff; --grey: #767676; --soft: #5a5a5a; --hair: #d9d9d9; --rel: #0b8a4b; --adj: #f0a500; --hold: #d32f1a; }
   * { box-sizing: border-box; }
   html, body { margin: 0; }
-  body { font: 20px/1.42 "Schibsted Grotesk", system-ui, sans-serif; color: #000; }
-  .slide { width: 13.333in; height: 7.5in; padding: 38px 56px 0; position: relative; overflow: hidden; break-after: page; page-break-after: always;
-    background-color: #fff; background-image: radial-gradient(circle, #cfcfcf 1px, transparent 1.3px); background-size: 22px 22px; }
+  body { font: 26px/1.4 "Schibsted Grotesk", system-ui, sans-serif; color: #000; }
+  .slide { width: 1920px; height: 1080px; padding: 56px 96px 0; position: relative; overflow: hidden; break-after: page; page-break-after: always;
+    background-color: #fff; background-image: radial-gradient(circle, #cfcfcf 1.2px, transparent 1.6px); background-size: 26px 26px; }
   .slide:last-child { break-after: auto; page-break-after: auto; }
-  .top { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
-  .top svg { width: 26px; height: 26px; }
-  .top b { font-weight: 600; font-size: 21px; letter-spacing: -0.03em; }
-  .mono, .tag, .tagbar, th, .n, .small, code { font-family: "Geist Mono", ui-monospace, monospace; }
-  .tag { display: inline-block; font-size: 13px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; background: var(--t1); border: 1px solid var(--t2); padding: 8px 10px; line-height: 1; }
-  .tag::before { content: ":: "; color: var(--cb); }
-  .n { position: absolute; right: 56px; bottom: 22px; font-size: 13px; color: var(--soft); }
-  h1 { font-weight: 400; font-size: 52px; line-height: 1.02; letter-spacing: -0.035em; margin: 20px 0 30px; }
-  h1 span { color: #767676; }
-  h3 { font-size: 22px; font-weight: 600; margin: 0 0 6px; letter-spacing: -0.01em; }
-  p { margin: 0 0 12px; }
-  ul { margin: 0; padding-left: 22px; }
-  li { margin-bottom: 8px; }
-  li::marker { color: var(--cb); }
-  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
-  .cols3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
-  .card { border: 1px solid #000; background: #fff; }
-  .tagbar { display: flex; font-size: 12px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; background: var(--t1); border-bottom: 1px solid var(--t2); padding: 10px 14px; }
-  .tagbar::before { content: "::"; color: var(--cb); margin-right: 8px; }
-  .card .b { padding: 14px 16px 6px; font-size: 19px; }
-  .card .b h3 { font-size: 21px; }
-  .card .b p { font-size: 18px; color: #222; }
-  .steps { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; margin-top: 4px; }
-  .steps .card .b { padding: 10px 12px 4px; }
-  .steps .card h3 { font-size: 18px; margin-bottom: 4px; }
-  .steps .card p { font-size: 15px; line-height: 1.35; }
-  .chip { display: inline-block; font: 500 12px/1 "Geist Mono", monospace; letter-spacing: 0.06em; padding: 4px 6px; color: #fff; }
+  .mono, .n, .chip, .tagbar, .ev, .foot, code { font-family: "Geist Mono", ui-monospace, monospace; }
+  .top { display: flex; align-items: center; gap: 14px; height: 40px; }
+  .top svg { width: 34px; height: 34px; }
+  .top b { font-weight: 600; font-size: 30px; letter-spacing: -0.03em; }
+  .top .r { margin-left: auto; font: 500 22px "Geist Mono", monospace; color: var(--soft); }
+  h1 { font-weight: 400; font-size: 80px; line-height: 1; letter-spacing: -0.04em; margin: 56px 0 0; text-wrap: balance; }
+  h1 span { display: block; color: var(--grey); }
+  .chip { display: inline-block; font-style: normal; font-weight: 500; font-size: 20px; line-height: 1; letter-spacing: 0.06em; padding: 7px 9px; color: #fff; text-transform: uppercase; }
   .REL { background: var(--rel); } .ADJ { background: var(--adj); color: #000; } .HOLD { background: var(--hold); }
-  .shot { border: 1px solid #000; background: #fff; overflow: hidden; }
+  .tagbar { display: flex; justify-content: space-between; align-items: center; font-weight: 500; font-size: 20px; letter-spacing: 0.06em; text-transform: uppercase; background: var(--t1); border-bottom: 1px solid var(--t2); padding: 12px 18px; line-height: 1; }
+  .tagbar > span:first-child::before { content: ":: "; color: var(--cb); }
+  .card { border: 1px solid #000; background: #fff; }
+  .shot { border: 1px solid #000; background: #fff; overflow: hidden; box-shadow: 0 16px 36px -16px rgba(0, 0, 0, 0.28); }
   .shot img { display: block; width: 100%; }
-  .cap { font: 12px/1.3 "Geist Mono", monospace; color: var(--soft); margin-top: 6px; }
-  table { width: 100%; border-collapse: collapse; font-size: 18px; background: #fff; }
-  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--hair); vertical-align: top; }
-  th { background: var(--t1); font-weight: 500; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; }
-  td .sub { color: var(--soft); font: 13px "Geist Mono", monospace; }
-  tr.pending td { color: #7a5a00; }
-  .big { font-size: 64px; font-weight: 400; letter-spacing: -0.04em; line-height: 1; }
-  .big small { font: 500 12px "Geist Mono", monospace; letter-spacing: 0.06em; text-transform: uppercase; color: var(--soft); display: block; margin-top: 8px; }
-  .stat { border: 1px solid #000; background: #fff; padding: 14px 16px; }
-  code { font-size: 0.82em; background: var(--t1); padding: 1px 4px; }
-  .small { font-size: 14px; color: var(--soft); }
+  .foot { position: absolute; left: 96px; bottom: 40px; font-size: 20px; color: var(--soft); }
+  .mark { height: 36px; width: auto; display: block; }
+
+  /* 1 */
+  .s1, .s6 { display: flex; flex-direction: column; }
+  .s1 .hero { display: grid; grid-template-columns: 1fr 760px; gap: 24px; align-items: center; }
+  .s1 h1 { font-size: 84px; margin-top: 40px; }
+  .s1 .art { width: 780px; margin-top: 0; }
+  .s1 .art img { width: 100%; display: block; }
+  .pats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin: auto 0 100px; }
+  .pats .b { padding: 28px 26px 30px; }
+  .pats h3 { font-size: 40px; font-weight: 500; letter-spacing: -0.02em; margin: 0 0 10px; line-height: 1.1; }
+  .ev { font-size: 23px; line-height: 1.5; color: #222; }
+  .ev mark { background: none; color: inherit; outline: 2px solid var(--hold); outline-offset: 1px; }
+
+  /* 2 */
+  .flow { margin-top: 44px; }
+  .flow img { width: 100%; display: block; }
+  .steps { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0; margin-top: 18px; border: 1px solid #000; background: #fff; }
+  .steps > div { padding: 18px 20px 20px; border-right: 1px solid var(--hair); min-height: 170px; }
+  .steps > div:last-child { border-right: 0; }
+  .steps h3 { font-size: 30px; font-weight: 500; letter-spacing: -0.02em; margin: 0 0 6px; line-height: 1.1; }
+  .steps p { margin: 0 0 12px; font-size: 22px; color: #222; line-height: 1.3; }
+  .steps .marks { display: flex; gap: 12px; align-items: center; }
+  .steps .marks img { height: 28px; }
+  .steps .sign { background: #000; color: #fff; }
+  .steps .sign p { color: #e6e6e6; }
+  .h1chips .chip { font-size: 40px; padding: 10px 14px 12px; vertical-align: 0.12em; letter-spacing: 0.04em; }
+
+  /* 3 */
+  .s3 .body { display: grid; grid-template-columns: 980px 1fr; gap: 64px; margin-top: 52px; align-items: start; }
+  .rules { display: grid; gap: 0; border-top: 1px solid #000; }
+  .rules > div { padding: 24px 0 26px; border-bottom: 1px solid var(--hair); }
+  .rules h3 { font-size: 40px; font-weight: 500; letter-spacing: -0.025em; margin: 0 0 8px; line-height: 1.05; }
+  .rules p { margin: 0; font-size: 26px; color: #222; }
+  .rules .ink h3 { color: var(--cb); }
+
+  /* 4 */
+  .s4 .body { display: grid; grid-template-columns: 1220px 1fr; gap: 56px; margin-top: 96px; }
+  .stack { position: relative; height: 640px; }
+  .stack .back { position: absolute; left: 0; top: 0; width: 860px; }
+  .stack .front { position: absolute; right: 0; top: 150px; width: 960px; }
+  .stack .lbl { position: absolute; font: 500 20px "Geist Mono", monospace; letter-spacing: 0.04em; text-transform: uppercase; background: #000; color: #fff; padding: 8px 10px; line-height: 1; }
+  .tf { display: grid; gap: 0; border-top: 1px solid #000; }
+  .tf > div { display: grid; grid-template-columns: 52px 1fr; gap: 18px; align-items: start; padding: 22px 0; border-bottom: 1px solid var(--hair); }
+  .tf img, .tf svg { width: 44px; height: 44px; object-fit: contain; }
+  .tf b { display: block; font-size: 30px; font-weight: 500; letter-spacing: -0.02em; line-height: 1.15; }
+  .tf span { font-size: 23px; color: var(--soft); line-height: 1.3; display: block; margin-top: 4px; }
+
+  /* 5 */
+  .s5 .body { display: grid; grid-template-columns: 820px 1fr; gap: 80px; margin-top: 52px; align-items: start; }
+  .waffle { display: grid; grid-template-columns: repeat(18, 1fr); gap: 6px; width: 820px; }
+  .waffle i { display: block; aspect-ratio: 1; background: var(--t2); }
+  .waffle i.r { background: var(--cb); }
+  .legend { display: flex; gap: 32px; margin-top: 18px; font-size: 22px; color: var(--soft); }
+  .legend i { display: inline-block; width: 18px; height: 18px; vertical-align: -2px; margin-right: 10px; }
+  .stats { border-top: 1px solid #000; }
+  .stats > div { padding: 20px 0 22px; border-bottom: 1px solid var(--hair); display: grid; grid-template-columns: 290px 1fr; gap: 24px; align-items: baseline; }
+  .stats b { font-size: 60px; font-weight: 400; letter-spacing: -0.04em; line-height: 1; }
+  .stats span { font-size: 24px; color: #222; line-height: 1.3; }
+  .live { margin-top: 30px; border: 1px solid #000; background: #fff; }
+  .live .b { padding: 22px 22px 24px; display: grid; gap: 18px; }
+  .nine { display: flex; gap: 6px; }
+  .nine i { width: 48px; height: 48px; display: block; }
+  .live p { margin: 0; font-size: 23px; line-height: 1.35; }
+
+  /* 6 */
+  .arch { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0; margin-top: 72px; border: 1px solid #000; background: #fff; }
+  .arch > div { border-right: 1px solid var(--hair); }
+  .arch > div:last-child { border-right: 0; }
+  .arch .b { padding: 30px 24px 32px; }
+  .arch .marks { display: flex; gap: 16px; align-items: center; height: 52px; margin-bottom: 28px; }
+  .arch .marks img { height: 44px; width: auto; }
+  .arch h3 { font-size: 30px; font-weight: 500; letter-spacing: -0.02em; margin: 0 0 6px; line-height: 1.1; }
+  .arch p { margin: 0; font-size: 22px; color: #222; line-height: 1.3; }
+  .arch .core { background: var(--cb); color: #fff; }
+  .arch .core p { color: var(--t1); }
+  .arch .core .tagbar { background: var(--cbd); border-color: var(--cbd); color: #fff; }
+  .arch .core .tagbar > span:first-child::before { color: var(--t3); }
+  .end { display: grid; grid-template-columns: 1fr 1fr 1.1fr; gap: 56px; margin: 80px 0 0; align-items: start; border-top: 1px solid #000; padding-top: 32px; }
+  .end h3 { font-size: 34px; font-weight: 500; letter-spacing: -0.02em; margin: 0 0 8px; }
+  .end p { margin: 0; font-size: 25px; color: #222; }
+  .url { font-size: 80px; letter-spacing: -0.04em; line-height: 1; color: var(--cb); }
+  .url small { display: block; font: 500 20px "Geist Mono", monospace; color: var(--soft); letter-spacing: 0.04em; margin-top: 14px; text-transform: uppercase; }
 </style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute"><defs><symbol id="lg" viewBox="0 0 26 26"><path d="M13 2 23 7.5v11L13 24 3 18.5v-11z" fill="#2340ff"/><path d="M13 2 23 7.5 13 13 3 7.5z" fill="#a3b2ff"/><path d="M13 13v11L3 18.5v-11z" fill="#2340ff"/><path d="M13 13v11l10-5.5v-11z" fill="#1428b8"/></symbol></defs></svg>
 
-<!-- 1 -->
-<section class="slide">
-  <div class="top"><svg><use href="#lg"/></svg><b>Paylock</b></div>
-  <span class="tag">The problem</span>
-  <h1>Supplier batches are signed on names and amounts.<span> That is how the wrong payment gets out.</span></h1>
-  <div class="cols3">
-    <div class="card"><div class="tagbar">Bank-change fraud</div><div class="b"><h3>"We have changed banks."</h3><p>An email from a lookalike domain asks to pay a new account. Often one large payment, marked urgent and confidential.</p></div></div>
-    <div class="card"><div class="tagbar">Paying twice</div><div class="b"><h3>Duplicates and open credits.</h3><p>An invoice that was already paid goes out again, or the full amount is paid while a credit note is still open.</p></div></div>
-    <div class="card"><div class="tagbar">Wrong account</div><div class="b"><h3>Bank details that do not match.</h3><p>The account in the batch differs from the vendor record, or a large first payment goes to a vendor created last week.</p></div></div>
+<!-- 1: cover and the problem -->
+<section class="slide s1">
+  <div class="top"><svg><use href="#lg"/></svg><b>Paylock</b><span class="r">paylock.ml.run · built on TrueForge</span></div>
+  <div class="hero">
+    <h1>A bank transfer can't be recalled.<span>Paylock checks every supplier payment before it leaves.</span></h1>
+    <div class="art"><img src="img/iso-cover.png" alt=""></div>
   </div>
-  <p style="margin-top:26px;font-size:22px;max-width: 1000px">The controller approves the batch in the bank portal. There, each line is a name and an amount. The invoice, the email and the vendor history are somewhere else.</p>
-  <div class="n">1 / 6</div>
+  <div class="pats">
+    <div class="card"><div class="tagbar"><span>Bank-change fraud</span><i class="chip HOLD">Hold</i></div><div class="b">
+      <h3>"We have changed banks."</h3>
+      <div class="ev"><mark>billing@tallis-analytics.example</mark><br>Auth: <mark>spf=fail</mark> <mark>dmarc=fail</mark></div></div></div>
+    <div class="card"><div class="tagbar"><span>Paying twice</span><i class="chip HOLD">Hold</i></div><div class="b">
+      <h3>Already paid last month.</h3>
+      <div class="ev">OL-88214 paid 20-11-2026.<br>In this run again for <mark>€9,480.00</mark></div></div></div>
+    <div class="card"><div class="tagbar"><span>New vendor</span><i class="chip HOLD">Hold</i></div><div class="b">
+      <h3>A large first payment.</h3>
+      <div class="ev">Vendor created 02-12-2026.<br>First payment <mark>£48,000.00</mark></div></div></div>
+  </div>
+  <div class="foot">Examples from the synthetic test cases. Not customer data.</div>
+  <div class="foot" style="left:auto;right:96px">1 / 6</div>
 </section>
 
-<!-- 2 -->
-<section class="slide">
-  <div class="top"><svg><use href="#lg"/></svg><b>Paylock</b></div>
-  <span class="tag">How it works</span>
-  <h1>Connect once.<span> Each run ends with a signature.</span></h1>
+<!-- 2: the flow -->
+<section class="slide s2">
+  <div class="top"><svg><use href="#lg"/></svg><b>Paylock</b><span class="r">2 / 6</span></div>
+  <h1 class="h1chips">Between the books and the bank.<span>Each payment gets <i class="chip REL">Release</i> <i class="chip ADJ">Adjust</i> or <i class="chip HOLD">Hold</i></span></h1>
+  <div class="flow"><img src="img/iso-flow.png" alt="Bills from Xero and the AP mailbox, 27 code checks, the TrueForge agent, a signature, payouts on three rails, write-back and audit"></div>
   <div class="steps">
-    <div class="card"><div class="tagbar">1 Inputs</div><div class="b"><h3>Xero and the AP mailbox</h3><p>Bills, vendors and bank details come from Xero. Supplier email arrives by forwarding. Folder upload is the fallback.</p></div></div>
-    <div class="card"><div class="tagbar">2 Code</div><div class="b"><h3>27 checks</h3><p>Amounts, tax, duplicates, credit notes and bank matches. The board exists in seconds.</p></div></div>
-    <div class="card"><div class="tagbar">3 Agent</div><div class="b"><h3>Investigates on TrueForge</h3><p>Reads emails and invoices. One subagent per suspicious vendor. Adds holds only.</p></div></div>
-    <div class="card"><div class="tagbar">4 Approval</div><div class="b"><h3>A person signs</h3><p>Bound by hash to the decisions. A second approver for large totals.</p></div></div>
-    <div class="card"><div class="tagbar">5 Payouts</div><div class="b"><h3>On rails, by currency</h3><p>GBP on Wise, EUR on Airwallex, USD on Increase. Sandbox.</p></div></div>
-    <div class="card"><div class="tagbar">6 Books</div><div class="b"><h3>Write-back to Xero</h3><p>Payments for paid bills. A "HELD" note, with the reason, on held ones.</p></div></div>
+    <div><h3>Bills in</h3><p>Xero and a forwarded AP mailbox</p><div class="marks"><img src="../img/brands/xero.svg" alt="Xero"></div></div>
+    <div><h3>27 code checks</h3><p>Money, tax, duplicates, bank details</p></div>
+    <div><h3>Agent reads</h3><p>Invoices and emails, on TrueForge</p><div class="marks"><img src="../img/brands/trueforge.svg" alt="TrueForge"><img src="../img/brands/claude.svg" alt="Claude"></div></div>
+    <div class="sign"><h3>A person signs</h3><p>Nothing pays before that</p></div>
+    <div><h3>Money moves</h3><p>Sandbox rails by currency</p><div class="marks"><img src="../img/brands/wise.svg" alt="Wise"><img src="../img/brands/airwallex.svg" alt="Airwallex" style="height:22px"><img src="../img/brands/increase.svg" alt="Increase"></div></div>
+    <div><h3>Books update</h3><p>Write-back to Xero, full audit</p><div class="marks"><img src="../img/brands/xero.svg" alt="Xero"></div></div>
   </div>
-  <div class="cols" style="margin-top:30px">
+</section>
+
+<!-- 3: the control -->
+<section class="slide s3">
+  <div class="top"><svg><use href="#lg"/></svg><b>Paylock</b><span class="r">3 / 6</span></div>
+  <h1>The signature covers what you saw.<span>Change a row and it no longer fits.</span></h1>
+  <div class="body">
+    <div class="shot"><img src="img/sign-dialog.png" alt="The sign-off dialog in Paylock: two approvers needed, total by currency, vendors and amounts, the sha256 hash"></div>
+    <div class="rules">
+      <div><h3>Bound by hash</h3><p>Vendor, amount, masked account and total.</p></div>
+      <div><h3>Two people above the limit</h3><p>The second approver signs from their own session.</p></div>
+      <div class="ink"><h3>Holds only go up</h3><p>The model can add a hold. It can never remove one.</p></div>
+    </div>
+  </div>
+  <div class="foot">The live app, sign-off for a test run.</div>
+</section>
+
+<!-- 4: live on TrueForge -->
+<section class="slide s4">
+  <div class="top"><svg><use href="#lg"/></svg><b>Paylock</b><span class="r">4 / 6</span></div>
+  <h1>Live on TrueForge.<span>Every tool call is on screen.</span></h1>
+  <div class="body">
+    <div class="stack">
+      <div class="shot back"><img src="img/run-review.png" alt="Run review: 4 release, 1 adjust, 4 hold, with the hash-bound approval card"></div>
+      <div class="shot front"><img src="img/run-session.png" alt="The live agent session: tool calls load_case, list_payments, list_documents, parse_email, read_document"></div>
+      <div class="lbl" style="left:0;top:-46px">Decisions</div>
+      <div class="lbl" style="right:0;top:104px">Agent session, live</div>
+    </div>
+    <div class="tf">
+      <div><img src="../img/brands/trueforge.svg" alt=""><p style="margin:0"><b>paylock-agent</b><span>Runs in a TrueForge session</span></p></div>
+      <div><img src="../img/brands/claude.svg" alt=""><p style="margin:0"><b>Claude Haiku 5.5</b><span>Through the TrueFoundry gateway</span></p></div>
+      <div><img src="../img/brands/mcp.svg" alt=""><p style="margin:0"><b>paylock MCP server</b><span>18 tools: board, gate, release, mail, bank</span></p></div>
+      <div><svg width="44" height="44"><use href="#lg"/></svg><p style="margin:0"><b>A subagent per risky vendor</b><span>Read tools only</span></p></div>
+    </div>
+  </div>
+  <div class="foot">Run on the Xero demo company, 15 Dec 2026.</div>
+</section>
+
+<!-- 5: results -->
+<section class="slide s5">
+  <div class="top"><svg><use href="#lg"/></svg><b>Paylock</b><span class="r">5 / 6</span></div>
+  <h1>0 of 81 risky payments released.<span>Synthetic test data: 19 cases, 198 payments.</span></h1>
+  <div class="body">
     <div>
-      <h3>Between runs</h3>
-      <p style="font-size:19px">Forwarded supplier email is checked as it arrives. A bank-change request flags the vendor at once, and the next run holds any payment to it until someone confirms by phone, on the number already on file.</p>
+      <div class="waffle" id="waffle"></div>
+      <div class="legend"><span><i style="background:var(--cb)"></i>81 should be held or adjusted. All were.</span><span><i style="background:var(--t2)"></i>117 safe</span></div>
     </div>
     <div>
-      <h3>Every payment gets one of three</h3>
-      <p><span class="chip REL">RELEASE</span> &nbsp;<span class="chip ADJ">ADJUST</span> &nbsp;<span class="chip HOLD">HOLD</span></p>
-      <p style="font-size:19px">Each with a reason and a source: file, page, row or email. The approver is told by email and in the app.</p>
+      <div class="stats">
+        <div><b>198 / 198</b><span>decided correctly by the live agent</span></div>
+        <div><b>$0.03</b><span>and about 45 s per run on Claude Haiku 5.5</span></div>
+        <div><b>0 / 81</b><span>with code checks alone, no model</span></div>
+      </div>
+      <div class="live"><div class="tagbar"><span>Live Xero run, 15 Dec</span><span style="letter-spacing:.04em">~50 s sync to approval</span></div><div class="b">
+        <div class="nine"><i class="REL"></i><i class="REL"></i><i class="REL"></i><i class="REL"></i><i class="ADJ"></i><i class="HOLD"></i><i class="HOLD"></i><i class="HOLD"></i><i class="HOLD"></i></div>
+        <p>9 bills: 4 release, 1 adjust, 4 hold. Paid on Wise and Increase, sent on Airwallex.</p></div></div>
     </div>
   </div>
-  <div class="n">2 / 6</div>
 </section>
 
-<!-- 3 -->
-<section class="slide">
-  <div class="top"><svg><use href="#lg"/></svg><b>Paylock</b></div>
-  <span class="tag">The control</span>
-  <h1>Six rules the product keeps.<span> No exceptions.</span></h1>
-  <div class="cols3" style="grid-template-columns: repeat(3,1fr)">
-    <div class="card"><div class="tagbar">Sign-off</div><div class="b"><h3>Nothing pays without a named sign-off.</h3><p>The approval is bound by hash to vendor, amount, masked account and total. Change a row and it no longer fits.</p></div></div>
-    <div class="card"><div class="tagbar">Dual approval</div><div class="b"><h3>Large totals need a second person.</h3><p>A different signed-in approver. Roles are owner, approver and clerk.</p></div></div>
-    <div class="card"><div class="tagbar">Doubt</div><div class="b"><h3>The model can add a hold, never remove one.</h3><p>A hold that comes from the model alone is quoted from the file, and the quote is checked.</p></div></div>
-    <div class="card"><div class="tagbar">Sources</div><div class="b"><h3>Every figure shows its source.</h3><p>File, page, row or email, next to the number.</p></div></div>
-    <div class="card"><div class="tagbar">Division of work</div><div class="b"><h3>Code does the maths. AI does the reading.</h3><p>Amounts, bank matches and duplicates are deterministic. Emails and invoices are read by the model.</p></div></div>
-    <div class="card"><div class="tagbar">Transparency</div><div class="b"><h3>Show the work.</h3><p>Session, tool calls and audit trail are in the product. A stalled agent is finalised from code after 6 minutes. It never releases on its own.</p></div></div>
+<!-- 6: architecture, limits, next -->
+<section class="slide s6">
+  <div class="top"><svg><use href="#lg"/></svg><b>Paylock</b><span class="r">6 / 6</span></div>
+  <h1>Code does the maths. The model reads.<span>A person signs.</span></h1>
+  <div class="arch">
+    <div><div class="tagbar"><span>Inputs</span></div><div class="b"><div class="marks"><img src="../img/brands/xero.svg" alt="Xero"></div><h3>Xero, AP mailbox</h3><p>OAuth, own SMTP receiver</p></div></div>
+    <div><div class="tagbar"><span>Paylock</span></div><div class="b"><div class="marks"><img src="../img/brands/nodejs.svg" alt="Node.js"><img src="../img/brands/typescript.svg" alt="TypeScript"><img src="../img/brands/react.svg" alt="React"><img src="../img/brands/sqlite.svg" alt="SQLite"></div><h3>Checks and gate</h3><p>Node 26, React 19, SQLite</p></div></div>
+    <div class="core"><div class="tagbar"><span>Agent</span></div><div class="b"><div class="marks"><img src="../img/brands/trueforge-light-on-dark.svg" alt="TrueForge"><img src="../img/brands/claude.svg" alt="Claude" style="filter:invert(1)"><img src="../img/brands/truefoundry.png" alt="TrueFoundry"><img src="../img/brands/mcp.svg" alt="MCP" style="filter:invert(1)"></div><h3>TrueForge</h3><p>Claude via the TrueFoundry gateway, MCP tools</p></div></div>
+    <div><div class="tagbar"><span>Rails</span></div><div class="b"><div class="marks"><img src="../img/brands/wise.svg" alt="Wise"><img src="../img/brands/airwallex.svg" alt="Airwallex" style="height:30px"><img src="../img/brands/increase.svg" alt="Increase"></div><h3>GBP, EUR, USD</h3><p>Wise, Airwallex, Increase sandboxes</p></div></div>
+    <div><div class="tagbar"><span>Books</span></div><div class="b"><div class="marks"><img src="../img/brands/xero.svg" alt="Xero"><img src="../img/brands/resend.svg" alt="Resend"></div><h3>Write-back, mail</h3><p>Xero payments and notes, Resend</p></div></div>
   </div>
-  <p style="margin-top:22px;font-size:19px">Email and document text is treated as data. Instructions inside it are reported as social engineering.</p>
-  <div class="n">3 / 6</div>
+  <div class="end">
+    <div><h3>Limits</h3><p>Synthetic test data and sandbox rails. No real money has moved.</p></div>
+    <div><h3>Next</h3><p>More country packs. India is the first: TDS, GST, IFSC, MSME.</p></div>
+    <div class="url">paylock.ml.run<small>Live now. Sign in with an email code.</small></div>
+  </div>
+  <div class="foot">Built with Claude Code. Claude models on TrueForge at runtime.</div>
 </section>
 
-<!-- 4 -->
-<section class="slide">
-  <div class="top"><svg><use href="#lg"/></svg><b>Paylock</b></div>
-  <span class="tag">What you will see</span>
-  <h1 style="font-size:44px;margin-bottom:22px">Live demo: a run, the evidence, the signature.</h1>
-  <div style="display:grid;grid-template-columns: 1.5fr 1fr; gap: 22px; align-items:start">
-    <div><div class="shot"><img src="img/run-review-d.png" alt="Run review"></div>
-      <div class="cap">Run review: decisions, evidence per row, approval card. Test data.</div></div>
-    <div><div class="shot"><img src="img/sign-dialog-d.png" alt="Sign dialog"></div>
-      <div class="cap">Sign-off dialog: totals by currency, the hash, who signs. Test data.</div></div>
-  </div>
-  <ol style="margin:20px 0 0;padding-left:22px;font-size:19px;columns:2;column-gap:28px">
-    <li>Sync Xero or load the judges' input</li>
-    <li>Read the board and the evidence for a hold</li>
-    <li>Open the agent session and its tool calls</li>
-    <li>Sign. Payouts and write-back follow</li>
-  </ol>
-  <div class="n">4 / 6</div>
-</section>
-
-<!-- 5 -->
-<section class="slide">
-  <div class="top"><svg><use href="#lg"/></svg><b>Paylock</b></div>
-  <span class="tag">Measured results</span>
-  <h1 style="font-size:44px;margin-bottom:22px">198 payments, 0 risky ones released.<span> Synthetic test data.</span></h1>
-  <table>
-    <thead><tr><th>Run</th><th>False releases</th><th>False holds</th><th>Fully correct</th><th>Amount right</th><th>Cost per case</th><th>Time per case</th></tr></thead>
-    <tbody>
-<!-- RESULTS:agent-full -->
-<tr><td>Live agent, all cases<br><span class="sub">Claude Haiku 5.5, 19 cases, 198 payments</span></td><td><b>0/81</b></td><td>0/156</td><td>198/198</td><td>198/198</td><td>$0.029</td><td>45 s</td></tr>
-<!-- /RESULTS:agent-full -->
-<!-- RESULTS:rules-full -->
-<tr><td>Rules only (no model), all cases<br><span class="sub">19 cases, 198 payments</span></td><td><b>0/81</b></td><td>18/156</td><td>178/198</td><td>198/198</td><td>$0</td><td>&lt;1 s</td></tr>
-<!-- /RESULTS:rules-full -->
-    </tbody>
-  </table>
-  <div class="cols3" style="margin-top:18px;grid-template-columns:repeat(4,1fr)">
-    <div class="stat"><div class="big">0/48<small>False releases, hard suite, Haiku</small></div></div>
-    <div class="stat"><div class="big">39/39<small>Fraud week, 3 repeat runs, same decisions</small></div></div>
-    <div class="stat"><div class="big">15/15<small>Global run, GBP, EUR and USD</small></div></div>
-    <div class="stat"><div class="big">&lt;2 ms<small>API p95 at 2,000 runs</small></div></div>
-  </div>
-  <p style="margin-top:16px;font-size:18px">Live Xero demo company, 15 Dec: 9 bills synced, 4 release, 1 adjust, 4 hold. USD paid on Increase, EUR on Airwallex, GBP on Wise. About 50 s from sync to approval. A false release is a risky payment that went out; a false hold is a safe one stopped.</p>
-  <div class="n">5 / 6</div>
-</section>
-
-<!-- 6 -->
-<section class="slide">
-  <div class="top"><svg><use href="#lg"/></svg><b>Paylock</b></div>
-  <span class="tag">Stack and tools</span>
-  <h1 style="font-size:44px;margin-bottom:26px">Built on TrueForge.<span> Models and AI tools declared.</span></h1>
-  <div class="cols3">
-    <div class="card"><div class="tagbar">TrueForge</div><div class="b"><ul style="font-size:18px;padding-left:18px">
-      <li>Agent loop in a TrueForge session</li>
-      <li>Gateway provider: every model call goes through it</li>
-      <li><code>paylock</code> MCP server, 18 tools</li>
-      <li>Tool approval on release, supplier email and bank change</li>
-      <li>Subagents per suspicious vendor, read tools only</li>
-      <li>Context compaction</li></ul></div></div>
-    <div class="card"><div class="tagbar">Models</div><div class="b"><ul style="font-size:18px;padding-left:18px">
-      <li>Default: Claude Haiku 5.5, about $0.03 and 45 s per run</li>
-      <li>Tested: Claude Sonnet 5.5, GLM, Kimi</li>
-      <li>No other models</li></ul>
-      <h3 style="margin-top:14px">Stack</h3>
-      <p style="font-size:17px">Node 26, TypeScript, React 19, Vite, node:http, SQLite, Better Auth, Resend, Caddy.</p></div></div>
-    <div class="card"><div class="tagbar">AI tools declared</div><div class="b"><ul style="font-size:18px;padding-left:18px">
-      <li>Claude Code wrote much of the code, tests and documents. We reviewed and tested it.</li>
-      <li>Round 1 reuse: TrueForge integration from our coding agent, Temper. Finance logic is new.</li>
-      <li>Open-source libraries listed in the README</li></ul></div></div>
-  </div>
-  <p style="margin-top:20px;font-size:19px">Synthetic data only. Payouts run on sandbox rails. Test set, input card and rubric are in the repo: README.md, docs/INPUT.md, docs/RUBRIC.md.</p>
-  <div class="n">6 / 6</div>
-</section>
+<script>
+  // 198 payments, 81 of them risky, spread through the grid in a fixed order.
+  const w = document.getElementById('waffle');
+  for (let i = 0; i < 198; i++) { const c = document.createElement('i'); if ((i * 37) % 198 < 81) c.className = 'r'; w.appendChild(c); }
+</script>
 </body>
 </html>
