@@ -42,3 +42,6 @@ paylock.ml.run {
 app.paylock.ml.run {
 	redir https://paylock.ml.run{uri} permanent
 }
+
+# Other projects on this server add their own site files here, so a Paylock deploy keeps them.
+import /etc/caddy/sites/*.caddy
