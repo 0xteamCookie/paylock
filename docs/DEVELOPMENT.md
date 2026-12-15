@@ -1,13 +1,8 @@
-# How this was built: package boundaries and conventions
+# Development: package map and conventions
 
-This page was the shared contract between the people and Claude Code sessions that built Paylock in parallel. It is still accurate as a map of the packages and the rules we kept.
+Shared types live in `packages/core/src/types.ts`. Every package depends on them, so change them with care.
 
-
-Shared types: `packages/core/src/types.ts`. Every package depends on them, so change them with care.
-
-## Package boundaries and public APIs
-
-The names below are fixed. Code against them even before they exist.
+## Packages and public APIs
 
 ### `@paylock/core` (pure, no I/O except `loadCase`)
 
@@ -77,7 +72,7 @@ emailRiskSignals(msg: InboxMessage, vendor?: Vendor): { code: string; detail: st
 - `registerMcp()`
 - `ensureAgent()`
 - `runCase(caseDir, opts)`: streams events, answers approvals through a callback, returns `RunResult` plus session id and cost.
-- CLI: `npm run run-case -- <caseDir> [--model haiku] [--eval-auto-approve]`.
+- CLI: `npm run run-case -- <caseDir> [--model haiku] [--eval-auto-approve]`. The default model is Claude Haiku 5.5.
 - Model for live runs, first match wins: the per-run choice (`--model`, or `model` in `POST /runs`, picked from `GET /models`), then `PAYLOCK_MODEL` in `.env`, then the model in `agent/paylock-agent.json`. Aliases (`sonnet`, `haiku`, `gpt`) and full gateway ids both work. A model other than the manifest's runs on an agent copy named `paylock-agent-<model>`.
 
 ### `apps/web`
@@ -87,7 +82,7 @@ emailRiskSignals(msg: InboxMessage, vendor?: Vendor): { code: string; detail: st
 
 ## Running the eval
 
-`scripts/eval.ts` scores Paylock against each case's `expected.json`. Rules mode (the default) runs the code checks only and is free. Agent mode (`--mode agent`) runs the live agent once per case and costs about $0.65 per case.
+`scripts/eval.ts` scores Paylock against each case's `expected.json`. Rules mode (the default) runs the code checks only and is free. Agent mode (`--mode agent`) runs the live agent once per case and costs money per case: about $0.03 on Claude Haiku 5.5, and about $0.57 to $0.74 on Sonnet.
 
 Pick what to run:
 
@@ -96,7 +91,7 @@ Pick what to run:
 - `--repeat N`: run each case N times and report, per row, how often the runs gave the same decision.
 - `--model <gateway model id>`: use another model for this eval only, for example `tfgateway/opus`. `agent/paylock-agent.json` is not changed; the eval registers a separate copy of the agent.
 - `--max-cost <usd>`: stop starting new runs once the spend plus the estimate for the next run would pass this. The run in progress finishes.
-- `--dry-run`: print the cases, repeats and an estimated cost, and start nothing. The estimate uses the last cost recorded for each case in `eval-results/`, or $0.65 when there is none.
+- `--dry-run`: print the cases, repeats and an estimated cost, and start nothing. The estimate uses the last cost recorded for each case in `eval-results/`, or a default estimate when there is none.
 
 Examples:
 
@@ -125,19 +120,19 @@ During an agent run each finished case prints its cost and the running total. Th
 
 ## Conventions
 
-- **TypeScript, ESM, run with `tsx`.** No build step.
-- Strict TS: `npx tsc -p tsconfig.json --noEmit` must pass.
+- **TypeScript, ESM, run with `tsx`.** No build step for the packages; the web app builds with Vite (`npm run build -w apps/web`).
+- Strict TS: `npm run typecheck` must pass.
 - Tests use vitest under `packages/<pkg>/test/*.test.ts`. Run with `npx vitest run packages/<pkg>`.
 - **Money:** integer minor units only. Never use floats for money.
-- **No model calls outside TrueForge.** No package other than the TrueForge session may call an LLM or the gateway.
+- **No model calls outside TrueForge.** Only the TrueForge session calls an LLM or the gateway.
 - **Secrets:**
   - Never print, log or commit keys.
   - Read them from `process.env`; the root `.env` is loaded by the agent package.
-  - The Daytona key's name is `DAYTON_API_KEY` (spelled that way on purpose).
+  - The Daytona sandbox key is `DAYTONA_API_KEY`. The old spelling `DAYTON_API_KEY` is still read as a fallback.
 - **Dependencies:** add a package only when needed, in one change, so the lockfile stays clean.
 - **Git:** a branch and pull request per change, small Conventional Commits, squash-merged after CI passes.
 - **Writing:**
   - plain, short comments;
   - user-facing text a clerk understands;
   - no emojis.
-- **Paths:** Windows 11 with Git Bash. Use `path.join`, and don't assume `/tmp`.
+- **Paths:** use `path.join`, and don't assume `/tmp`.

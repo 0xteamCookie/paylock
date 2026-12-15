@@ -91,7 +91,7 @@ You are on `/app/runs/<id>`. The tabs are **Decisions**, **Agent session** and *
 
 Decide in advance when you switch. Do not wait in silence.
 
-- The agent is slow, or the gateway is slow. Keep talking over the live session. The provisional board is already on screen and is the code-only result. On test data the code-only board has 0 false releases in 81 payments that should not go out. It holds some payments that are fine (178 of 198 fully correct), which is the safe direction. Say that.
+- The agent is slow, or the gateway is slow. Keep talking over the live session. The provisional board is already on screen and is the code-only result. On test data the code-only board has 0 false releases. The 81 is the number of rows whose expected decision is HOLD or ADJUST, where paying in full would be wrong; the other rows of the 198 are plain releases. It holds some payments that are fine (178 of 198 fully correct), which is the safe direction. Say that.
 - The agent never finishes. The watchdog finalises the board from the code checks after 6 minutes by default (Settings, **Watchdog**, 1 to 30 minutes). A banner says "Finalised by the watchdog." It never releases anything, so there is no approval card and no payout on that run. Switch to the backup run.
 - Backup run: open the completed run from 15 Dec in **Runs**. It has the final board, the signed release, payouts on three rails, the Xero write-back and the audit trail. Walk through steps 5 to 9 on it and say plainly that it is the run from the day before.
 - Xero or the sign-in email is down. Use the judges' inputs route or the backup run. For the code, ask for it again after 60 seconds (the resend timer) or read it from the inbox on your phone.

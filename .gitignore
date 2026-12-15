@@ -10,11 +10,12 @@ coverage/
 .DS_Store
 
 # Private planning context (not published)
-notes/
+notes
 .work/
 eval-results/
 .claude/
 .secrets/
+apps/web/PRODUCT.md
 *.tsbuildinfo
 data/
 uploads/xero/

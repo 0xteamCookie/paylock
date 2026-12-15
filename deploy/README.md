@@ -60,7 +60,7 @@ Logs: `journalctl -u paylock-api -f` (same for the others).
 
 ## TrueForge sandbox
 
-The local sandbox needs `bubblewrap` and `socat`, and unprivileged user namespaces. Ubuntu 24.04 blocks those by default, so bootstrap installs `/etc/apparmor.d/bwrap-paylock`, which lets `/usr/bin/bwrap` create them. The TrueForge unit leaves out namespace, `/proc` and `/dev` restrictions on purpose. If the sandbox still fails to start, check `dmesg | grep -i apparmor`; the blunt fallback is `sysctl -w kernel.apparmor_restrict_unprivileged_userns=0`. Setting `DAYTON_API_KEY` uses the hosted sandbox instead.
+The local sandbox needs `bubblewrap` and `socat`, and unprivileged user namespaces. Ubuntu 24.04 blocks those by default, so bootstrap installs `/etc/apparmor.d/bwrap-paylock`, which lets `/usr/bin/bwrap` create them. The TrueForge unit leaves out namespace, `/proc` and `/dev` restrictions on purpose. If the sandbox still fails to start, check `dmesg | grep -i apparmor`; the blunt fallback is `sysctl -w kernel.apparmor_restrict_unprivileged_userns=0`. Setting `DAYTONA_API_KEY` uses the hosted sandbox instead.
 
 ## Environment variable names
 
@@ -70,7 +70,7 @@ Set in `/etc/paylock/paylock.env` (names only):
 - Sign-in: `BETTER_AUTH_SECRET`, `PAYLOCK_ALLOW_SIGNUP`
 - Outgoing mail: `RESEND_API_KEY`, `PAYLOCK_MAIL_FROM`, `RESEND_DOMAIN_ID`, `PAYLOCK_NOTIFY_EMAIL`, `SLACK_WEBHOOK_URL`
 - Incoming mail: `PAYLOCK_INBOX_SOURCE`, `PAYLOCK_INBOUND_DOMAIN`, `PAYLOCK_INBOUND_PORT`, `PAYLOCK_INBOUND_HOST`, `PAYLOCK_INBOUND_WORKSPACES`, `PAYLOCK_INBOUND_PREFIX`, `PAYLOCK_INBOUND_DIR`, `PAYLOCK_INBOUND_MAX_CONNECTIONS`, `PAYLOCK_INBOUND_MAX_PER_IP`, `PAYLOCK_INBOUND_PER_MINUTE`, `PAYLOCK_INBOX_ADDRESS`, `PAYLOCK_INBOX_POLL_SECONDS`
-- TrueForge: `TF_HOST`, `TF_API_KEY`, `DAYTON_API_KEY`
+- TrueForge: `TF_HOST`, `TF_API_KEY`, `DAYTONA_API_KEY`
 - Rails and connectors: `PAYLOCK_BANK`, `PAYLOCK_BANK_GBP`, `PAYLOCK_BANK_EUR`, `PAYLOCK_BANK_USD`, `CASHFREE_CLIENT_ID`, `CASHFREE_CLIENT_SECRET`, `WISE_SANDBOX_TOKEN`, `WISE_PROFILE_ID`, `INCREASE_API_KEY`, `AIRWALLEX_CLIENT_ID`, `AIRWALLEX_API_KEY`, `XERO_CLIENT_ID`, `XERO_CLIENT_SECRET`, `XERO_REDIRECT_URI`
 
 ## Sign-in
