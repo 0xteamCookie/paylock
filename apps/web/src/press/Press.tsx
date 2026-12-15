@@ -224,22 +224,28 @@ function Arch({ tall }: { tall?: boolean }) {
   );
 }
 
-const SHOTS: { name: string; file: string; path: string; x: number; y: number; w: number; h: number }[] = [
+// hi: a 2x capture of a 1440x900 viewport; crop values stay in CSS pixels.
+const SHOTS: { name: string; file: string; path: string; x: number; y: number; w: number; h: number; hi?: boolean }[] = [
   { name: 'screen-landing', file: '01-landing.png', path: 'paylock.ml.run', x: 0, y: 0, w: 1440, h: 900 },
   { name: 'screen-runs', file: '02-runs.png', path: 'paylock.ml.run/app/runs', x: 0, y: 0, w: 1440, h: 560 },
   { name: 'screen-connect', file: '03-connect.png', path: 'paylock.ml.run/app/new', x: 224, y: 0, w: 1216, h: 868 },
   { name: 'screen-run', file: '06-run-awaiting.png', path: 'paylock.ml.run/app/runs/…', x: 0, y: 0, w: 1440, h: 782 },
   { name: 'screen-approvals', file: '07-approvals.png', path: 'paylock.ml.run/app/approvals', x: 0, y: 0, w: 1440, h: 400 },
   { name: 'screen-audit', file: '09-audit.png', path: 'paylock.ml.run/app/audit', x: 0, y: 0, w: 1440, h: 680 },
+  { name: 'screen-sign', file: 'sign-dialog-1.png', path: 'paylock.ml.run/app/approvals', x: 310, y: 24, w: 820, h: 852, hi: true },
+  { name: 'screen-review', file: 'run-review.png', path: 'paylock.ml.run/app/runs/…', x: 240, y: 0, w: 1200, h: 858, hi: true },
+  { name: 'screen-vendor', file: 'vendor-drawer.png', path: 'paylock.ml.run/app/vendors', x: 240, y: 0, w: 1200, h: 840, hi: true },
+  { name: 'screen-inbox', file: 'inbox.png', path: 'paylock.ml.run/app/inbox', x: 240, y: 0, w: 1200, h: 492, hi: true },
+  { name: 'screen-payouts', file: 'payouts.png', path: 'paylock.ml.run/app/payouts', x: 240, y: 0, w: 1200, h: 900, hi: true },
 ];
 
 function Shot({ s }: { s: (typeof SHOTS)[number] }) {
   const pad = 32;
   return (
-    <Board name={s.name} w={s.w + pad * 2} h={s.h + pad * 2 + 41} className="ab-shot">
+    <Board name={s.name} w={s.w + pad * 2 + 2} h={s.h + pad * 2 + 41} className="ab-shot">
       <div className="win">
         <div className="tagbar"><span>{s.path}</span><em>Xero demo company · sandbox rails</em></div>
-        <div className="win-img" style={{ width: s.w, height: s.h }}><img src={`/press-shots/${s.file}`} alt="" style={{ left: -s.x, top: -s.y }} /></div>
+        <div className="win-img" style={{ width: s.w, height: s.h }}><img src={`/press-shots/${s.file}`} alt="" style={{ left: -s.x, top: -s.y, width: s.hi ? 1440 : undefined }} /></div>
       </div>
     </Board>
   );
