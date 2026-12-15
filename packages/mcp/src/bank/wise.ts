@@ -150,13 +150,22 @@ export function mapWiseStatus(s: string): PayoutStatus {
   }
 }
 
-function recipientBody(profile: number, r: BankPayRow): Record<string, unknown> {
-  const base = { profile, accountHolderName: r.beneficiaryName, currency: r.currency };
+/** Wise takes Latin letters, digits and . , ' - in a holder name; "&" is rejected, so it becomes "and". */
+export function wiseHolderName(name: string): string {
+  return name.replace(/&/g, ' and ').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9 .,'-]/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+const COMPANY = /\b(ltd|limited|llp|plc|inc|llc|gmbh|sarl|bv|ag|co)\.?$/i;
+
+export function recipientBody(profile: number, r: BankPayRow): Record<string, unknown> {
+  const name = wiseHolderName(r.beneficiaryName);
+  const legalType = COMPANY.test(name) ? 'BUSINESS' : 'PRIVATE';
+  const base = { profile, accountHolderName: name, currency: r.currency };
   const clean = (x: string) => x.replace(/[\s-]/g, '').toUpperCase();
   const isIban = (x: string) => /^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/.test(clean(x));
   const iban = [r.account, r.ifscOrIban].find(isIban);
-  if (iban) return { ...base, type: 'iban', details: { legalType: 'PRIVATE', IBAN: clean(iban) } };
-  return { ...base, type: 'sort_code', details: { legalType: 'PRIVATE', sortCode: r.ifscOrIban.replace(/\D/g, ''), accountNumber: r.account.replace(/\s/g, '') } };
+  if (iban) return { ...base, type: 'iban', details: { legalType, IBAN: clean(iban) } };
+  return { ...base, type: 'sort_code', details: { legalType, sortCode: r.ifscOrIban.replace(/\D/g, ''), accountNumber: r.account.replace(/\s/g, '') } };
 }
 
 /** A stable UUID from our reference: Wise returns the same transfer for a repeated customerTransactionId. */
