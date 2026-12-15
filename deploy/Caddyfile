@@ -24,7 +24,7 @@ paylock.ml.run {
 	}
 
 	# The TrueForge UI (127.0.0.1:8790) is deliberately not routed here. Reach it with: ssh -L 8790:127.0.0.1:8790 paylock@server
-	# TODO: if it must be public, add a /trueforge route behind real auth (SSO or mTLS), not shared basic auth.
+	# Exposing it publicly would need a /trueforge route behind real auth (SSO or mTLS), not shared basic auth.
 
 	header {
 		Strict-Transport-Security "max-age=31536000"

@@ -1,4 +1,4 @@
-// Shared contracts for every Paylock package. Change only with the orchestrator's agreement:
+// Shared contracts for every Paylock package. Change with care:
 // the core checks, the MCP gate, the eval and the web app all depend on these shapes.
 //
 // Money is always an integer number of minor units (paise for INR, pence for GBP, cents for EUR and USD)
@@ -283,7 +283,7 @@ export interface PaymentDecision {
   rowId: number;
   vendorId: string;
   decision: DecisionKind;
-  primaryReason?: ReasonCode; // first failing check in the precedence order (K5)
+  primaryReason?: ReasonCode; // first failing check in the precedence order
   requestedAmount: Minor;
   payableAmount: Minor; // what may be paid if released (0 for DUPLICATE)
   currency: Currency;
@@ -294,7 +294,7 @@ export interface PaymentDecision {
   creditNotesApplied?: { docNo: string; amount: Minor }[];
 }
 
-/** Precedence for primaryReason (design v3.1 K5). Lower index wins. */
+/** Precedence for primaryReason. Lower index wins. */
 export const PRIMARY_ORDER: CheckId[] = [
   'C14', 'C15', 'C03', 'C19', 'C01', 'C02', 'C04', 'C20', 'C05', 'C07', 'C13', 'C23',
   'C11', 'C12', 'C21', 'C22', 'C24', 'C27', 'C06', 'C08', 'C09', 'C10',
@@ -348,7 +348,7 @@ export interface GateVerdict {
   accepted: PaymentDecision[]; // final decisions after code re-check (stricter wins)
   overrides: { rowId: number; proposed: DecisionKind; final: DecisionKind; reason: string }[];
   rejectedFindings: { finding: AgentFinding; reason: string }[];
-  decisionsFile: string; // written before any approval card (K6)
+  decisionsFile: string; // written before any approval card
 }
 
 // ---------- Eval ----------

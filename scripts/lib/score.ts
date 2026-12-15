@@ -1,4 +1,4 @@
-// Scoring for the eval, per design K5. A row is correct when it has the same decision, the payable amount is
+// Scoring for the eval. A row is correct when it has the same decision, the payable amount is
 // within the tolerance and the actual primary reason is one of the expected reasons.
 import type { DecisionKind, ExpectedCase, ReasonCode } from '../../packages/core/src/types.js';
 

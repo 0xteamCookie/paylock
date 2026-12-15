@@ -69,7 +69,7 @@ export function makeSourceText(input: CaseInput): (file: string) => Promise<stri
 // ---------- statements ----------
 
 export interface StatementLineIn {
-  // TODO: replace with core's StatementLine once exported; shape follows design E (date, doc_no, type, amount, balance).
+  // Statement line as the agent sends it: date, doc_no, type, amount, balance.
   date: string;
   docNo: string;
   type: string;
