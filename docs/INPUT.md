@@ -4,6 +4,8 @@ This page says exactly what a case looks like. If you build a case that follows 
 
 One case is one folder. It describes one week's supplier payment run.
 
+The examples below are India-first (rupees, TDS, GST), because that is the first country pack. The file formats are not India-only. Rows can be in `INR`, `GBP`, `EUR` or `USD`, and a policy with `home_country: GB` (or `US`, `EU`) switches the India checks off. See "Currencies and country packs" below and `samples/global-run`.
+
 ## 1. Case folder
 
 ```
@@ -15,7 +17,7 @@ my-case/
   invoices/              optional   invoice documents (PDF, PNG, JPG)
   inbox/                 optional   emails (.eml) or text messages (.txt)
   statements/            optional   supplier statements (PDF or CSV)
-  expected.csv           optional   your hand-worked answer (not read by the agent)
+  expected.csv           optional   your hand-worked answer (never shown to the agent; the repo's own cases use expected.json)
 ```
 
 - `.csv` and `.xlsx` are both accepted for the three required files (first sheet is used for `.xlsx`). The file name may carry a suffix, for example `payment_run_week50.csv`.
@@ -46,7 +48,7 @@ Cases above these limits are outside the card. Do not test them.
 | Percent | `2`, `2.0`, `2%`, `0.5` | `two percent` |
 | Yes/No | `Y`, `N`, `Yes`, `No`, `TRUE`, `FALSE` | anything else |
 
-Day comes first: `03-04-2026` is 3 April 2026. Money is held in whole paise, never as a float. Amounts in this card are rupees unless a column says otherwise.
+Day comes first: `03-04-2026` is 3 April 2026. Money is held in whole paise, never as a float. Amounts in this card are in the row's currency (rupees unless the row says otherwise).
 
 The financial year runs 1 April to 31 March.
 
@@ -60,11 +62,11 @@ One row per payment the clerk wants to make.
 | `vendor_id` | text | yes | must match `vendors.vendor_id` to pass C01 | `V001` |
 | `invoice_refs` | text | yes (a blank value is allowed per row) | invoice numbers separated by `;` | `KS/0412;KS/0413` |
 | `amount` | money | yes | greater than 0 | `1,18,000.00` |
-| `currency` | text | no (default `INR`) | `INR`, `GBP`, `EUR` | `INR` |
+| `currency` | text | no (default `INR`) | `INR`, `GBP`, `EUR`, `USD` | `INR` |
 | `account` | text | yes | bank account number (digits) | `50100234567819` |
-| `ifsc_or_iban` | text | yes | an IFSC (India) or an IBAN | `HDFC0001234` |
+| `ifsc_or_iban` | text | yes | an IFSC (India), an IBAN, or a 9-digit ABA routing number (USD) | `HDFC0001234` |
 | `bic` | text | no | 8 or 11 character BIC/SWIFT code | `HDFCINBBXXX` |
-| `mode` | text | no (default `NEFT`) | `NEFT`, `RTGS`, `IMPS`, `SWIFT` | `NEFT` |
+| `mode` | text | no (default `NEFT` for INR, `ACH` for USD, `SWIFT` otherwise) | `NEFT`, `RTGS`, `IMPS`, `SWIFT`, `ACH`, `WIRE` | `NEFT` |
 | `form_15cacb_ref` | text | no | reference of the Form 15CA/15CB | `15CB-2026-0098` |
 
 Example rows:
@@ -168,7 +170,7 @@ Value mapping for `doc_type`: `Bill`, `Invoice`, `KR` = `INV`; `Bill Credit`, `C
 
 ## 7. policy.yaml
 
-All keys are optional. A missing key takes the default. Amounts are in rupees.
+All keys are optional. A missing key takes the default. Amounts are in rupees unless a key takes a per-currency map. Also read: `home_country` and `country_packs` (see "Currencies and country packs").
 
 ```yaml
 run_date: 14-12-2026          # default: today in India (IST)
@@ -197,6 +199,13 @@ tds_rates:                    # rate in percent; thresholds in rupees
 ```
 
 Only the keys you change need to appear. The rubric uses these defaults.
+
+### Currencies and country packs
+
+- `policy.yaml` picks the country packs. `home_country: GB` (or `US`, `EU`) turns the India pack off. With no setting, the case behaves as India. Only the `IN` pack carries rules today. Other countries get the universal checks (duplicates, bank details, new vendor, lookalike domains, instructions aimed at the AI and so on) and the per-currency bank rules.
+- Limits such as `new_vendor_limit` and `dual_approval_limit` take one number or a map per currency, for example `new_vendor_limit: { GBP: 10000, EUR: 10000, USD: 12000 }`. Section 7 shows the India defaults. The per-currency rules are in [RUBRIC.md](RUBRIC.md), section on country packs.
+- Money is held in minor units (paise, pence, cents). Foreign payments are not converted.
+- `samples/global-run` is a 15-row run in GBP, EUR and USD for a UK company. Its vendors have no GSTIN, PAN or TDS columns filled in, and its policy sets `home_country: GB`.
 
 ## 8. inbox
 
