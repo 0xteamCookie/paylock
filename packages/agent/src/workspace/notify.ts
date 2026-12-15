@@ -2,6 +2,7 @@
 // settings.notify.slack is on. The channels a notice really used are recorded on it.
 import { randomBytes } from 'node:crypto';
 import { readDecisions } from '../../../mcp/src/gate.js';
+import { renderEmail } from '../../../mcp/src/emailLayout.js';
 import { Store } from '../../../mcp/src/store.js';
 import path from 'node:path';
 import { defaultRunName, emit, readList, writeList, type WorkspaceCtx } from './ctx.js';
@@ -33,6 +34,26 @@ export function markRead(ctx: WorkspaceCtx, id: string): Notice | undefined {
   return out;
 }
 
+const CTA: Record<Notice['kind'], string> = { run_ready: 'Review and sign', watchdog: 'Review the run', payout_failed: 'See the reasons', vendor_flagged: 'Open Paylock' };
+const LABEL: Record<Notice['kind'], string> = { run_ready: 'Ready to sign', watchdog: 'Watchdog', payout_failed: 'Payout failed', vendor_flagged: 'Vendor flagged' };
+
+/** The notice as a branded mail. The link at the end of the plain text becomes a button. */
+export function noticeHtml(ctx: WorkspaceCtx, n: { kind: Notice['kind']; title: string; body: string; runId?: string }): string {
+  const base = publicUrl(ctx);
+  const plainLink = n.runId ? runLink(ctx, n.runId) : '';
+  let text = n.body;
+  if (plainLink && text.includes(plainLink)) {
+    const before = text.split(plainLink)[0]!;
+    const i = before.lastIndexOf('. ');
+    text = i >= 0 ? before.slice(0, i + 1) : before.replace(/[:\s]+$/, '');
+  }
+  return renderEmail({
+    label: LABEL[n.kind], preheader: text, heading: n.title, paragraphs: [text],
+    button: { label: CTA[n.kind], url: n.runId ? `${base}/app/runs/${n.runId}` : `${base}/app` },
+    why: 'You got this because your address is on the notification list in Paylock settings.',
+  });
+}
+
 /** Writes one notice and sends it on every channel that is on. A notice with the same key is not written twice. */
 export async function notify(ctx: WorkspaceCtx, n: { kind: Notice['kind']; title: string; body: string; runId?: string; vendorId?: string; key: string }): Promise<Notice | undefined> {
   if (readList<Stored>(ctx, 'notifications.json').some((x) => x.key === n.key)) return undefined;
@@ -41,7 +62,7 @@ export async function notify(ctx: WorkspaceCtx, n: { kind: Notice['kind']; title
   const to = s.notify?.email ?? (ctx.env.PAYLOCK_NOTIFY_EMAIL ?? '').split(',').map((e) => e.trim()).filter(Boolean);
   if (to.length) {
     try {
-      await ctx.sendMail({ to, subject: n.title, text: n.body });
+      await ctx.sendMail({ to, subject: n.title, text: n.body, html: noticeHtml(ctx, n) });
       channels.push('email');
     } catch { /* the mail service is down: the in-app notice still stands */ }
   }
