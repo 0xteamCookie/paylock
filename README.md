@@ -1,8 +1,64 @@
 # Paylock
 
+[![CI](https://github.com/0xteamCookie/paylock/actions/workflows/ci.yml/badge.svg)](https://github.com/0xteamCookie/paylock/actions/workflows/ci.yml)
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+
 Paylock is a supplier-payment control for finance teams, in any country. It sits between the bills in the accounting system and the money leaving the bank. Every supplier payment gets RELEASE, ADJUST or HOLD, with a reason and the source of every number. Nothing is paid until a named, signed-in person signs.
 
-Live: https://paylock.ml.run. A walkthrough of the demo is in [docs/DEMO.md](docs/DEMO.md).
+Live: https://paylock.ml.run. Walkthrough: [docs/DEMO.md](docs/DEMO.md). Submission documents: [one-page brief (PDF)](docs/submission/brief.pdf) and [slides (PDF)](docs/submission/slides.pdf).
+
+![A supplier run from the Xero demo company: 4 release, 1 adjust, 4 hold, awaiting approval](docs/img/run-review.png)
+
+*A run on the deployed app against the Xero demo company, waiting for approval. The agent session is on the right.*
+
+## Results
+
+All figures use synthetic test data. No real vendor, account or invoice is involved. Saved in [docs/submission/results.json](docs/submission/results.json).
+
+| Test | Result |
+|---|---|
+| Rules only, no model: 19 cases, 198 payments | 0 of 81 false releases. 178 of 198 payments fully correct |
+| Live agent on Claude Haiku, same 19 cases | 0 of 81 false releases. 198 of 198 correct. About $0.03 and 45 seconds per run |
+| Hard suite on Haiku | 0 of 48 false releases |
+| Fraud week, repeated 3 times | Identical decisions each time |
+| `samples/global-run` (15 rows in GBP, EUR and USD) | 15 of 15 correct |
+| API at 2,000 runs, 50,000 audit rows, 1,000 vendors | p95 at or below 1.9 ms. Audit search 17 ms |
+
+Reproduce the first row with no model call and no keys:
+
+```bash
+npm run eval
+```
+
+The agent rows need a TrueFoundry gateway key and cost money. See "Run it locally".
+
+## Quickstart
+
+```bash
+git clone https://github.com/0xteamCookie/paylock.git
+cd paylock
+npm ci
+cp .env.example .env
+npm run typecheck
+npm test
+npm run eval             # rules only, 19 cases, under a second
+```
+
+That needs only Node 22.14 or newer, and no keys. To run the app and the agent, see "Run it locally" below.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  X[Xero] --> API
+  M[AP mailbox] --> API
+  F[Folder upload] --> API
+  API[API] --> C[Code checks C01 to C27]
+  C --> A[TrueForge agent plus paylock MCP]
+  A --> P[Person approves, signed in]
+  P --> R[Payment rails by currency]
+  R --> W[Write-back to Xero, emails, audit trail]
+```
 
 ## How it works
 
@@ -16,28 +72,20 @@ Live: https://paylock.ml.run. A walkthrough of the demo is in [docs/DEMO.md](doc
 
 If the agent has not finished after 6 minutes, a watchdog writes the decisions from the code checks. A run always ends.
 
-## What is measured
+## Live Xero run
 
-All figures below use synthetic test data. No real vendor, account or invoice is involved. The figures are saved in [docs/submission/results.json](docs/submission/results.json).
+A run on the deployed app on 15 Dec 2026, against the Xero demo company: 9 bills synced, 4 released, 1 adjusted (a credit note) and 4 held (2 bank mismatches, 1 duplicate, 1 new vendor with a large amount and an unverified bank account). The USD payment went out on Increase, EUR on Airwallex and GBP on Wise. Write-back finished. It took about 50 seconds from sync to the approval card.
 
-| Test | Result |
-|---|---|
-| Live agent on Claude Haiku, 19 cases, 198 payments | 0 of 81 false releases. About $0.03 and 45 seconds per run |
-| Rules only, no model | 0 of 81 false releases. 178 of 198 payments fully correct |
-| Hard suite on Haiku | 0 of 48 false releases |
-| Fraud week, repeated 3 times | Identical decisions each time |
-| `samples/global-run` (15 rows in GBP, EUR and USD) | 15 of 15 correct |
-| API at 2,000 runs, 50,000 audit rows, 1,000 vendors | p95 at or below 1.9 ms. Audit search 17 ms |
+## The approval gate
 
-A live Xero run on the deployed app on 15 Dec 2026, against the Xero demo company: 9 bills synced, 4 released, 1 adjusted (a credit note) and 4 held (2 bank mismatches, 1 duplicate, 1 new vendor with a large amount and an unverified bank account). The USD payment went out on Increase, EUR on Airwallex and GBP on Wise. Write-back finished. It took about 50 seconds from sync to the approval card.
+
+*Sign-off dialog on test data. A change to any approved row voids the approval.*
 
 ## Run it locally
 
 You need Node 22.14 or newer, git and (for supplier mail) Docker. TrueForge needs a TrueFoundry gateway tenant and key.
 
 ```bash
-git clone <repo-url> paylock
-cd paylock
 npm ci
 cp .env.example .env     # set TF_HOST and TF_API_KEY
 npm run doctor           # one pass or fail line per check
@@ -74,7 +122,7 @@ npm run eval                 # rules only, 19 cases, under a second
 npm run eval -- --suite hard
 ```
 
-`npm run eval -- --mode agent` runs the live agent and costs money. Add `--dry-run` to see the estimate first and `--max-cost <usd>` to cap the spend. More options are in [docs/BUILD.md](docs/BUILD.md).
+`npm run eval -- --mode agent` runs the live agent and costs money. Add `--dry-run` to see the estimate first and `--max-cost <usd>` to cap the spend. More options are in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 
 ## Deploy
 
@@ -93,20 +141,21 @@ npm run eval -- --suite hard
 | `scripts/` | Eval, doctor, case generator, Mailpit, load tests, submission build |
 | `samples/`, `cases/` | Sample payment runs and the 19 test cases, each with an `expected.json` |
 | `deploy/` | Server setup, systemd units, Caddy, backup |
-| `docs/` | [INPUT.md](docs/INPUT.md) (file formats), [RUBRIC.md](docs/RUBRIC.md) (how to make and judge a case), [BUILD.md](docs/BUILD.md), submission documents |
+| `docs/` | [INPUT.md](docs/INPUT.md) (file formats), [RUBRIC.md](docs/RUBRIC.md) (how to make and judge a case), [DEVELOPMENT.md](docs/DEVELOPMENT.md) (how this was built), submission documents |
 
 The stack is TypeScript in npm workspaces, SQLite (`node:sqlite`), a plain `node:http` API, TrueForge 0.189 and Caddy.
 
 ## Samples
 
-Each sample is a case folder for one week's run, with its expected answer in `expected.json`.
+Each sample is a case folder for one run, with its expected answer in `expected.json`. The 19 test cases in `cases/` (15 `case-NN` and 4 `heldout-NN`) have the same layout. The file formats are in [docs/INPUT.md](docs/INPUT.md).
 
 | Sample | What it tests |
 |---|---|
 | `samples/clean-week` | 12 ordinary payments, nothing to hold |
 | `samples/fraud-week` | A bank-change email from a lookalike domain, an email aimed at the AI, two vendors sharing one account, a cancelled GSTIN |
 | `samples/messy-week` | One invoice paid twice under two spellings, a credit note, a disputed invoice, a proforma invoice, a wrong control total |
-| `samples/global-run` | 15 payments in GBP, EUR and USD |
+| `samples/fraud-week-xlsx` | The fraud week as XLSX files, to show Excel-damaged account numbers |
+| `samples/global-run` | 15 payments in GBP, EUR and USD for a UK company, with the India checks off |
 
 To write your own case, follow [docs/RUBRIC.md](docs/RUBRIC.md) and score it with `npm run eval -- --mode agent --cases path/to/case`.
 
@@ -137,4 +186,4 @@ More are in section H of [docs/RUBRIC.md](docs/RUBRIC.md).
 
 ## License
 
-Apache-2.0. See [LICENSE](LICENSE).
+Apache-2.0. See [LICENSE](LICENSE). Contributions: [CONTRIBUTING.md](CONTRIBUTING.md). Security reports: [SECURITY.md](SECURITY.md).
