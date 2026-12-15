@@ -1,7 +1,9 @@
-# Paylock build rules (for every builder)
+# How this was built: package boundaries and conventions
+
+This page was the shared contract between the people and Claude Code sessions that built Paylock in parallel. It is still accurate as a map of the packages and the rules we kept.
 
 
-Shared types: `packages/core/src/types.ts`. Do not change them without asking the orchestrator. If you need a field, say so in your report.
+Shared types: `packages/core/src/types.ts`. Every package depends on them, so change them with care.
 
 ## Package boundaries and public APIs
 
@@ -132,8 +134,8 @@ During an agent run each finished case prints its cost and the running total. Th
   - Never print, log or commit keys.
   - Read them from `process.env`; the root `.env` is loaded by the agent package.
   - The Daytona key's name is `DAYTON_API_KEY` (spelled that way on purpose).
-- **Dependencies:** they are already installed. Do not run `npm install` without asking the orchestrator; concurrent installs break the lockfile. If you need a package, name it in your report.
-- **Git:** do not commit. The orchestrator commits after review.
+- **Dependencies:** add a package only when needed, in one change, so the lockfile stays clean.
+- **Git:** a branch and pull request per change, small Conventional Commits, squash-merged after CI passes.
 - **Writing:**
   - plain, short comments;
   - user-facing text a clerk understands;
