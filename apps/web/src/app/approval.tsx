@@ -322,7 +322,7 @@ export function ReleaseApproval({ runId, call, card, settings, payouts }: { runI
       <>
         {iSignedFirst && <div className="cfm"><b>Waiting for a second approver.</b> {first!.name} signed first. A different approver signs from their own account.</div>}
         <div className="btns">
-          <Button variant="primary" onClick={() => setSignOpen(true)}>{iSignedFirst ? 'View sign-off' : secondTurn ? `Sign as second approver (${first!.name} signed first)` : card.dualApproval ? `Sign first: approve ${n} payments` : `Approve ${n} payments`}</Button>
+          <Button variant="primary" onClick={() => setSignOpen(true)}>{iSignedFirst ? 'View sign-off' : secondTurn ? `Sign as second approver (${first!.name} signed first)` : card.dualApproval ? `Sign first: approve ${n} ${n === 1 ? 'payment' : 'payments'}` : `Approve ${n} ${n === 1 ? 'payment' : 'payments'}`}</Button>
           <Button variant="danger" disabled={busy} onClick={doReject}>Reject</Button>
         </div>
       </>
@@ -333,14 +333,14 @@ export function ReleaseApproval({ runId, call, card, settings, payouts }: { runI
     <div className="apc">
       <TagBar em="Hash-bound">Approval</TagBar>
       <div className="pb">
-        <h3>Release {n} payments</h3>
+        <h3>Release {n} {n === 1 ? 'payment' : 'payments'}</h3>
         <div className="num ap-sub">{card.total}</div>
         <table className="rails"><tbody>
           {[...groups.entries()].map(([c, g]) => (
             <tr key={c}><td>{rail(c)}<span className="cell2">rows {g.rows.join(', ')}</span></td><td className="num">{g.n}</td><td className="num ra">{fmtAmt(g.minor, c)}</td></tr>
           ))}
         </tbody></table>
-        <button type="button" className="lnk sm1 ap-more" aria-expanded={open} onClick={() => setOpen((o) => !o)}>{open ? 'Hide' : 'Show'} the {n} payments and {card.excluded.count} held rows</button>
+        <button type="button" className="lnk sm1 ap-more" aria-expanded={open} onClick={() => setOpen((o) => !o)}>{open ? 'Hide' : 'Show'} the {n} {n === 1 ? 'payment' : 'payments'} and {card.excluded.count} held {card.excluded.count === 1 ? 'row' : 'rows'}</button>
         {open && (
           <table className="rails"><tbody>
             {card.payments.map((p) => <tr key={p.rowId}><td>Row {p.rowId}, {p.vendor}</td><td className="num">{p.account}</td><td className="num ra">{p.currency} {p.amount}</td></tr>)}
