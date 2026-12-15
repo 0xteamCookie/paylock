@@ -1,7 +1,7 @@
 // Isometric SVG scenes, ported from the mix D mockup. Each builder returns SVG markup for a fixed viewBox.
-type Pt = [number, number];
-interface Face { t: string; l: string; r: string }
-interface Kit {
+export type Pt = [number, number];
+export interface Face { t: string; l: string; r: string }
+export interface Kit {
   P(x: number, y: number, z: number): Pt;
   poly(a: Pt[], fill: string, stroke?: string): string;
   box(x: number, y: number, w: number, d: number, h: number, z0: number, c: Face): string;
@@ -9,7 +9,7 @@ interface Kit {
   R(x: number, y: number, w: number, d: number, h: number, inner: string): string;
 }
 
-function kit(ox: number, oy: number, S: number): Kit {
+export function kit(ox: number, oy: number, S: number): Kit {
   const C = Math.cos(Math.PI / 6), H = 0.5;
   const P = (x: number, y: number, z: number): Pt => [ox + (x - y) * C * S, oy + (x + y) * H * S - z * S];
   const pt = (a: Pt[]) => a.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
@@ -25,8 +25,8 @@ function kit(ox: number, oy: number, S: number): Kit {
   return { P, poly, box, L, R };
 }
 
-const CB = { t: '#a3b2ff', l: '#2340ff', r: '#1428b8' }, CBL = { t: '#eef1ff', l: '#d3dbff', r: '#a3b2ff' }, CBM = { t: '#d3dbff', l: '#7e92ff', r: '#4a63f2' };
-const DR = { t: '#ef6f5f', l: '#e5341d', r: '#b5200d' }, DG = { t: '#4dbd84', l: '#0b8a4b', r: '#066434' }, DA = { t: '#f7c84d', l: '#f0a500', r: '#b87800' };
+export const CB = { t: '#a3b2ff', l: '#2340ff', r: '#1428b8' }, CBL = { t: '#eef1ff', l: '#d3dbff', r: '#a3b2ff' }, CBM = { t: '#d3dbff', l: '#7e92ff', r: '#4a63f2' };
+export const DR = { t: '#ef6f5f', l: '#e5341d', r: '#b5200d' }, DG = { t: '#4dbd84', l: '#0b8a4b', r: '#066434' }, DA = { t: '#f7c84d', l: '#f0a500', r: '#b87800' };
 const t = 'font-family="Geist Mono,monospace"', g = 'font-family="Schibsted Grotesk,sans-serif"';
 
 /** The hero: Supplier run · 19 Dec (samples/global-run), 7 release, 1 adjust, 7 hold. */

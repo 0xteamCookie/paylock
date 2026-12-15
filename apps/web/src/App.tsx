@@ -11,6 +11,8 @@ import { SessionProvider } from './lib/sessions';
 
 // Dev-only component gallery at /app/_ui; the import is dropped from production builds.
 const Gallery = import.meta.env.DEV ? lazy(() => import('./components/Gallery')) : null;
+// Dev-only press kit artboards at /press, screenshotted by `npm run press`.
+const Press = import.meta.env.DEV ? lazy(() => import('./press/Press')) : null;
 
 /** The app needs a session. Without one, or without an invite, the person sees the sign-in page instead. */
 function Gate() {
@@ -35,7 +37,7 @@ export function App() {
     <SessionProvider>
       <ToastProvider>
         <ConfirmProvider>
-          {Gallery && path === '/app/_ui' ? <Suspense fallback={null}><Gallery /></Suspense> : isApp ? <Gate /> : <Landing />}
+          {Gallery && path === '/app/_ui' ? <Suspense fallback={null}><Gallery /></Suspense> : Press && path === '/press' ? <Suspense fallback={null}><Press /></Suspense> : isApp ? <Gate /> : <Landing />}
         </ConfirmProvider>
       </ToastProvider>
     </SessionProvider>
