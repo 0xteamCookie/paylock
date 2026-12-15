@@ -5,7 +5,7 @@ import { Link } from '../lib/router';
 import { Marked } from '../app/ui';
 import { decoScene, heroScene } from './iso';
 
-const Logo = () => (
+export const Logo = () => (
   <svg viewBox="0 0 26 26" aria-hidden="true"><path d="M13 2 23 7.5v11L13 24 3 18.5v-11z" fill="#2340ff" /><path d="M13 2 23 7.5 13 13 3 7.5z" fill="#a3b2ff" /><path d="M13 13v11L3 18.5v-11z" fill="#2340ff" /><path d="M13 13v11l10-5.5v-11z" fill="#1428b8" /></svg>
 );
 
