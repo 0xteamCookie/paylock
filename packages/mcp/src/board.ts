@@ -1,4 +1,4 @@
-// Code-first board and watchdog finaliser (D024).
+// Code-first board and watchdog finaliser.
 //  - writeProvisional: right after load_case, code checks with no findings and no extractions go to provisional.json.
 //    It is a preview only. Documents not read yet show as C24 holds.
 //  - finaliseRun: the watchdog's way to write decisions.json from code checks plus whatever the agent already recorded

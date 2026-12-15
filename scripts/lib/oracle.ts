@@ -1,4 +1,4 @@
-// Independent oracle for the eval cases. It reads the RUBRIC (design v3 sections C, D, K) and works out the
+// Independent oracle for the eval cases. It reads docs/RUBRIC.md and works out the
 // right answer from the generator's "truth" model of a case. It deliberately does NOT import @paylock/core:
 // the point is to cross-check core's runChecks with a second, simpler implementation.
 //

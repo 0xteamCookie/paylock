@@ -1,10 +1,10 @@
-// THE GATE (design A, F, K6). The agent proposes; code decides.
+// THE GATE. The agent proposes; code decides.
 //  - A finding is accepted only if every quote appears in its source text.
 //  - Code re-runs all checks with the accepted findings and the stored extractions.
 //  - Final decision per row is the stricter of (agent proposal, code result): HOLD > ADJUST > RELEASE.
 //    The code's payable amount is always used. The agent can only add holds, never remove one.
 //  - A hold that rests only on an agent finding (C13, C14, C15) stands only if code found a signal in the
-//    emails for that vendor or message (emailRiskSignals). Otherwise it becomes a warning and code's decision is kept (D024).
+//    emails for that vendor or message (emailRiskSignals). Otherwise it becomes a warning and code's decision is kept.
 //    Holds raised by code checks are never removed.
 //  - decisions.json is written before this function returns, so before any approval card.
 import fs from 'node:fs';
