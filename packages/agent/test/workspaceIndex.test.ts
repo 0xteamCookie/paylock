@@ -239,6 +239,19 @@ describe('approvals', () => {
     expect(done.items[0]).toMatchObject({ outcome: 'approved', decidedBy: 'Asha' });
     expect((await get('/approvals?limit=5&status=maybe')).status).toBe(400);
   });
+  it('describes each release card by its own payments', async () => {
+    const pay = (rowId: number, currency: string, amount: string) => ({ rowId, vendor: 'V', currency, amount, account: 'XXXX1234' });
+    recordApprovalRequested(ctx, req(3, { dualApproval: true, payments: [pay(2, 'EUR', '12,350.00')] }));
+    recordApprovalRequested(ctx, req(4, { payments: [pay(1, 'USD', '7,250.00'), pay(4, 'GBP', '8,420.00'), pay(6, 'GBP', '2,175.00')] }));
+    const items = (await page<{ toolCallId: string; summary: string; totals: { amount: number; currency: string }[] }>('/approvals?limit=50&status=pending')).items;
+    const three = items.find((a) => a.toolCallId === 'tc3')!;
+    const four = items.find((a) => a.toolCallId === 'tc4')!;
+    expect(three.summary).toMatch(/^Release 1 of \d+ payments, needs two signers\.$/);
+    expect(three.totals).toEqual([{ amount: 1235000, currency: 'EUR' }]);
+    expect(four.summary).toMatch(/^Release 3 of \d+ payments\.$/);
+    expect(four.totals).toEqual([{ amount: 725000, currency: 'USD' }, { amount: 1059500, currency: 'GBP' }]);
+    expirePending(ctx, fx.runIds[10]!);
+  });
   it('expires requests nobody can answer any more', async () => {
     expirePending(ctx);
     expect((await page('/approvals?limit=50&status=pending')).total).toBe(0);
