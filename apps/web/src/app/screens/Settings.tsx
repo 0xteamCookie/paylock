@@ -137,7 +137,7 @@ export function Settings() {
               </div>
             </div></div>
 
-          <div className="sgrid2"><div><h3>Approval limits</h3><p className="d">Above this payable amount per currency, a second person must sign.</p></div>
+          <div className="sgrid2"><div><h3>Approval limits</h3><p className="d">Above this payable amount per currency, a second person must sign. 0 means no limit.</p></div>
             <div className="fgrid">{CURRENCIES.map((c) => (
               <Field key={c} label={c} error={errors[`dual${c}`]} hint={limitHint(f.dual[c], c)}><Input className="num" inputMode="decimal" value={f.dual[c]} onChange={(e) => setLimit('dual', c, e.target.value)} /></Field>
             ))}</div></div>
