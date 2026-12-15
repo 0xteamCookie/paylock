@@ -16,6 +16,18 @@ export interface Approval {
 
 const SORT: SortSpec = { cols: { requestedAt: 'requestedAt' }, default: '-requestedAt' };
 const s = (v: unknown): string => (typeof v === 'string' ? v : v == null ? '' : String(v));
+
+/** Totals per currency of the payments on one release card; amounts arrive as "1,23,456.00". */
+function cardTotals(args: Record<string, unknown>): Money[] | undefined {
+  if (!Array.isArray(args.payments) || !args.payments.length) return undefined;
+  const by = new Map<string, number>();
+  for (const p of args.payments as { currency?: unknown; amount?: unknown }[]) {
+    const minor = Math.round(Number(s(p.amount).replace(/,/g, '')) * 100);
+    if (!Number.isFinite(minor) || typeof p.currency !== 'string') return undefined;
+    by.set(p.currency, (by.get(p.currency) ?? 0) + minor);
+  }
+  return [...by].map(([currency, amount]) => ({ amount, currency: currency as Money['currency'] }));
+}
 const uid = (runId: string, toolCallId: string) => `${runId}:${toolCallId}`;
 
 function save(ctx: WorkspaceCtx, a: Approval): void {
@@ -33,6 +45,9 @@ function load(ctx: WorkspaceCtx, runId: string, toolCallId: string): Approval | 
 
 function describe(tool: string, args: Record<string, unknown>, run?: ReturnType<typeof summarise>): string {
   if (tool === 'release_payments') {
+    // A run can ask for several releases (dual-approval rows go on their own card), so describe this card's rows.
+    const n = Array.isArray(args.payments) ? args.payments.length : 0;
+    if (n && run) return `Release ${n} of ${run.payments} payments${args.dualApproval === true ? ', needs two signers' : ''}.`;
     const c = run?.counts;
     return c ? `Release ${c.release + c.adjust} of ${run!.payments} payments (${c.adjust} adjusted, ${c.hold} held).` : 'Release the payments in this run.';
   }
@@ -48,7 +63,7 @@ export function recordApprovalRequested(ctx: WorkspaceCtx, req: { runId: string;
   const gated = req.name === 'release_payments';
   save(ctx, {
     runId: req.runId, runName: run?.name ?? meta.name ?? defaultRunName(ctx.now()), toolCallId: req.toolCallId, tool: req.name,
-    summary: describe(req.name, args, run), totals: gated ? run?.totals ?? [] : [], held: gated ? run?.held ?? [] : [],
+    summary: describe(req.name, args, run), totals: gated ? cardTotals(args) ?? run?.totals ?? [] : [], held: gated ? run?.held ?? [] : [],
     ...(typeof args.decisionsHash === 'string' ? { hash: args.decisionsHash } : {}),
     requestedAt: ctx.now().toISOString(), status: 'pending', dualApproval: args.dualApproval === true, needsSecond: false,
   });
