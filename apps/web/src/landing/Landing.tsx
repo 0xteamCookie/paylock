@@ -261,7 +261,7 @@ export function Landing() {
           </div>
           <div className="mosaic" aria-label="Connects to">
             <div className="t">Xero<small>Accounting</small></div>
-            <div className="t">QuickBooks<small>Accounting</small></div>
+            <div className="t">QuickBooks<small>Accounting, coming next</small></div>
             <div className="t">AP mailbox<small>Forwarded email</small></div>
             <div className="t">Airwallex<small>Payouts: GBP, EUR, USD</small></div>
             <div className="t">Increase<small>Payouts: USD ACH, wire</small></div>

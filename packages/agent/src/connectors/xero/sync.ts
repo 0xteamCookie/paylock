@@ -73,7 +73,7 @@ export function caseSettings(dir: string, today: string, over: Partial<CaseSetti
   const lim = pick('newVendorLimit', 'new_vendor_limit');
   // Workspace settings hold minor units; policy.yaml takes major units.
   const limits = lim && typeof lim === 'object'
-    ? Object.fromEntries(Object.entries(lim as Record<string, number>).map(([k, v]) => [k, v / 100]))
+    ? Object.fromEntries(Object.entries(lim as Record<string, number>).filter(([, v]) => v > 0).map(([k, v]) => [k, v / 100]))
     : { GBP: 10000, EUR: 10000, USD: 12000 };
   return {
     homeCountry: typeof home === 'string' && home ? home : 'GB',
